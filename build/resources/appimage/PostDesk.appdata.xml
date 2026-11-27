@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+	<id>com.PostDesk.app</id>
+	<metadata_license>MIT</metadata_license>
+	<project_license>MIT</project_license>
+	<name>PostDesk</name>
+	<summary>Local-first Cross-Platform API Client</summary>
+	<description>
+		<p>Fast, local-first API debugging tool supporting HTTP, GraphQL, gRPC, WebSocket, Socket.IO, SSE, MQTT, SOAP, Kafka and MCP with Postman-compatible scripting and code generation.</p>
+	</description>
+	<url type="homepage">https://github.com/pengpercy/PostDesk</url>
+	<launchable type="desktop-id">com.PostDesk.app.desktop</launchable>
+</component>

@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls"
+             x:Class="PostDesk.Views.ProtocolView" x:DataType="vm:RequestTabViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="MessageRow" x:DataType="vm:ProtocolMessage">
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="9,5">
+                <Grid ColumnDefinitions="112,82,*,48" ColumnSpacing="6" MinHeight="16">
+                    <TextBlock Classes="mono caption" Text="{Binding Time}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="mono method" Classes.get="{Binding IsIncoming}" Classes.special="{Binding !IsIncoming}"
+                               Text="{Binding DirectionLabel}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="mono caption" Text="{Binding Size}" TextAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid RowDefinitions="38,34,Auto,*" Background="{DynamicResource Canvas}">
+        <Grid ColumnDefinitions="*,Auto" Margin="14,0">
+            <TextBlock Classes="sectionHeading" Text="{Binding Breadcrumb}" />
+            <Border Grid.Column="1" Classes="badge" Classes.error="{Binding !Protocol.IsConnected}" VerticalAlignment="Center" IsVisible="{Binding Protocol.IsLive}">
+                <TextBlock Text="{Binding Protocol.ConnectionStatus}" />
+            </Border>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="14,0">
+            <Border Classes="fieldSurface focusSurface" BorderThickness="1" Background="{DynamicResource Input}" CornerRadius="6" ClipToBounds="True">
+                <Grid ColumnDefinitions="Auto,1,*">
+                    <Border Background="{DynamicResource VariableTile}" CornerRadius="4" Padding="7,3" Margin="6,0" VerticalAlignment="Center">
+                        <TextBlock Classes="mono" Foreground="{DynamicResource Variable}" Text="{Binding Protocol.Badge}" />
+                    </Border>
+                    <Border Grid.Column="1" Margin="0,5" Background="{DynamicResource Line}" />
+                    <c:RequestUrlEditor Grid.Column="2" Url="{Binding Url}" />
+                </Grid>
+            </Border>
+            <Panel Grid.Column="1">
+                <Button Classes="pd primary" IsVisible="{Binding Protocol.IsGrpc}" Height="34" MinWidth="86" Content="{DynamicResource Str_Invoke}" Command="{Binding Protocol.InvokeCommand}" />
+                <Button Classes="pd primary" IsVisible="{Binding Protocol.IsLive}" Height="34" MinWidth="96" Content="{Binding Protocol.ConnectionAction}" Command="{Binding Protocol.ToggleConnectionCommand}" />
+            </Panel>
+        </Grid>
+        <Grid Grid.Row="2" Margin="14,10,14,6" ColumnDefinitions="Auto,2*,Auto,*,Auto,Auto" ColumnSpacing="7" IsVisible="{Binding Protocol.IsGrpc}">
+            <TextBlock Text="{DynamicResource Str_Service}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" Classes="pd" HorizontalAlignment="Stretch" ItemsSource="{Binding Protocol.Services}" SelectedItem="{Binding Protocol.Service}" />
+            <TextBlock Grid.Column="2" Text="{DynamicResource Str_Method}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="3" Classes="pd" HorizontalAlignment="Stretch" ItemsSource="{Binding Protocol.RpcMethods}" SelectedItem="{Binding Protocol.RpcMethod}" />
+            <c:ChoiceStrip Grid.Column="4" DataContext="{Binding Protocol.Streaming}" />
+            <Button Grid.Column="5" Classes="pd" Content="{DynamicResource Str_Schema}" Command="{Binding Protocol.ToggleSchemaCommand}" />
+        </Grid>
+        <Grid Grid.Row="2" Margin="14,10,14,6" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsVisible="{Binding Protocol.IsMqtt}">
+            <ComboBox Classes="pd" ItemsSource="{Binding Protocol.MqttVersions}" SelectedItem="{Binding Protocol.MqttVersion}" />
+            <Button Grid.Column="1" Classes="pd" Content="{DynamicResource Str_Subscriptions}" Command="{Binding Protocol.ToggleSubscriptionsCommand}" />
+            <TextBox Grid.Column="2" Classes="pd mono" Text="{Binding Protocol.Subscription}" IsVisible="{Binding Protocol.ShowSubscriptions}" />
+        </Grid>
+        <Grid Grid.Row="3" IsVisible="{Binding Protocol.IsGrpc}" ColumnDefinitions="4*,5,6*" Margin="0,4,0,0">
+            <Grid RowDefinitions="31,1,*,26">
+                <Grid Margin="6,0,10,0" ColumnDefinitions="*,Auto">
+                    <c:ChoiceStrip Classes="tabs" DataContext="{Binding Protocol.Panes}" />
+                    <Button Grid.Column="1" Classes="pd quiet" Content="{DynamicResource Str_GenerateExample}" Command="{Binding Protocol.GenerateExampleCommand}" />
+                </Grid>
+                <Border Grid.Row="1" Classes="hairline" />
+                <Panel Grid.Row="2" Margin="14,9">
+                    <c:CodeInput Text="{Binding Protocol.Payload}" IsVisible="{Binding Protocol.ShowPayload}" />
+                    <ScrollViewer IsVisible="{Binding Protocol.ShowMetadata}"><c:KeyValueEditor DataContext="{Binding Protocol.Metadata}" /></ScrollViewer>
+                    <StackPanel IsVisible="{Binding Protocol.ShowOptions}" Spacing="8">
+                        <CheckBox Classes="pd" Content="TLS" IsChecked="{Binding VerifySsl}" />
+                        <TextBlock Classes="caption" Text="{DynamicResource Str_SchemaFromServerReflection}" />
+                    </StackPanel>
+                </Panel>
+                <TextBlock Grid.Row="3" Classes="caption" Margin="14,0" Text="{DynamicResource Str_SchemaFromServerReflection}" IsVisible="{Binding Protocol.ShowSchema}" />
+            </Grid>
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="{DynamicResource Line}" HorizontalAlignment="Stretch" />
+            <Grid Grid.Column="2" RowDefinitions="31,27,*,72,24" Margin="14,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_ResponseStream}" />
+                    <Border Grid.Column="1" Classes="badge" VerticalAlignment="Center" IsVisible="{Binding Protocol.HasMessages}"><TextBlock Text="gRPC OK" /></Border>
+                </Grid>
+                <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1" Padding="9,0">
+                    <Grid ColumnDefinitions="112,82,*" ColumnSpacing="6">
+                        <TextBlock Classes="caption" Text="{DynamicResource Str_Time}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{DynamicResource Str_Direction}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="caption" Text="{DynamicResource Str_Message}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <ListBox Grid.Row="2" Classes="timeline" ItemsSource="{Binding Protocol.FilteredMessages}" SelectedItem="{Binding Protocol.SelectedMessage}" ItemTemplate="{StaticResource MessageRow}" />
+                <Border Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
+                    <c:CodeViewer Source="{Binding Protocol.SelectedMessage?.Payload}" ShowLineNumbers="False" />
+                </Border>
+                <TextBlock Grid.Row="4" Classes="caption" Text="{DynamicResource Str_StreamComplete}" VerticalAlignment="Center" IsVisible="{Binding Protocol.HasMessages}" />
+            </Grid>
+        </Grid>
+        <Grid Grid.Row="3" IsVisible="{Binding Protocol.IsLive}" RowDefinitions="31,1,*" Margin="0,4,0,0">
+            <c:ChoiceStrip Classes="tabs" Margin="6,0" DataContext="{Binding Protocol.Panes}" />
+            <Border Grid.Row="1" Classes="hairline" />
+            <Panel Grid.Row="2" Margin="14,9">
+                <Grid RowDefinitions="26,*,Auto,100" RowSpacing="8" IsVisible="{Binding Protocol.ShowPayload}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <ComboBox Classes="pd" Width="130" ItemsSource="{Binding Protocol.Directions.Options}" SelectedItem="{Binding Protocol.Directions.Selected}">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBox Grid.Column="1" Classes="pd" Text="{Binding Protocol.FilterText}" PlaceholderText="{DynamicResource Str_FilterMessages}" />
+                        <Button Grid.Column="2" Classes="pd quiet" Content="{DynamicResource Str_Clear}" Command="{Binding Protocol.ClearCommand}" />
+                    </Grid>
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,1,1,0" CornerRadius="6" ClipToBounds="True">
+                        <ListBox Classes="timeline" ItemsSource="{Binding Protocol.FilteredMessages}" SelectedItem="{Binding Protocol.SelectedMessage}" ItemTemplate="{StaticResource MessageRow}" />
+                    </Border>
+                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding Protocol.IsMqtt}">
+                        <TextBox Classes="pd mono" Text="{Binding Protocol.Topic}" PlaceholderText="{DynamicResource Str_Topic}" />
+                        <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding Protocol.QosLevels}" SelectedItem="{Binding Protocol.Qos}" />
+                        <CheckBox Grid.Column="2" Classes="pd" Content="{DynamicResource Str_Retain}" IsChecked="{Binding Protocol.Retain}" />
+                    </Grid>
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Protocol.IsWebSocket}">
+                        <ComboBox Classes="pd" Width="80" ItemsSource="{Binding Protocol.MessageFormats}" SelectedItem="{Binding Protocol.MessageFormat}" />
+                        <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding Protocol.EndpointText}" PlaceholderText="{DynamicResource Str_Subprotocol}" />
+                    </Grid>
+                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <c:CodeInput Text="{Binding Protocol.Message}" ShowLineNumbers="False" />
+                        <Button Grid.Column="1" Classes="pd primary" MinWidth="80" Height="34" VerticalAlignment="Bottom" Content="{Binding Protocol.SendLabel}"
+                                IsEnabled="{Binding Protocol.IsConnected}" Command="{Binding Protocol.SendMessageCommand}" />
+                    </Grid>
+                </Grid>
+                <ScrollViewer IsVisible="{Binding Protocol.ShowMetadata}"><c:KeyValueEditor DataContext="{Binding Protocol.Metadata}" /></ScrollViewer>
+                <StackPanel IsVisible="{Binding Protocol.ShowOptions}" Spacing="8">
+                    <CheckBox Classes="pd" Content="{DynamicResource Str_VerifyTLSCertificates}" IsChecked="{Binding VerifySsl}" />
+                    <TextBlock Text="{DynamicResource Str_Subprotocol}" />
+                    <TextBox Classes="pd mono" Text="{Binding Protocol.EndpointText}" MaxWidth="320" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Panel>
+        </Grid>
+    </Grid>
+</UserControl>

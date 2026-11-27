@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=PostDesk
+Comment=Local-first Cross-Platform API Client
+Exec=/opt/PostDesk/PostDesk
+Icon=/usr/share/icons/PostDesk.png
+Terminal=false
+Type=Application
+Categories=Development;Network;Utility;

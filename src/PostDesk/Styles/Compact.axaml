@@ -1,0 +1,361 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:controls="using:PostDesk.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <Template x:Key="FieldFocusAdorner" x:DataType="Control">
+            <controls:FocusRing x:Name="FieldFocusOutline" Margin="-2" CornerRadius="8" BorderThickness="1"
+                                BorderBrush="{DynamicResource FocusOutline}" IsHitTestVisible="False"
+                                AdornerLayer.IsClipEnabled="False" />
+        </Template>
+        <Template x:Key="RequestTabFocusAdorner" x:DataType="Control">
+            <controls:FocusRing x:Name="RequestTabFocusOutline" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{DynamicResource FocusStroke}" IsHitTestVisible="False" />
+        </Template>
+        <ControlTheme x:Key="PickerOptionTheme" TargetType="ComboBoxItem" x:DataType="ComboBoxItem">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate x:DataType="ComboBoxItem">
+                    <Border x:Name="OptionSurface" Background="Transparent" CornerRadius="5" BorderThickness="1" BorderBrush="Transparent">
+                        <Grid ColumnDefinitions="27,*">
+                            <Path x:Name="OptionCheck" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" Stroke="{DynamicResource Link}" StrokeThickness="1.2"
+                                  StrokeLineCap="Round" StrokeJoin="Round" Data="M0,2.8 L2.8,5.6 L8.8,0" />
+                            <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1" Margin="0,0,7,0"
+                                              VerticalContentAlignment="Center" Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#OptionSurface">
+                <Setter Property="Background" Value="{DynamicResource Panel}" />
+            </Style>
+            <Style Selector="^:selected /template/ Border#OptionSurface">
+                <Setter Property="Background" Value="{DynamicResource Selected}" />
+            </Style>
+            <Style Selector="^:selected /template/ Path#OptionCheck">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:focus-visible /template/ Border#OptionSurface">
+                <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="Background" Value="{DynamicResource Canvas}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.sectionHeading">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.mono, TextBox.mono, SelectableTextBlock.mono">
+        <Setter Property="TextBlock.FontFamily" Value="{DynamicResource MonoFont}" />
+    </Style>
+    <Style Selector="Border.hairline">
+        <Setter Property="Background" Value="{DynamicResource Line}" />
+        <Setter Property="Height" Value="1" />
+    </Style>
+    <Style Selector="Border.segmentTrack">
+        <Setter Property="Padding" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.badge">
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="{DynamicResource SuccessTile}" />
+        <Setter Property="TextBlock.Foreground" Value="{DynamicResource Get}" />
+        <Setter Property="TextBlock.FontSize" Value="11" />
+        <Setter Property="TextBlock.FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Border.badge.error">
+        <Setter Property="Background" Value="{DynamicResource ErrorTile}" />
+        <Setter Property="TextBlock.Foreground" Value="{DynamicResource Error}" />
+    </Style>
+    <Style Selector="Button.pd">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate x:DataType="Button">
+                <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}"
+                                  CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.pd.quiet">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="Button.pd.icon">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.pd.search">
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+        <Setter Property="Height" Value="24" />
+    </Style>
+    <Style Selector="Button.pd.primary">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.pd:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pd.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Selected}" />
+    </Style>
+    <Style Selector="Button.pd.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.pd.active">
+        <Setter Property="Foreground" Value="{DynamicResource Link}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.pd:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.pd:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource Link}" />
+    </Style>
+    <Style Selector="Button.pd.activityItem.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.pd.activityItem:not(.active):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+    </Style>
+    <Style Selector="Button.pd.segment, controls|ChoiceStrip:not(.tabs) Button.choice">
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="controls|ChoiceStrip:not(.tabs) Button.choice.active /template/ ContentPresenter#PART_ContentPresenter, Button.pd.segment.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button.pd.underline, controls|ChoiceStrip.tabs Button.choice">
+        <Setter Property="Height" Value="31" />
+        <Setter Property="Padding" Value="8,4,8,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Template">
+            <ControlTemplate x:DataType="Button">
+                <Grid>
+                    <ContentPresenter x:Name="PART_ContentPresenter" Margin="2,2,2,3"
+                                      Background="{TemplateBinding Background}}" CornerRadius="{TemplateBinding CornerRadius}"
+                                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                      Padding="{TemplateBinding Padding}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    <Border x:Name="ActiveUnderline" Margin="8,0" Height="2" CornerRadius="1" VerticalAlignment="Bottom"
+                            Background="{DynamicResource Link}" IsHitTestVisible="False" IsVisible="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.pd.underline.active:not(:pointerover) /template/ ContentPresenter#PART_ContentPresenter,
+                     controls|ChoiceStrip.tabs Button.choice.active:not(:pointerover) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.pd.underline.active /template/ Border#ActiveUnderline,
+                     controls|ChoiceStrip.tabs Button.choice.active /template/ Border#ActiveUnderline">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="TextBox.pd, ComboBox.pd, NumericUpDown.pd">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="Background" Value="{DynamicResource Input}" />
+    </Style>
+    <Style Selector="TextBox.pd, ComboBox.pd, NumericUpDown.pd /template/ TextBox#PART_TextBox">
+        <Setter Property="FocusAdorner" Value="{StaticResource FieldFocusAdorner}" />
+    </Style>
+    <Style Selector="TextBox.pd">
+        <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Selected}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Ink}" />
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBox.pd:pointerover, TextBox.pd:focus">
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="TextBox.pd:not(:disabled) /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{TemplateBinding Background}" />
+        <Setter Property="BorderThickness" Value="{TemplateBinding BorderThickness}" />
+    </Style>
+    <Style Selector="TextBox.pd:not(:disabled):not(:error) /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{TemplateBinding BorderBrush}" />
+    </Style>
+    <Style Selector="Border.fieldSurface">
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+    </Style>
+    <Style Selector="TextBox.pd:not(.embedded):focus[IsReadOnly=False]:not(:error) /template/ Border#PART_BorderElement,
+                     ComboBox.pd:focus-within:not(:error) /template/ Border#Background,
+                     ComboBox.pd:dropdownopen:not(:error) /template/ Border#Background,
+                     NumericUpDown.pd /template/ ButtonSpinner#PART_Spinner:focus-within:not(:error) /template/ Border#BorderElement,
+                     Border.fieldSurface:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
+    </Style>
+    <Style Selector="NumericUpDown.pd /template/ ButtonSpinner#PART_Spinner:focus-within /template/ Border#BorderElement">
+        <Setter Property="Background" Value="{DynamicResource Input}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ComboBox.pd, NumericUpDown.pd">
+        <Setter Property="Height" Value="26" />
+    </Style>
+    <Style Selector="ComboBox.pd">
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+        <Setter Property="ItemContainerTheme" Value="{StaticResource PickerOptionTheme}" />
+    </Style>
+    <Style Selector="ComboBox.pd /template/ Rectangle#Pill, ComboBox.pd /template/ Border#HighlightBackground">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ComboBox.pd:dropdownopen /template/ Border#PopupBorder">
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector="ComboBox.pd:dropdownopen /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="TextBox.pd.cell">
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.pd.embedded">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.pd.editor">
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="AcceptsTab" Value="True" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+    </Style>
+    <Style Selector="CheckBox.pd, ToggleSwitch.pd">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="CheckBox.pd:not(.gridCheck)">
+        <Setter Property="Padding" Value="8,0,0,0" />
+    </Style>
+    <Style Selector="CheckBox.gridCheck">
+        <Setter Property="RenderTransform" Value="scale(0.8)" />
+    </Style>
+    <Style Selector="ToggleSwitch.settingsToggle">
+        <Setter Property="RenderTransform" Value="scale(0.72)" />
+        <Setter Property="OnContent" Value="" />
+        <Setter Property="OffContent" Value="" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.glass, ContextMenu.glass">
+        <Setter Property="Background" Value="{DynamicResource MenuGlass}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="MenuItem">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinHeight" Value="26" />
+    </Style>
+    <Style Selector="Path.glyph">
+        <Setter Property="Stroke" Value="{DynamicResource Muted}" />
+        <Setter Property="StrokeThickness" Value="1.15" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.active Path.glyph, Path.glyph.accent">
+        <Setter Property="Stroke" Value="{DynamicResource Link}" />
+    </Style>
+    <Style Selector="Button.primary Path.glyph">
+        <Setter Property="Stroke" Value="White" />
+    </Style>
+    <Style Selector="controls|ChoiceStrip.tabs Border.segmentTrack">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.method.get"><Setter Property="Foreground" Value="{DynamicResource Get}" /></Style>
+    <Style Selector="TextBlock.method.post"><Setter Property="Foreground" Value="{DynamicResource Post}" /></Style>
+    <Style Selector="TextBlock.method.special"><Setter Property="Foreground" Value="{DynamicResource Link}" /></Style>
+    <Style Selector="TextBlock.method.delete"><Setter Property="Foreground" Value="{DynamicResource Error}" /></Style>
+    <Style Selector="ListBox.timeline"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" /></Style>
+    <Style Selector="ListBox.timeline ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="27" /></Style>
+    <Style Selector="Border.requestTab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.requestTab:pointerover:not(.active)">
+        <Setter Property="Background" Value="{DynamicResource Selected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TabHoverStroke}" />
+    </Style>
+    <Style Selector="Border.requestTab.active:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource TabHoverStroke}" />
+    </Style>
+    <Style Selector="TextBlock.root"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button.pd.status"><Setter Property="Height" Value="23" /><Setter Property="FontSize" Value="11" /></Style>
+    <Style Selector="Button.pd.tabClose"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="Border.requestTab.active Button.tabClose, Border.requestTab:pointerover Button.tabClose, Button.tabClose:focus-visible"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.pd.tabActivate, Button.pd.tabClose">
+        <Setter Property="FocusAdorner" Value="{StaticResource RequestTabFocusAdorner}" />
+    </Style>
+    <Style Selector="Button.pd.tabActivate:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.pd.tabClose:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.pd.tabClose:pointerover Path.glyph">
+        <Setter Property="Stroke" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button.pd.tabClose:focus-visible Path.glyph">
+        <Setter Property="Stroke" Value="{DynamicResource Link}" />
+    </Style>
+    <Style Selector="Border.sidebarSurface"><Setter Property="Background" Value="{DynamicResource Sidebar}" /></Style>
+    <Style Selector="Window.nativeSidebar Border.sidebarSurface"><Setter Property="Background" Value="{DynamicResource VibrantSidebar}" /></Style>
+</Styles>

@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls"
+        x:Class="PostDesk.Views.ImportWindow" x:DataType="vm:ImportViewModel"
+        Width="594" Height="516" CanResize="False" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent">
+    <Window.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" /></Window.KeyBindings>
+    <Border CornerRadius="10" Background="{DynamicResource ImportSurface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" ClipToBounds="True"
+            DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDrop">
+        <Grid RowDefinitions="46,1,46,Auto,*,1,62" Margin="0">
+            <Grid ColumnDefinitions="*,Auto" Margin="20,0,11,0">
+                <TextBlock Classes="heading" Text="{Binding PreviewTitle}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="pd quiet icon" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Str_Close}" Command="{Binding CancelCommand}"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
+            </Grid>
+            <Border Grid.Row="1" Classes="hairline" />
+            <TextBlock Grid.Row="2" Classes="muted" Margin="20,0" VerticalAlignment="Center" Text="{DynamicResource Str_PasteACURLCommandOrDropAPostmanFile}" />
+            <c:ChoiceStrip Grid.Row="3" Margin="20,0" HorizontalAlignment="Left" DataContext="{Binding Modes}" />
+            <Grid Grid.Row="4" RowDefinitions="*,Auto" RowSpacing="10" Margin="20,14,20,14">
+                <Panel IsVisible="{Binding !IsReviewing}">
+                    <TextBox x:Name="InputText" Classes="pd editor" IsVisible="{Binding IsPaste}" Text="{Binding RawText}"
+                             PlaceholderText="curl --request POST https://api.example.test/instantquote/v1/quotes" />
+                    <Border IsVisible="{Binding IsFile}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}">
+                        <Grid RowDefinitions="*,Auto" Margin="14,14">
+                            <StackPanel VerticalAlignment="Center" Spacing="9" HorizontalAlignment="Center">
+                                <Path Classes="glyph" Data="{StaticResource IconImport}" Width="23" Height="23" Stretch="Uniform" />
+                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_DropFilesHere}" HorizontalAlignment="Center" />
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_PostmanCollectionV21EnvironmentOrDataDumpJsonZip}" HorizontalAlignment="Center" />
+                                <Button Classes="pd" HorizontalAlignment="Center" Margin="0,5,0,0" Content="{DynamicResource Str_ChooseFiles}" Command="{Binding ChooseFilesCommand}" />
+                            </StackPanel>
+                            <ItemsControl Grid.Row="1" ItemsSource="{Binding FileNames}">
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="caption" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+                </Panel>
+                <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="10" IsVisible="{Binding IsReviewing}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Classes="sectionHeading" Margin="0,0,0,8" Text="{DynamicResource Str_ImportPreview}" />
+                        <ScrollViewer><SelectableTextBlock Classes="mono" Text="{Binding ReviewText}" TextWrapping="Wrap" /></ScrollViewer>
+                    </DockPanel>
+                </Border>
+                <TextBlock Grid.Row="1" Foreground="{DynamicResource Error}" Text="{Binding ImportError}" TextWrapping="Wrap" />
+            </Grid>
+            <Border Grid.Row="5" Classes="hairline" />
+            <StackPanel Grid.Row="6" Orientation="Horizontal" Spacing="9" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0">
+                <Button Classes="pd" MinWidth="79" Height="30" Command="{Binding CancelCommand}" Content="{DynamicResource Str_Cancel}" />
+                <Button Classes="pd primary" MinWidth="117" Height="30" IsEnabled="{Binding HasInput}" Command="{Binding SubmitCommand}" Content="{Binding SubmitLabel}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

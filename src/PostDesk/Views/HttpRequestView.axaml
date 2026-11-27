@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls" xmlns:h="using:PostDesk.Helpers"
+             x:Class="PostDesk.Views.HttpRequestView" x:Name="RequestRoot" x:DataType="vm:RequestTabViewModel">
+    <Grid RowDefinitions="54,34,11,31,1,*" Background="{DynamicResource Canvas}">
+        <Grid ColumnDefinitions="*,Auto" Margin="14,5,14,0">
+            <StackPanel VerticalAlignment="Top" Margin="0,3,0,0">
+                <TextBlock Classes="caption" Text="{Binding Breadcrumb}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,10,0,0">
+                <Button Classes="pd" Width="75" Command="{Binding SaveCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="glyph" Data="{StaticResource IconSave}" />
+                        <TextBlock Text="{DynamicResource Str_Save}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="pd icon" Width="29" Height="26" ToolTip.Tip="{DynamicResource Str_Options}">
+                    <Path Classes="glyph" Data="{StaticResource IconMore}" />
+                    <Button.Flyout>
+                        <h:GlassMenuFlyout>
+                            <MenuItem Header="{DynamicResource Str_CodeSnippet}" Command="{Binding OpenSnippetCommand}" />
+                            <MenuItem Header="gRPC" Command="{Binding OpenProtocolCommand}" CommandParameter="Grpc" />
+                            <MenuItem Header="WebSocket" Command="{Binding OpenProtocolCommand}" CommandParameter="WebSocket" />
+                            <MenuItem Header="MQTT" Command="{Binding OpenProtocolCommand}" CommandParameter="Mqtt" />
+                        </h:GlassMenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,8,Auto" Margin="14,0">
+            <Border Classes="fieldSurface focusSurface" BorderThickness="1" Background="{DynamicResource Input}" CornerRadius="6" ClipToBounds="True">
+                <Grid ColumnDefinitions="73,1,*">
+                    <Button Classes="pd quiet" Height="32" Padding="8,0" ToolTip.Tip="{DynamicResource Str_Method}">
+                        <Grid ColumnDefinitions="*,10" Width="54">
+                            <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
+                                       Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" Text="{Binding Method}" />
+                            <Path Grid.Column="1" Classes="glyph" Data="{StaticResource IconDown}" />
+                        </Grid>
+                        <Button.Flyout>
+                            <h:GlassMenuFlyout>
+                                <MenuItem Header="GET" Command="{Binding SelectMethodCommand}" CommandParameter="GET" />
+                                <MenuItem Header="POST" Command="{Binding SelectMethodCommand}" CommandParameter="POST" />
+                                <MenuItem Header="PUT" Command="{Binding SelectMethodCommand}" CommandParameter="PUT" />
+                                <MenuItem Header="PATCH" Command="{Binding SelectMethodCommand}" CommandParameter="PATCH" />
+                                <MenuItem Header="DELETE" Command="{Binding SelectMethodCommand}" CommandParameter="DELETE" />
+                                <MenuItem Header="HEAD" Command="{Binding SelectMethodCommand}" CommandParameter="HEAD" />
+                                <MenuItem Header="OPTIONS" Command="{Binding SelectMethodCommand}" CommandParameter="OPTIONS" />
+                                <MenuItem Header="TRACE" Command="{Binding SelectMethodCommand}" CommandParameter="TRACE" />
+                                <MenuItem Header="CONNECT" Command="{Binding SelectMethodCommand}" CommandParameter="CONNECT" />
+                                <Separator />
+                                <MenuItem Header="gRPC" Command="{Binding OpenProtocolCommand}" CommandParameter="Grpc" />
+                                <MenuItem Header="WebSocket" Command="{Binding OpenProtocolCommand}" CommandParameter="WebSocket" />
+                                <MenuItem Header="MQTT" Command="{Binding OpenProtocolCommand}" CommandParameter="Mqtt" />
+                            </h:GlassMenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Border Grid.Column="1" Margin="0,4" Background="{DynamicResource Line}" />
+                    <c:RequestUrlEditor Grid.Column="2" Url="{Binding Url}" />
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" Background="{DynamicResource Accent}" CornerRadius="6" ClipToBounds="True">
+                <Grid ColumnDefinitions="74,1,28">
+                    <Button Classes="pd primary" Height="34" HorizontalAlignment="Stretch" CornerRadius="6,0,0,6" Content="{DynamicResource Str_Send}"
+                            Command="{Binding SendCommand}" />
+                    <Border Grid.Column="1" Background="#50FFFFFF" Height="24" />
+                    <Button Grid.Column="2" Classes="pd primary icon" Height="34" CornerRadius="0,6,6,0" ToolTip.Tip="{DynamicResource Str_Options}">
+                        <Path Classes="glyph" Data="{StaticResource IconDown}" />
+                        <Button.Flyout>
+                            <h:GlassMenuFlyout>
+                                <MenuItem Header="{DynamicResource Str_Send}" Command="{Binding SendCommand}" />
+                                <MenuItem Header="{DynamicResource Str_CodeSnippet}" Command="{Binding OpenSnippetCommand}" />
+                            </h:GlassMenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="6,0,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Button Classes="pd quiet underline" Classes.active="{Binding ShowParams}" Command="{Binding RequestTabs.Options[0].SelectCommand}" Content="{DynamicResource Str_Params}" />
+                <Button Classes="pd quiet underline" Classes.active="{Binding ShowAuth}" Command="{Binding RequestTabs.Options[1].SelectCommand}" Content="{DynamicResource Str_Auth}" />
+                <Button Classes="pd quiet underline" Classes.active="{Binding ShowHeaders}" Command="{Binding RequestTabs.Options[2].SelectCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_Headers}" /><TextBlock Text="{Binding HeaderCount, StringFormat='({0})'}" /></StackPanel>
+                </Button>
+                <Button Classes="pd quiet underline" Classes.active="{Binding ShowBody}" Command="{Binding RequestTabs.Options[3].SelectCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="{DynamicResource Str_Body}" /><Ellipse Width="5" Height="5" Fill="{DynamicResource Get}" VerticalAlignment="Center" IsVisible="{Binding !ShowNoBody}" /></StackPanel>
+                </Button>
+                <Button Classes="pd quiet underline" Classes.active="{Binding ShowScripts}" Command="{Binding RequestTabs.Options[4].SelectCommand}" Content="{DynamicResource Str_Scripts}" />
+                <Button Classes="pd quiet underline" Classes.active="{Binding ShowSettings}" Command="{Binding RequestTabs.Options[5].SelectCommand}" Content="{DynamicResource Str_Settings}" />
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="4" Classes="hairline" />
+        <Panel Grid.Row="5" ClipToBounds="True">
+            <ScrollViewer IsVisible="{Binding !ShowBody}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="14,10,14,9">
+                <Panel>
+                    <StackPanel IsVisible="{Binding ShowParams}" Spacing="13">
+                        <c:KeyValueEditor RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Params}" />
+                        <c:KeyValueEditor RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding PathVariables}" />
+                    </StackPanel>
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowHeaders}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Headers}" />
+                    <StackPanel IsVisible="{Binding ShowAuth}" Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_AuthType}" />
+                            <ComboBox Classes="pd" Width="218" ItemsSource="{Binding AuthTypes.Options}" SelectedItem="{Binding AuthTypes.Selected}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <TextBlock IsVisible="{Binding ShowAuthInheritance}" Classes="caption" Text="{DynamicResource Str_InheritAuthFromParent}" />
+                        <TextBlock IsVisible="{Binding ShowNoAuth}" Classes="caption" Text="{DynamicResource Str_NoAuthentication}" />
+                        <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowAuthCredentials}">
+                            <TextBlock Text="{DynamicResource Str_Username}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd" Text="{Binding AuthUser}" />
+                            <TextBlock Grid.Row="1" Text="{DynamicResource Str_Password}" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Classes="pd" PasswordChar="●" Text="{Binding AuthPassword}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="100,240" IsVisible="{Binding ShowAuthToken}">
+                            <TextBlock Text="{DynamicResource Str_Token}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding AuthToken}" />
+                        </Grid>
+                        <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowAdvancedAuth}" DataContext="{Binding AdvancedAuth}" />
+                        <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowApiKey}">
+                            <TextBlock Text="{DynamicResource Str_Key}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd" Text="{Binding ApiKeyName}" />
+                            <TextBlock Grid.Row="1" Text="{DynamicResource Str_AddTo}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" Classes="pd" ItemsSource="{Binding KeyLocations}" SelectedItem="{Binding ApiKeyLocation}" />
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding ShowScripts}" Spacing="10">
+                        <c:ChoiceStrip DataContext="{Binding ScriptStages}" HorizontalAlignment="Left" />
+                        <c:CodeInput IsVisible="{Binding ShowBefore}" Height="166" Text="{Binding BeforeScript}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" EditorSize="{Binding Preferences.EditorFontSize}" />
+                        <c:CodeInput IsVisible="{Binding ShowAfter}" Height="166" Text="{Binding AfterScript}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" EditorSize="{Binding Preferences.EditorFontSize}" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding ShowSettings}" Spacing="8">
+                        <CheckBox Classes="pd" Content="{DynamicResource Str_FollowRedirects}" IsChecked="{Binding FollowRedirects}" />
+                        <CheckBox Classes="pd" Content="{DynamicResource Str_VerifyTLSCertificates}" IsChecked="{Binding VerifySsl}" />
+                        <CheckBox Classes="pd" Content="{DynamicResource Str_EncodeURLAutomatically}" IsChecked="{Binding EncodeUrl}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{DynamicResource Str_RequestTimeout}" VerticalAlignment="Center" />
+                            <NumericUpDown Classes="pd focusSurface" Value="{Binding Timeout}" Minimum="0" Maximum="120000" Increment="1000" Width="114" /><TextBlock Classes="caption" Text="ms" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{DynamicResource Str_HTTPVersion}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" ItemsSource="{Binding HttpVersions}" SelectedItem="{Binding HttpVersion}" Width="82" /></StackPanel>
+                    </StackPanel>
+                </Panel>
+            </ScrollViewer>
+            <Grid IsVisible="{Binding ShowBody}" RowDefinitions="Auto,*" RowSpacing="10" Margin="14,10,14,0">
+                <c:ChoiceStrip DataContext="{Binding BodyModes}" HorizontalAlignment="Left" />
+                <Panel Grid.Row="1" ClipToBounds="True">
+                    <Grid IsVisible="{Binding ShowRaw}" RowDefinitions="Auto,*" RowSpacing="8">
+                        <ComboBox Classes="pd" ItemsSource="{Binding RawLanguages}" SelectedItem="{Binding RawLanguage}" HorizontalAlignment="Left" />
+                        <c:CodeInput x:Name="RawBodyEditor" Grid.Row="1" Text="{Binding RawBody}" EditorFont="{Binding Preferences.CodeFont}"
+                                     EditorSize="{Binding Preferences.EditorFontSize}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
+                    </Grid>
+                    <ScrollViewer IsVisible="{Binding !ShowRaw}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,0,9">
+                        <Panel>
+                            <TextBlock IsVisible="{Binding ShowNoBody}" Classes="muted" Text="{DynamicResource Str_NoRequestBody}" Margin="0,10" />
+                            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowFormData}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
+                            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding ShowBinary}">
+                                <Button Classes="pd" Content="{DynamicResource Str_ChooseFile}" Command="{Binding ChooseBinaryFileCommand}" />
+                                <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding BinaryFilePath}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding ShowGraphQL}">
+                                <StackPanel Spacing="5"><TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Query}" />
+                                    <c:CodeInput Height="118" Text="{Binding GraphQLQuery}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" /></StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Variables}" />
+                                    <c:CodeInput Height="118" Text="{Binding GraphQLVariables}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" /></StackPanel>
+                            </Grid>
+                        </Panel>
+                    </ScrollViewer>
+                </Panel>
+            </Grid>
+        </Panel>
+    </Grid>
+</UserControl>

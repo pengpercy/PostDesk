@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PostDesk.Controls" xmlns:vm="using:PostDesk.ViewModels" x:Class="PostDesk.Controls.ChoiceStrip" x:DataType="vm:ChoiceGroup">
+    <Border x:Name="Track" Classes="segmentTrack">
+        <ItemsControl ItemsSource="{Binding Options}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate x:DataType="vm:ChoiceGroup"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Choice">
+                    <Button Classes="pd quiet choice" Classes.active="{Binding IsActive}"
+                            Content="{Binding Label}" Command="{Binding SelectCommand}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Border>
+</UserControl>

@@ -1,0 +1,185 @@
+namespace PostDesk.Core.Models;
+
+public enum RequestProtocol
+{
+    Http,
+    GraphQL,
+    Grpc,
+    WebSocket,
+    SocketIO,
+    Sse,
+    Mqtt,
+    Soap,
+    Kafka,
+    Mcp
+}
+
+public enum BodyMode
+{
+    None,
+    FormData,
+    UrlEncoded,
+    Raw,
+    Binary,
+    GraphQL
+}
+
+public enum RawBodyLanguage
+{
+    Text,
+    JavaScript,
+    Json,
+    Html,
+    Xml
+}
+
+public enum AuthType
+{
+    Inherit,
+    NoAuth,
+    ApiKey,
+    Bearer,
+    Basic,
+    Digest,
+    OAuth1,
+    OAuth2,
+    AwsSigV4,
+    Hawk,
+    Ntlm,
+    JwtBearer,
+    AkamaiEdgeGrid
+}
+
+public sealed class KeyValueItem
+{
+    public string Key { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public bool Enabled { get; set; } = true;
+    public string Type { get; set; } = "text"; // "text" | "file" | "secret" | "default"
+    public string? ContentType { get; set; }
+}
+
+public sealed class AuthConfig
+{
+    public AuthType Type { get; set; } = AuthType.Inherit;
+    public List<KeyValueItem> Parameters { get; set; } = [];
+}
+
+public sealed class RequestBodyConfig
+{
+    public BodyMode Mode { get; set; } = BodyMode.None;
+    public RawBodyLanguage RawLanguage { get; set; } = RawBodyLanguage.Json;
+    public string Raw { get; set; } = string.Empty;
+    public List<KeyValueItem> FormData { get; set; } = [];
+    public List<KeyValueItem> UrlEncoded { get; set; } = [];
+    public string? BinaryFilePath { get; set; }
+    public string GraphQLQuery { get; set; } = string.Empty;
+    public string GraphQLVariables { get; set; } = string.Empty;
+}
+
+public sealed class ScriptBlock
+{
+    public string PreRequest { get; set; } = string.Empty;
+    public string PostResponse { get; set; } = string.Empty;
+}
+
+public sealed class RequestSettings
+{
+    public bool FollowRedirects { get; set; } = true;
+    public int MaxRedirects { get; set; } = 10;
+    public bool VerifySsl { get; set; } = true;
+    public int TimeoutMs { get; set; } = 30_000;
+    public bool EncodeUrlAutomatically { get; set; } = true;
+    public string HttpVersion { get; set; } = "auto"; // auto | 1.1 | 2 | 3
+}
+
+public sealed class RequestDefinition
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "Untitled Request";
+    public string Description { get; set; } = string.Empty;
+    public RequestProtocol Protocol { get; set; } = RequestProtocol.Http;
+    public string Method { get; set; } = "GET";
+    public string Url { get; set; } = string.Empty;
+    public List<KeyValueItem> QueryParams { get; set; } = [];
+    public List<KeyValueItem> PathVariables { get; set; } = [];
+    public List<KeyValueItem> Headers { get; set; } = [];
+    public AuthConfig Auth { get; set; } = new();
+    public RequestBodyConfig Body { get; set; } = new();
+    public ScriptBlock Scripts { get; set; } = new();
+    public RequestSettings Settings { get; set; } = new();
+}
+
+public sealed class CollectionFolder
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "New Folder";
+    public string Description { get; set; } = string.Empty;
+    public AuthConfig Auth { get; set; } = new();
+    public ScriptBlock Scripts { get; set; } = new();
+    public List<CollectionFolder> Folders { get; set; } = [];
+    public List<RequestDefinition> Requests { get; set; } = [];
+}
+
+public sealed class ApiCollection
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "New Collection";
+    public string Description { get; set; } = string.Empty;
+    public AuthConfig Auth { get; set; } = new() { Type = AuthType.NoAuth };
+    public ScriptBlock Scripts { get; set; } = new();
+    public List<KeyValueItem> Variables { get; set; } = [];
+    public List<CollectionFolder> Folders { get; set; } = [];
+    public List<RequestDefinition> Requests { get; set; } = [];
+}
+
+public sealed class VariableEnvironment
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "New Environment";
+    public List<KeyValueItem> Values { get; set; } = [];
+}
+
+public sealed class ResponseTiming
+{
+    public double DnsMs { get; set; }
+    public double TcpMs { get; set; }
+    public double TlsMs { get; set; }
+    public double FirstByteMs { get; set; }
+    public double DownloadMs { get; set; }
+    public double TotalMs { get; set; }
+}
+
+public sealed class ScriptTestResult
+{
+    public string Name { get; set; } = string.Empty;
+    public bool Passed { get; set; }
+    public string? ErrorMessage { get; set; }
+}
+
+public sealed class ConsoleLogEntry
+{
+    public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.Now;
+    public string Level { get; set; } = "log"; // log | info | warn | error | request
+    public string Message { get; set; } = string.Empty;
+    public string? Detail { get; set; }
+}
+
+public sealed class HttpResponseSnapshot
+{
+    public int StatusCode { get; set; }
+    public string ReasonPhrase { get; set; } = string.Empty;
+    public string HttpVersion { get; set; } = "1.1";
+    public List<KeyValueItem> Headers { get; set; } = [];
+    public List<KeyValueItem> Cookies { get; set; } = [];
+    public byte[] RawBytes { get; set; } = [];
+    public string BodyText { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long HeaderBytes { get; set; }
+    public long BodyBytes { get; set; }
+    public ResponseTiming Timing { get; set; } = new();
+    public List<ScriptTestResult> TestResults { get; set; } = [];
+    public List<ConsoleLogEntry> ConsoleLogs { get; set; } = [];
+    public string? ErrorMessage { get; set; }
+}

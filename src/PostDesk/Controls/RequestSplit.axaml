@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:PostDesk.Controls" xmlns:v="using:PostDesk.Views"
+             x:Class="PostDesk.Controls.RequestSplit" x:DataType="c:RequestSplit" x:Name="Split">
+    <Grid x:Name="Layout" RowDefinitions="0.42*,5,0.58*" ColumnDefinitions="*" ClipToBounds="True">
+        <v:HttpRequestView x:Name="RequestPane" DataContext="{Binding #Split.Request}" />
+        <GridSplitter x:Name="Divider" Grid.Row="1" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource Panel}">
+            <GridSplitter.Template>
+                <ControlTemplate x:DataType="GridSplitter">
+                    <Border x:Name="DividerFace" Background="{TemplateBinding Background}}" BorderBrush="{DynamicResource Line}" BorderThickness="1,1,0,0">
+                        <Border Classes="grip" Width="32" Height="2" CornerRadius="1" Background="{DynamicResource Outline}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </GridSplitter.Template>
+            <GridSplitter.Styles>
+                <Style Selector="GridSplitter.vertical /template/ Border.grip">
+                    <Setter Property="Width" Value="2" /><Setter Property="Height" Value="32" />
+                </Style>
+            </GridSplitter.Styles>
+        </GridSplitter>
+        <v:HttpResponseView x:Name="ResponsePane" Grid.Row="2" DataContext="{Binding #Split.Request}" />
+    </Grid>
+</UserControl>
