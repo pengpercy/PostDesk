@@ -26,9 +26,194 @@
                     </Button>
                 </Grid>
             </ScrollViewer>
-            <Border Grid.Column="1" Classes="badge" Classes.error="{Binding HasResponseError}" VerticalAlignment="Center" IsVisible="{Binding HasResponse}">
-                <TextBlock Text="{Binding ResponseStatus}" MaxWidth="230" TextTrimming="CharacterEllipsis" />
-            </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding HasResponse}">
+                <Border Classes="badge" Classes.error="{Binding HasResponseError}" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ResponseCodeText}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                </Border>
+                <TextBlock Text="·" Classes="caption" VerticalAlignment="Center" IsVisible="{Binding HasResponseMetrics}" />
+                <!-- 响应时间触发区（悬停弹出可交互/可复制 Popup） -->
+                <Border x:Name="TimeTrigger" Background="Transparent" Padding="3,2" CornerRadius="4" Cursor="Hand" VerticalAlignment="Center"
+                        IsVisible="{Binding HasResponseMetrics}" PointerEntered="OnTimeTriggerEntered" PointerExited="OnMetricAreaExited">
+                    <TextBlock Classes="caption mono" Text="{Binding ResponseTimeShortText}" />
+                </Border>
+                <TextBlock Text="·" Classes="caption" VerticalAlignment="Center" IsVisible="{Binding HasResponseMetrics}" />
+                <!-- 响应大小触发区 -->
+                <Border x:Name="SizeTrigger" Background="Transparent" Padding="3,2" CornerRadius="4" Cursor="Hand" VerticalAlignment="Center"
+                        IsVisible="{Binding HasResponseMetrics}" PointerEntered="OnSizeTriggerEntered" PointerExited="OnMetricAreaExited">
+                    <TextBlock Classes="caption mono" Text="{Binding ResponseSizeShortText}" />
+                </Border>
+                <TextBlock Text="·" Classes="caption" VerticalAlignment="Center" IsVisible="{Binding HasResponseMetrics}" />
+                <!-- 网络与 TLS 证书图标触发区 -->
+                <Border x:Name="NetworkTrigger" Background="Transparent" Padding="3,2" CornerRadius="4" Cursor="Hand" VerticalAlignment="Center"
+                        IsVisible="{Binding HasResponseMetrics}" PointerEntered="OnNetworkTriggerEntered" PointerExited="OnMetricAreaExited">
+                    <Path Classes="glyph" Data="{StaticResource IconGlobe}" Width="13" Height="13" Stretch="Uniform" />
+                </Border>
+                <!-- 1) 响应时间瀑布图悬浮面板 -->
+                <Popup x:Name="TimePopup" PlacementTarget="{Binding #TimeTrigger}" Placement="BottomEdgeAlignedRight" VerticalOffset="6" IsLightDismissEnabled="False">
+                    <Border x:Name="TimePopupCard" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="14,12"
+                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
+                            PointerEntered="OnPopupEntered" PointerExited="OnMetricAreaExited">
+                        <StackPanel Width="328" Spacing="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7" Margin="0,0,0,4">
+                                <Path Classes="glyph" Data="{StaticResource IconHistory}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="{DynamicResource Str_ResponseTime}" VerticalAlignment="Center" />
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding ResponseTimeDetailedText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingPrepare}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#64748B" Margin="{Binding TimingPrepareMargin}" Width="{Binding TimingPrepareWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingPrepareText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingSocketInit}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#F5B727" Margin="{Binding TimingSocketMargin}" Width="{Binding TimingSocketWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingSocketText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingDns}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#38BDF8" Margin="{Binding TimingDnsMargin}" Width="{Binding TimingDnsWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingDnsText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingTcp}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#F97316" Margin="{Binding TimingTcpMargin}" Width="{Binding TimingTcpWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingTcpText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingSsl}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#A855F7" Margin="{Binding TimingSslMargin}" Width="{Binding TimingSslWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingSslText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingTtfb}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#40D94626" BorderBrush="#D94626" BorderThickness="1" Margin="{Binding TimingTtfbMargin}" Width="{Binding TimingTtfbWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingTtfbText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingDownload}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#34D399" Margin="{Binding TimingDownloadMargin}" Width="{Binding TimingDownloadWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingDownloadText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="132,116,72" ColumnSpacing="4">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TimingProcess}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0" Height="15">
+                                    <Border HorizontalAlignment="Left" Height="10" CornerRadius="2" Background="#94A3B8" Margin="{Binding TimingProcessMargin}" Width="{Binding TimingProcessWidth}" />
+                                </Border>
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" HorizontalAlignment="Right" Text="{Binding TimingProcessText}" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <!-- 2) 响应/请求大小悬浮面板 -->
+                <Popup x:Name="SizePopup" PlacementTarget="{Binding #SizeTrigger}" Placement="BottomEdgeAlignedRight" VerticalOffset="6" IsLightDismissEnabled="False">
+                    <Border x:Name="SizePopupCard" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="14,12"
+                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
+                            PointerEntered="OnPopupEntered" PointerExited="OnMetricAreaExited">
+                        <StackPanel Width="256" Spacing="7">
+                            <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="8">
+                                <Border Width="18" Height="18" CornerRadius="4" Background="#263B82F6" VerticalAlignment="Center">
+                                    <TextBlock Text="↓" FontSize="11" FontWeight="Bold" Foreground="#60A5FA" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Grid.Column="1" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="{DynamicResource Str_ResponseSize}" VerticalAlignment="Center" />
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding ResponseSizeShortText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="28,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_Headers}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding ResponseHeaderSizeText}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="28,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_Body}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding ResponseBodySizeText}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="28,0,0,0" IsVisible="{Binding HasUncompressedDiff}">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_Uncompressed}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding ResponseUncompressedSizeText}" />
+                            </Grid>
+                            <Border Classes="hairline" Margin="0,2" />
+                            <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="8">
+                                <Border Width="18" Height="18" CornerRadius="4" Background="#26F59E0B" VerticalAlignment="Center">
+                                    <TextBlock Text="↑" FontSize="11" FontWeight="Bold" Foreground="#FBBF24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Grid.Column="1" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="{DynamicResource Str_RequestSize}" VerticalAlignment="Center" />
+                                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding RequestTotalSizeText}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="28,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_Headers}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding RequestHeaderSizeText}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="28,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_Body}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding RequestBodySizeText}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <!-- 3) 网络连接与 TLS 证书悬浮面板 -->
+                <Popup x:Name="NetworkPopup" PlacementTarget="{Binding #NetworkTrigger}" Placement="BottomEdgeAlignedRight" VerticalOffset="6" IsLightDismissEnabled="False">
+                    <Border x:Name="NetworkPopupCard" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="14,12"
+                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
+                            PointerEntered="OnPopupEntered" PointerExited="OnMetricAreaExited">
+                        <StackPanel Width="312" Spacing="7">
+                            <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,0,0,2">
+                                <Path Classes="glyph" Data="{StaticResource IconGlobe}" VerticalAlignment="Center" />
+                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="{DynamicResource Str_Network}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_HttpVersion}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkHttpVersion}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_LocalAddress}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkLocalAddress}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_RemoteAddress}" />
+                                <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkRemoteAddress}" />
+                            </Grid>
+                            <StackPanel Spacing="7" IsVisible="{Binding HasTlsInfo}">
+                                <Border Classes="hairline" Margin="20,2,0,2" />
+                                <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TlsProtocol}" />
+                                    <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkTlsProtocol}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_CipherName}" />
+                                    <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkCipherName}" TextWrapping="Wrap" />
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Spacing="7" IsVisible="{Binding HasCertificateInfo}">
+                                <Border Classes="hairline" Margin="20,2,0,2" />
+                                <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_CertificateCn}" />
+                                    <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkCertCn}" TextWrapping="Wrap" />
+                                </Grid>
+                                <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_IssuerCn}" />
+                                    <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkIssuerCn}" TextWrapping="Wrap" />
+                                </Grid>
+                                <Grid ColumnDefinitions="112,*" ColumnSpacing="10" Margin="20,0,0,0">
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_ValidUntil}" />
+                                    <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" SelectionBrush="{DynamicResource Selected}" Text="{Binding NetworkValidUntil}" TextWrapping="Wrap" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
         </Grid>
         <Border Grid.Row="1" Classes="hairline" />
         <Panel Grid.Row="2">
@@ -41,8 +226,9 @@
                             <TextBlock Text="{Binding ResponseFormat}" VerticalAlignment="Center" />
                         </Border>
                         <TextBox Grid.Column="2" Classes="pd" IsVisible="{Binding IsResponseSearchOpen}" Text="{Binding ResponseSearchText}" Height="24" PlaceholderText="{DynamicResource Str_SearchResponse}" />
-                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
                             <Button Classes="pd quiet icon" Height="24" Command="{Binding ToggleResponseSearchCommand}" ToolTip.Tip="{DynamicResource Str_SearchResponse}"><Path Classes="glyph" Data="{StaticResource IconSearch}" /></Button>
+                            <Button Classes="pd quiet icon" Height="24" Command="{Binding SaveResponseToFileCommand}" ToolTip.Tip="{DynamicResource Str_SaveResponse}"><Path Classes="glyph" Data="{StaticResource IconImport}" /></Button>
                             <Button Classes="pd quiet icon" Classes.copied="{Binding IsResponseCopied}" Height="24" Command="{Binding CopyResponseCommand}" ToolTip.Tip="{DynamicResource Str_CopyResponse}">
                                 <Panel Width="11" Height="11">
                                     <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" />
@@ -53,12 +239,26 @@
                     </Grid>
                     <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,4,0,0">
                         <Panel>
-                            <c:CodeViewer IsVisible="{Binding PrettyResponse}" Source="{Binding ResponseText}" Syntax="{Binding ResponseFormat}" Search="{Binding ResponseSearchText}"
+                            <c:CodeViewer IsVisible="{Binding ShowPrettyCode}" Source="{Binding ResponseText}" Syntax="{Binding ResponseFormat}" Search="{Binding ResponseSearchText}"
                                           EditorSize="{Binding Preferences.EditorFontSize}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
                             <TextBox IsVisible="{Binding RawResponse}" Classes="pd editor" IsReadOnly="True" Text="{Binding ResponseRawText, Mode=OneWay}" BorderThickness="0" Background="Transparent" />
+                            <ScrollViewer IsVisible="{Binding ShowImagePreview}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                <Image Source="{Binding ResponseImage}" Stretch="None" Margin="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </ScrollViewer>
+                            <Border IsVisible="{Binding ShowBinaryCard}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="24,20" MinWidth="320">
+                                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                                    <Path Classes="glyph accent" Data="{StaticResource IconDocument}" Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" />
+                                    <TextBlock Classes="sectionHeading" Text="{Binding ResponseFileName}" HorizontalAlignment="Center" />
+                                    <TextBlock Classes="caption mono" Text="{Binding ResponseBinarySummary}" HorizontalAlignment="Center" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_BinaryResponseHint}" HorizontalAlignment="Center" />
+                                    <Button Classes="pd primary" Height="28" Padding="14,0" Margin="0,4,0,0" HorizontalAlignment="Center"
+                                            Content="{DynamicResource Str_SaveToFile}" Command="{Binding SaveResponseToFileCommand}" />
+                                </StackPanel>
+                            </Border>
                             <Panel IsVisible="{Binding PreviewResponse}">
                                 <c:NativeHtmlPreview x:Name="HtmlPreview" IsVisible="{Binding ShowHtmlWebPreview}"
-                                                     Html="{Binding ResponseText}" BaseUrl="{Binding Url}" />
+                                                     Html="{Binding ResponseHtml}" BaseUrl="{Binding Url}" />
                                 <ScrollViewer IsVisible="{Binding ShowPlainPreview}">
                                     <SelectableTextBlock Text="{Binding ResponseText}" TextWrapping="Wrap" Padding="10" />
                                 </ScrollViewer>

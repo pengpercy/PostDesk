@@ -3,9 +3,19 @@
              x:Class="PostDesk.Views.HttpRequestView" x:Name="RequestRoot" x:DataType="vm:RequestTabViewModel">
     <Grid RowDefinitions="54,34,11,31,1,*" Background="{DynamicResource Canvas}">
         <Grid ColumnDefinitions="*,Auto" Margin="14,5,14,0">
-            <StackPanel VerticalAlignment="Top" Margin="0,3,0,0">
+            <StackPanel VerticalAlignment="Top" Margin="0,3,12,0">
                 <TextBlock Classes="caption" Text="{Binding Breadcrumb}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <!-- 点击请求标题即可原地重命名（Enter/失焦提交，Esc 取消） -->
+                <Panel HorizontalAlignment="Left">
+                    <Border x:Name="NameDisplay" Background="Transparent" CornerRadius="4" Padding="4,1" Margin="-4,0,0,0"
+                            Cursor="Ibeam" PointerPressed="OnNameDisplayPressed" ToolTip.Tip="{DynamicResource Str_Rename}">
+                        <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    </Border>
+                    <TextBox x:Name="NameEditor" Classes="pd" FontSize="15" FontWeight="SemiBold" Height="26"
+                             IsVisible="False" MinWidth="200" MaxWidth="480" Padding="6,0" Margin="-4,0,0,0"
+                             VerticalContentAlignment="Center"
+                             KeyDown="OnNameEditorKeyDown" LostFocus="OnNameEditorLostFocus" />
+                </Panel>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,10,0,0">
                 <Border CornerRadius="6" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Background="{DynamicResource Button}" ClipToBounds="True">
@@ -79,6 +89,7 @@
                                         SubmitCommand="{Binding SubmitUrlCommand}"
                                         CurlPasteCommand="{Binding PasteCurlCommand}"
                                         Suggestions="{Binding UrlSuggestions}"
+                                        RefreshSuggestionsCommand="{Binding RefreshUrlSuggestionsForCaretCommand}"
                                         SuggestionSelectedCommand="{Binding ApplyUrlSuggestionCommand}" />
                 </Grid>
             </Border>
@@ -91,8 +102,7 @@
                         <Path Classes="glyph" Data="{StaticResource IconDown}" />
                         <Button.Flyout>
                             <h:GlassMenuFlyout>
-                                <MenuItem Header="{DynamicResource Str_Send}" Command="{Binding SendCommand}" />
-                                <MenuItem Header="{DynamicResource Str_CodeSnippet}" Command="{Binding OpenSnippetCommand}" />
+                                <MenuItem Header="{DynamicResource Str_SendAndDownload}" Command="{Binding SendAndDownloadCommand}" />
                             </h:GlassMenuFlyout>
                         </Button.Flyout>
                     </Button>
@@ -117,10 +127,10 @@
         <Panel Grid.Row="5" ClipToBounds="True">
             <!-- Params / Headers / Scripts / Body 直接参与外层网格自适应，使内部代码块随水平分割线拖拽实时伸缩 -->
             <Grid IsVisible="{Binding ShowParams}" RowDefinitions="*,Auto" RowSpacing="10" Margin="14,10,14,5">
-                <c:KeyValueEditor RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Params}" />
-                <c:KeyValueEditor Grid.Row="1" MaxHeight="140" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding PathVariables}" />
+                <c:KeyValueEditor RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding Params}" />
+                <c:KeyValueEditor Grid.Row="1" MaxHeight="140" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding PathVariables}" />
             </Grid>
-            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowHeaders}" Margin="14,10,14,5" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Headers}" />
+            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowHeaders}" Margin="14,10,14,5" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding Headers}" />
             <ScrollViewer IsVisible="{Binding ShowAuth}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="14,10,14,9">
                 <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -141,7 +151,7 @@
                         <TextBlock Text="{DynamicResource Str_Token}" VerticalAlignment="Center" />
                         <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding AuthToken}" />
                     </Grid>
-                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowAdvancedAuth}" DataContext="{Binding AdvancedAuth}" />
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowAdvancedAuth}" DataContext="{Binding AdvancedAuth}" />
                     <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowApiKey}">
                         <TextBlock Text="{DynamicResource Str_Key}" VerticalAlignment="Center" />
                         <TextBox Grid.Column="1" Classes="pd" Text="{Binding ApiKeyName}" />
@@ -303,8 +313,8 @@
                     <c:CodeInput x:Name="RawBodyEditor" IsVisible="{Binding ShowRaw}" Syntax="{Binding RawSyntax}" Text="{Binding RawBody}" EditorFont="{Binding Preferences.CodeFont}"
                                  EditorSize="{Binding Preferences.EditorFontSize}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
                     <TextBlock IsVisible="{Binding ShowNoBody}" Classes="muted" Text="{DynamicResource Str_NoRequestBody}" Margin="0,10" />
-                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowFormData}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
-                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowFormData}" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Top" IsVisible="{Binding ShowBinary}">
                         <Button Classes="pd" Content="{DynamicResource Str_ChooseFile}" Command="{Binding ChooseBinaryFileCommand}" />
                         <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding BinaryFilePath}" />

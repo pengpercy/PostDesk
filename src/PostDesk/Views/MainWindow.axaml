@@ -186,7 +186,7 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate x:DataType="vm:MainWindowViewModel"><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:RequestTabViewModel">
-                                        <Border Classes="requestTab focusSurface" Classes.active="{Binding IsActive}" Height="30" Width="{Binding #WorkspaceRoot.DataContext.TabWidth}" CornerRadius="6" BorderThickness="1"
+                                        <Border Classes="requestTab focusSurface" Classes.active="{Binding IsActive}" Height="30" Width="{Binding #WorkspaceRoot.((vm:MainWindowViewModel)DataContext).TabWidth}" CornerRadius="6" BorderThickness="1"
                                                 ToolTip.Placement="Bottom" ToolTip.VerticalOffset="6" ToolTip.ShowDelay="300">
                                             <ToolTip.Tip>
                                                 <StackPanel Spacing="3" MaxWidth="320">
@@ -246,7 +246,7 @@
                                 <h:GlassMenuFlyout.ItemContainerTheme>
                                     <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="m:VariableEnvironment">
                                         <Setter Property="Header" Value="{Binding Name}" />
-                                        <Setter Property="Command" Value="{Binding #WorkspaceRoot.DataContext.SetEnvironmentCommand}" />
+                                        <Setter Property="Command" Value="{Binding #WorkspaceRoot.((vm:MainWindowViewModel)DataContext).SetEnvironmentCommand}" />
                                         <Setter Property="CommandParameter" Value="{Binding}" />
                                     </ControlTheme>
                                 </h:GlassMenuFlyout.ItemContainerTheme>
@@ -375,14 +375,14 @@
                 <Panel>
                     <TextBlock Classes="muted" IsVisible="{Binding ShowEmptyState}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{DynamicResource Str_OpenRequest}" />
                     <c:RequestSplit IsVisible="{Binding ShowHttpWorkspace}" Alongside="{Binding IsSideBySide}" Request="{Binding ActiveTab}" />
-                    <v:ProtocolView IsVisible="{Binding #WorkspaceRoot.DataContext.ShowProtocolWorkspace}" DataContext="{Binding ActiveTab}" />
+                    <v:ProtocolView IsVisible="{Binding #WorkspaceRoot.((vm:MainWindowViewModel)DataContext).ShowProtocolWorkspace}" DataContext="{Binding ActiveTab}" />
                     <Grid IsVisible="{Binding IsEditingEnvironment}" RowDefinitions="Auto,*" Margin="18,14,18,14" RowSpacing="12">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                             <Path Classes="glyph accent" Data="{StaticResource IconGlobe}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Classes="heading" Text="{Binding EditingEnvironmentName}" VerticalAlignment="Center" />
                             <Button Grid.Column="2" Classes="pd" Height="26" Padding="12,0" Content="{DynamicResource Str_Done}" Command="{Binding CloseEnvironmentEditorCommand}" />
                         </Grid>
-                        <c:KeyValueEditor Grid.Row="1" DataContext="{Binding EnvironmentEditor}" RowHeight="{Binding #WorkspaceRoot.DataContext.Preferences.TableRowHeight}" />
+                        <c:KeyValueEditor Grid.Row="1" DataContext="{Binding EnvironmentEditor}" RowHeight="{Binding #WorkspaceRoot.((vm:MainWindowViewModel)DataContext).Preferences.TableRowHeight}" />
                     </Grid>
                 </Panel>
                 <Border Grid.Row="1" Height="138" IsVisible="{Binding IsConsoleOpen}" Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">

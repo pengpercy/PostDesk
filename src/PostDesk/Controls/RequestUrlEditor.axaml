@@ -13,20 +13,21 @@
         </Border>
         <Popup x:Name="SuggestionPopup" PlacementTarget="{Binding #Input}" Placement="BottomEdgeAlignedLeft" VerticalOffset="4"
                IsLightDismissEnabled="False">
-            <Border Width="{Binding #Input.Bounds.Width}" MaxHeight="240" Padding="4"
-                    Background="{DynamicResource MenuGlass}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8"
-                    BoxShadow="0 8 24 0 #30000000">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Border x:Name="SuggestionCard" Width="{Binding #Input.Bounds.Width}" MinWidth="300" MaxHeight="248" Padding="4"
+                    Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8"
+                    BoxShadow="0 10 26 0 #38000000" PointerExited="SuggestionListExited">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="SuggestionList" ItemsSource="{Binding #UrlEditor.Suggestions}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:UrlSuggestionItem">
                                 <Button Classes="pd quiet" Classes.active="{Binding IsHighlighted}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                        Height="28" Padding="8,0" Click="SuggestionClicked">
-                                    <Grid ColumnDefinitions="42,*" ColumnSpacing="8">
+                                        Height="28" Padding="8,0" PointerEntered="SuggestionHovered" Click="SuggestionClicked">
+                                    <Grid ColumnDefinitions="42,*,Auto" ColumnSpacing="8">
                                         <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
                                                    Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}"
                                                    FontSize="10" FontWeight="SemiBold" Text="{Binding Method}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Url}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="mono" FontSize="12" Foreground="{DynamicResource Ink}" Text="{Binding Url}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Classes="mono" FontSize="11" Foreground="{DynamicResource Muted}" Text="{Binding Name}" IsVisible="{Binding HasPreview}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     </Grid>
                                 </Button>
                             </DataTemplate>

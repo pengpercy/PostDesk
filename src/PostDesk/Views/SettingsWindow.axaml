@@ -150,10 +150,41 @@
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBlock Text="{DynamicResource Str_RequestTimeout}" VerticalAlignment="Center" />
-                            <ComboBox Grid.Column="1" Classes="pd" Width="112" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding Timeouts}" SelectedItem="{Binding TimeoutSeconds}">
-                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} s'}" /></DataTemplate></ComboBox.ItemTemplate>
-                            </ComboBox>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{DynamicResource Str_RequestTimeout}" VerticalAlignment="Center" />
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_RequestTimeoutDesc}" />
+                            </StackPanel>
+                            <NumericUpDown Grid.Column="1" Classes="pd" Width="108" Minimum="0" Maximum="3600" Increment="5" FormatString="0" HorizontalAlignment="Right" VerticalAlignment="Center" Value="{Binding TimeoutSeconds}" />
+                        </Grid>
+                    </Border>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{DynamicResource Str_MaxResponseSize}" VerticalAlignment="Center" />
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_MaxResponseSizeDesc}" />
+                            </StackPanel>
+                            <NumericUpDown Grid.Column="1" Classes="pd" Width="108" Minimum="0" Maximum="2048" Increment="10" FormatString="0" HorizontalAlignment="Right" VerticalAlignment="Center" Value="{Binding MaxResponseSizeMb}" />
+                        </Grid>
+                    </Border>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{DynamicResource Str_SendNoCacheHeader}" VerticalAlignment="Center" />
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_SendNoCacheHeaderDesc}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding SendNoCacheHeader}" />
+                        </Grid>
+                    </Border>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{DynamicResource Str_FollowRedirects}" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding FollowRedirects}" />
+                        </Grid>
+                    </Border>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{DynamicResource Str_MaxRedirects}" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Column="1" Classes="pd" Width="108" Minimum="0" Maximum="100" Increment="1" FormatString="0" HorizontalAlignment="Right" VerticalAlignment="Center" Value="{Binding MaxRedirects}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">

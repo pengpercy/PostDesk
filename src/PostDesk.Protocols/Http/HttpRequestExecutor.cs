@@ -80,7 +80,9 @@ public sealed class HttpRequestExecutor : ISubRequestSender
 
             using var client = new HttpClient(handler)
             {
-                Timeout = TimeSpan.FromMilliseconds(Math.Max(1000, request.Settings.TimeoutMs))
+                Timeout = request.Settings.TimeoutMs <= 0
+                    ? Timeout.InfiniteTimeSpan
+                    : TimeSpan.FromMilliseconds(Math.Max(1000, request.Settings.TimeoutMs))
             };
 
             var manualRedirect = request.Settings.FollowRedirects
@@ -89,7 +91,73 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                                      || request.Settings.RemoveRefererHeaderOnRedirect);
             var maxRedirects = Math.Max(1, request.Settings.MaxRedirects);
 
+            double socketInitMs = 0, dnsMs = 0, tcpMs = 0, tlsMs = 0;
+            double connectDoneMs = 0;
+            var networkInfo = new ResponseNetworkInfo();
             var sendStart = totalSw.Elapsed.TotalMilliseconds;
+
+            // 通过 ConnectCallback + PlaintextStreamFilter 精确采集 DNS / TCP / TLS 各阶段耗时与网络/证书信息（零反射，NativeAOT 兼容）
+            handler.ConnectCallback = async (ctx, ct) =>
+            {
+                var cbStart = totalSw.Elapsed.TotalMilliseconds;
+                socketInitMs = Math.Max(0, cbStart - sendStart);
+
+                var dnsStart = totalSw.Elapsed.TotalMilliseconds;
+                var addresses = await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, ct);
+                var dnsEnd = totalSw.Elapsed.TotalMilliseconds;
+                dnsMs = Math.Max(0, dnsEnd - dnsStart);
+
+                var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp)
+                {
+                    NoDelay = true
+                };
+                try
+                {
+                    var tcpStart = totalSw.Elapsed.TotalMilliseconds;
+                    await socket.ConnectAsync(addresses, ctx.DnsEndPoint.Port, ct);
+                    connectDoneMs = totalSw.Elapsed.TotalMilliseconds;
+                    tcpMs = Math.Max(0, connectDoneMs - tcpStart);
+                    if (socket.LocalEndPoint is IPEndPoint localEp)
+                        networkInfo.LocalAddress = localEp.Address.IsIPv4MappedToIPv6 ? localEp.Address.MapToIPv4().ToString() : localEp.Address.ToString();
+                    if (socket.RemoteEndPoint is IPEndPoint remoteEp)
+                        networkInfo.RemoteAddress = remoteEp.Address.IsIPv4MappedToIPv6 ? remoteEp.Address.MapToIPv4().ToString() : remoteEp.Address.ToString();
+                    return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+                }
+                catch
+                {
+                    socket.Dispose();
+                    throw;
+                }
+            };
+
+            handler.PlaintextStreamFilter = (ctx, _) =>
+            {
+                if (connectDoneMs > 0 && string.Equals(ctx.InitialRequestMessage.RequestUri?.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                {
+                    tlsMs = Math.Max(0, totalSw.Elapsed.TotalMilliseconds - connectDoneMs);
+                }
+                if (ctx.PlaintextStream is System.Net.Security.SslStream ssl)
+                {
+                    networkInfo.TlsProtocol = ssl.SslProtocol.ToString() switch
+                    {
+                        "Tls13" => "TLSv1.3",
+                        "Tls12" => "TLSv1.2",
+                        "Tls11" => "TLSv1.1",
+                        "Tls" => "TLSv1.0",
+                        var other => other
+                    };
+                    networkInfo.CipherName = ssl.NegotiatedCipherSuite.ToString();
+                    if (ssl.RemoteCertificate is { } rawCert)
+                    {
+                        using var cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(rawCert);
+                        networkInfo.CertificateCn = cert.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, false);
+                        networkInfo.IssuerCn = cert.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, true);
+                        networkInfo.ValidUntil = cert.NotAfter.ToUniversalTime().ToString("MMM dd HH:mm:ss yyyy 'GMT'", System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+                return ValueTask.FromResult(ctx.PlaintextStream);
+            };
+
             var currentUri = uri;
             var currentMethod = new HttpMethod(request.Method.ToUpperInvariant());
             HttpResponseMessage response;
@@ -130,8 +198,20 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                         message.Content?.Headers.TryAddWithoutValidation(h.Key, h.Value);
                 }
 
+                if (request.Settings.SendNoCacheHeader
+                    && !headers.Any(h => h.Key.Equals("Cache-Control", StringComparison.OrdinalIgnoreCase)))
+                {
+                    message.Headers.TryAddWithoutValidation("Cache-Control", "no-cache");
+                }
+
                 if (redirectCount == 0)
                 {
+                    long reqHeaderBytes = $"{message.Method} {currentUri.PathAndQuery} HTTP/{message.Version}\r\nHost: {currentUri.Authority}\r\n".Length + 2;
+                    foreach (var h in headers)
+                        reqHeaderBytes += h.Key.Length + h.Value.Length + 4;
+                    snapshot.RequestHeaderBytes = reqHeaderBytes;
+                    snapshot.RequestBodyBytes = bodyBytes.Length;
+
                     snapshot.ConsoleLogs.Add(new ConsoleLogEntry
                     {
                         Level = "request",
@@ -162,14 +242,42 @@ public sealed class HttpRequestExecutor : ISubRequestSender
             using var finalResponse = response;
             var headersDone = totalSw.Elapsed.TotalMilliseconds;
 
-            var responseBytes = await finalResponse.Content.ReadAsByteArrayAsync(cancellationToken);
+            // 对齐最大响应大小限制（默认 50 MB，设为 0 表示不限制）
+            var maxBytes = request.Settings.MaxResponseSizeMb > 0
+                ? request.Settings.MaxResponseSizeMb * 1024L * 1024L
+                : long.MaxValue;
+            byte[] responseBytes;
+            if (maxBytes == long.MaxValue)
+            {
+                responseBytes = await finalResponse.Content.ReadAsByteArrayAsync(cancellationToken);
+            }
+            else
+            {
+                await using var respStream = await finalResponse.Content.ReadAsStreamAsync(cancellationToken);
+                using var ms = new MemoryStream();
+                var buf = new byte[16384];
+                long totalRead = 0;
+                int read;
+                while ((read = await respStream.ReadAsync(buf, cancellationToken)) > 0)
+                {
+                    totalRead += read;
+                    if (totalRead > maxBytes)
+                        throw new InvalidOperationException(
+                            $"Maximum response size reached ({request.Settings.MaxResponseSizeMb} MB). Use 'Send and Download' or increase Max Response Size in Settings.");
+                    ms.Write(buf, 0, read);
+                }
+                responseBytes = ms.ToArray();
+            }
             var downloadDone = totalSw.Elapsed.TotalMilliseconds;
 
             snapshot.StatusCode = (int)finalResponse.StatusCode;
             snapshot.ReasonPhrase = finalResponse.ReasonPhrase ?? finalResponse.StatusCode.ToString();
             snapshot.HttpVersion = finalResponse.Version.ToString();
             snapshot.RawBytes = responseBytes;
-            snapshot.BodyBytes = responseBytes.Length;
+            snapshot.UncompressedBodyBytes = responseBytes.Length;
+            snapshot.BodyBytes = finalResponse.Content.Headers.ContentLength is { } wireLen && wireLen > 0 && wireLen < responseBytes.Length
+                ? wireLen
+                : responseBytes.Length;
             snapshot.BodyText = DecodeBodyText(responseBytes, finalResponse.Content.Headers.ContentType);
             snapshot.ContentType = finalResponse.Content.Headers.ContentType?.ToString() ?? string.Empty;
 
@@ -193,12 +301,21 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                 }
             }
 
+            var processDone = totalSw.Elapsed.TotalMilliseconds;
+            var networkSetupMs = socketInitMs + dnsMs + tcpMs + tlsMs;
             snapshot.HeaderBytes = headerSize;
+            snapshot.Network = networkInfo;
             snapshot.Timing = new ResponseTiming
             {
-                FirstByteMs = Math.Max(0, headersDone - sendStart),
+                PrepareMs = Math.Max(0, sendStart),
+                SocketInitMs = socketInitMs,
+                DnsMs = dnsMs,
+                TcpMs = tcpMs,
+                TlsMs = tlsMs,
+                FirstByteMs = Math.Max(0, headersDone - sendStart - networkSetupMs),
                 DownloadMs = Math.Max(0, downloadDone - headersDone),
-                TotalMs = totalSw.Elapsed.TotalMilliseconds
+                ProcessMs = Math.Max(0, processDone - downloadDone),
+                TotalMs = processDone
             };
         }
         catch (Exception ex)

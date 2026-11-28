@@ -94,6 +94,20 @@ public partial class MainWindow : Window
                 await writer.WriteAsync(text);
             }
         };
+        _workspace.ResponseDownloadSaver = async (suggestedName, bytes) =>
+        {
+            var ext = Path.GetExtension(suggestedName).TrimStart('.');
+            var options = new FilePickerSaveOptions
+            {
+                SuggestedFileName = suggestedName,
+                DefaultExtension = string.IsNullOrEmpty(ext) ? null : ext
+            };
+            if (await StorageProvider.SaveFilePickerAsync(options) is not { } file)
+                return null;
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(bytes);
+            return file.TryGetLocalPath() ?? file.Name;
+        };
         _workspace.FolderOpener = path => _ = Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path));
         _workspace.SettingsRequested += ShowSettings;
         _workspace.ImportRequested += ShowImport;

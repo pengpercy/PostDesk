@@ -28,6 +28,10 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [ObservableProperty] private string _editorFont = "SF Mono";
     [ObservableProperty] private double _editorFontSize = 12;
     [ObservableProperty] private int _timeoutSeconds = 30;
+    [ObservableProperty] private int _maxResponseSizeMb = 50;
+    [ObservableProperty] private bool _sendNoCacheHeader = true;
+    [ObservableProperty] private bool _followRedirects = true;
+    [ObservableProperty] private int _maxRedirects = 10;
     [ObservableProperty] private int _retentionDays = 30;
     [ObservableProperty] private string _proxyUrl = string.Empty;
 

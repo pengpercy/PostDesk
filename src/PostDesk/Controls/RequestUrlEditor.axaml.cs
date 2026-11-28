@@ -6,13 +6,15 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using PostDesk.Core.Importers;
 using PostDesk.ViewModels;
 
 namespace PostDesk.Controls;
 
 /// <summary>
-/// 请求地址栏：支持环境变量高亮、多行 cURL 粘贴拦截、回车解析/发送，以及基于集合的 URL 联想下拉。
+/// 请求地址栏：支持环境变量高亮、多行 cURL 粘贴拦截、回车解析/发送，
+/// 以及对齐 Postman 的 URL 历史/集合与 "{{" 环境变量智能联想。
 /// </summary>
 public partial class RequestUrlEditor : UserControl
 {
@@ -28,16 +30,23 @@ public partial class RequestUrlEditor : UserControl
     public static readonly StyledProperty<IEnumerable<UrlSuggestionItem>?> SuggestionsProperty =
         AvaloniaProperty.Register<RequestUrlEditor, IEnumerable<UrlSuggestionItem>?>(nameof(Suggestions));
 
+    public static readonly StyledProperty<ICommand?> RefreshSuggestionsCommandProperty =
+        AvaloniaProperty.Register<RequestUrlEditor, ICommand?>(nameof(RefreshSuggestionsCommand));
+
     public static readonly StyledProperty<ICommand?> SuggestionSelectedCommandProperty =
         AvaloniaProperty.Register<RequestUrlEditor, ICommand?>(nameof(SuggestionSelectedCommand));
 
     private INotifyCollectionChanged? _observedSuggestions;
+    private TopLevel? _hookedTopLevel;
     private int _highlightedIndex = -1;
+    private bool _suppressPopupUntilEdit;
+    private bool _applyingSuggestion;
 
     public string? Url { get => GetValue(UrlProperty); set => SetValue(UrlProperty, value); }
     public ICommand? SubmitCommand { get => GetValue(SubmitCommandProperty); set => SetValue(SubmitCommandProperty, value); }
     public ICommand? CurlPasteCommand { get => GetValue(CurlPasteCommandProperty); set => SetValue(CurlPasteCommandProperty, value); }
     public IEnumerable<UrlSuggestionItem>? Suggestions { get => GetValue(SuggestionsProperty); set => SetValue(SuggestionsProperty, value); }
+    public ICommand? RefreshSuggestionsCommand { get => GetValue(RefreshSuggestionsCommandProperty); set => SetValue(RefreshSuggestionsCommandProperty, value); }
     public ICommand? SuggestionSelectedCommand { get => GetValue(SuggestionSelectedCommandProperty); set => SetValue(SuggestionSelectedCommandProperty, value); }
 
     public RequestUrlEditor()
@@ -45,6 +54,52 @@ public partial class RequestUrlEditor : UserControl
         InitializeComponent();
         // 使用 Tunnel 路由优先拦截方向键/Tab/Enter，避免被 TextBox 内置按键逻辑提前吞掉
         Input.AddHandler(KeyDownEvent, InputKeyDown, RoutingStrategies.Tunnel);
+        Input.PropertyChanged += OnInputPropertyChanged;
+        AttachedToVisualTree += OnAttachedToVisualTree;
+        DetachedFromVisualTree += OnDetachedFromVisualTree;
+    }
+
+    private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        UnhookTopLevel();
+        _hookedTopLevel = TopLevel.GetTopLevel(this);
+        if (_hookedTopLevel is null) return;
+        _hookedTopLevel.AddHandler(PointerPressedEvent, OnTopLevelPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        SuggestionPopup.IsOpen = false;
+        UnhookTopLevel();
+    }
+
+    private void UnhookTopLevel()
+    {
+        if (_hookedTopLevel is null) return;
+        _hookedTopLevel.RemoveHandler(PointerPressedEvent, OnTopLevelPointerPressed);
+        _hookedTopLevel = null;
+    }
+
+    private void OnTopLevelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!SuggestionPopup.IsOpen) return;
+        if (e.Source is Visual v)
+        {
+            if (ReferenceEquals(v, this) || this.IsVisualAncestorOf(v)) return;
+            if (SuggestionCard is not null && (ReferenceEquals(v, SuggestionCard) || SuggestionCard.IsVisualAncestorOf(v))) return;
+        }
+        SuggestionPopup.IsOpen = false;
+    }
+
+    private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBox.CaretIndexProperty && Input.IsFocused && !_suppressPopupUntilEdit)
+        {
+            // 光标移动到 "{{" 后时实时刷新变量联想
+            var text = Input.Text ?? string.Empty;
+            if (text.Contains("{{", StringComparison.Ordinal))
+                RefreshSuggestionsCommand?.Execute(Input.CaretIndex);
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -52,7 +107,11 @@ public partial class RequestUrlEditor : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == UrlProperty && Display is not null)
         {
+            if (!_applyingSuggestion)
+                _suppressPopupUntilEdit = false;
             UpdateDisplay();
+            if (!_applyingSuggestion && Input.IsFocused && (Url?.Contains("{{", StringComparison.Ordinal) ?? false))
+                RefreshSuggestionsCommand?.Execute(Input.CaretIndex);
             UpdateSuggestionPopup();
         }
         else if (change.Property == SuggestionsProperty)
@@ -74,7 +133,7 @@ public partial class RequestUrlEditor : UserControl
     {
         if (SuggestionPopup is null) return;
         var items = Suggestions?.ToList() ?? [];
-        var open = Input.IsFocused && items.Count > 0;
+        var open = Input.IsFocused && !_suppressPopupUntilEdit && items.Count > 0;
         SuggestionPopup.IsOpen = open;
         // 列表刷新或关闭时重置键盘高亮索引，避免越界
         SetHighlightedIndex(items, -1);
@@ -89,7 +148,10 @@ public partial class RequestUrlEditor : UserControl
 
     private void InputGotFocus(object? sender, RoutedEventArgs e)
     {
+        _suppressPopupUntilEdit = false;
         UpdateDisplay();
+        // 聚焦即刷新联想（空地址栏也会立即展示最近历史与集合 URL）
+        RefreshSuggestionsCommand?.Execute(Input.CaretIndex);
         UpdateSuggestionPopup();
     }
 
@@ -112,15 +174,46 @@ public partial class RequestUrlEditor : UserControl
         e.Handled = true;
     }
 
+    private void SuggestionHovered(object? sender, PointerEventArgs e)
+    {
+        if (sender is not Button { DataContext: UrlSuggestionItem item }) return;
+        var items = Suggestions?.ToList() ?? [];
+        var idx = items.IndexOf(item);
+        if (idx >= 0)
+            SetHighlightedIndex(items, idx);
+    }
+
+    private void SuggestionListExited(object? sender, PointerEventArgs e)
+    {
+        var items = Suggestions?.ToList() ?? [];
+        SetHighlightedIndex(items, -1);
+    }
+
     private void SuggestionClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: UrlSuggestionItem item })
+            AcceptSuggestion(item);
+    }
+
+    private void AcceptSuggestion(UrlSuggestionItem item)
+    {
+        var caretAfter = item.IsVariable
+            ? item.ReplaceStart + item.Url.Length
+            : item.Url.Length;
+
+        _applyingSuggestion = true;
+        _suppressPopupUntilEdit = true;
+        SuggestionPopup.IsOpen = false;
+        try
         {
-            SuggestionPopup.IsOpen = false;
             SuggestionSelectedCommand?.Execute(item);
-            Input.Focus();
-            Input.CaretIndex = Url?.Length ?? 0;
         }
+        finally
+        {
+            _applyingSuggestion = false;
+        }
+        Input.Focus();
+        Input.CaretIndex = Math.Clamp(caretAfter, 0, Url?.Length ?? 0);
     }
 
     private void InputKeyDown(object? sender, KeyEventArgs e)
@@ -144,19 +237,24 @@ public partial class RequestUrlEditor : UserControl
             }
             if (e.Key == Key.Escape)
             {
+                _suppressPopupUntilEdit = true;
                 SetHighlightedIndex(items, -1);
                 SuggestionPopup.IsOpen = false;
                 e.Handled = true;
                 return;
             }
-            if (e.Key is Key.Enter or Key.Tab && e.KeyModifiers == KeyModifiers.None
+            // Tab：优先填入高亮项，未高亮时直接填入第一条最匹配项；Enter：仅在已高亮某项时填入，否则直接发送请求
+            if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None)
+            {
+                var idx = _highlightedIndex >= 0 && _highlightedIndex < items.Count ? _highlightedIndex : 0;
+                AcceptSuggestion(items[idx]);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None
                 && _highlightedIndex >= 0 && _highlightedIndex < items.Count)
             {
-                var chosen = items[_highlightedIndex];
-                SetHighlightedIndex(items, -1);
-                SuggestionPopup.IsOpen = false;
-                SuggestionSelectedCommand?.Execute(chosen);
-                Input.CaretIndex = Url?.Length ?? 0;
+                AcceptSuggestion(items[_highlightedIndex]);
                 e.Handled = true;
                 return;
             }

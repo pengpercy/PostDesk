@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.3
+
+### 中文
+
+- **响应状态栏三大交互式悬浮面板**：鼠标悬停在响应时间、响应大小与网络图标上，可分别查看 8 阶段耗时瀑布图（Prepare / Socket / DNS / TCP / SSL / TTFB / Download / Process）、响应与请求体积明细（含压缩前后体积对比）以及网络连接与 TLS 证书详情（HTTP 版本、本地/远端地址、TLS 协议、加密套件、证书 CN/颁发者/有效期）；所有数值支持自由框选复制且不会误消失，三大徽章间可顺滑切换。
+- **URL 地址栏与请求头智能联想升级**：
+  - URL 栏聚焦即展示最近发送历史与工作区集合记录（历史优先、自动去重与过滤当前 URL、支持去协议前缀匹配排序），输入 `{{` 自动联想当前环境变量与内置动态变量（带值预览），支持 `↑`/`↓`、`Tab`、`Enter` 与鼠标联动。
+  - 请求头表格新增 Key 与 Value 智能联想（内置常见 HTTP 请求头词库 + 工作区历史记录），支持方向键、`Enter`、`Tab` 自动补全并跳转到 Value 列。
+- **发送并下载 & 二进制/图片响应处理**：`Send ▼` 菜单新增「发送并下载（Send and Download）」，自动根据 `Content-Disposition` / URL / `Content-Type` 推断文件名保存；图片响应在 Preview 中直接渲染，二进制/附件响应展示文件信息卡片与保存按钮，响应工具栏常驻「保存响应」按钮。
+- **大响应与 HTML 预览优化**：原生 HTML 预览改为传递完整未截断 HTML 并自动补全缺失协议的 `BaseUrl`；全局网络设置新增最大响应体积限制（默认 `50 MB`，`0` 表示不限制）、请求超时（`0` 表示永不超时）、自动发送 `Cache-Control: no-cache`、自动跟随重定向与最大重定向次数配置，文本预览阈值提升至 `25 MB`。
+- **行内编辑体验补齐**：点击地址栏上方的请求标题可直接原地重命名并同步至标签页与侧边栏集合；Headers / Params / 环境变量等 Key-Value 表格新增行删除按钮；修复若干 XAML 静态检查告警与重复资源键。
+
+---
+
+### English
+
+- **Interactive Response Metrics Hover Panels**: Hovering over Response Time, Response Size, and the Network icon displays an 8-stage timing waterfall (Prepare, Socket, DNS, TCP, SSL, TTFB, Download, Process), Response/Request size breakdown (including uncompressed size), and Network & TLS certificate details (HTTP version, local/remote address, TLS protocol, cipher suite, certificate CN/issuer/expiry). All values are selectable and copyable without premature dismissal, with smooth hover switching across badges.
+- **Upgraded URL Bar & Header Autocomplete**:
+  - Focusing the URL bar immediately surfaces recent history and workspace collection URLs (history-first, deduplicated, exact-match filtered, scheme-agnostic prefix ranking), and typing `{{` suggests active environment and built-in dynamic variables with value previews, supporting `↑`/`↓`, `Tab`, `Enter`, and mouse hover sync.
+  - Added HTTP Header Key & Value autocomplete backed by a built-in header catalog and workspace history, with `Tab` / `Enter` completion and automatic focus advance from Key to Value.
+- **Send and Download & Binary/Image Response Handling**: Added *Send and Download* to the `Send ▼` split menu with automatic filename resolution from `Content-Disposition`, URL, and `Content-Type`. Image responses render directly in Preview, binary/attachment responses display a file summary card with *Save to File*, and a persistent *Save Response* button is now available in the response toolbar.
+- **Large Response & HTML Preview Improvements**: Native HTML Preview now renders the full untruncated HTML with automatic scheme normalization for `BaseUrl`. Added global Network settings for Max Response Size (default `50 MB`, `0` = unlimited), Request Timeout (`0` = infinity), automatic `Cache-Control: no-cache`, Follow Redirects, and Max Redirects, and raised the text preview cap to `25 MB`.
+- **Inline Editing & Quality Fixes**: Clicking the request title above the URL bar now renames the request inline and syncs with the tab bar and sidebar collection; added a delete-row button to all Key-Value tables (Headers, Params, Form Data, Path Variables, and Environment Variables); resolved XAML static inspection warnings and duplicate resource keys.
+
 ## 0.2.2
 
 ### 中文

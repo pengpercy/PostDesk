@@ -52,7 +52,7 @@ public sealed class NativeHtmlPreview : NativeControlHost
                 _backend = backend;
                 IsSupported = true;
                 if (!string.IsNullOrEmpty(Html))
-                    _backend.LoadHtml(Html!, BaseUrl);
+                    _backend.LoadHtml(Html!, NormalizeBaseUrl(BaseUrl));
                 return backend.Handle;
             }
         }
@@ -82,13 +82,25 @@ public sealed class NativeHtmlPreview : NativeControlHost
         if (change.Property == HtmlProperty || change.Property == BaseUrlProperty)
         {
             if (_backend is not null && !string.IsNullOrEmpty(Html))
-                _backend.LoadHtml(Html!, BaseUrl);
+                _backend.LoadHtml(Html!, NormalizeBaseUrl(BaseUrl));
         }
         else if (change.Property == BoundsProperty && _backend is not null)
         {
             var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
             _backend.Resize((int)Math.Max(1, Bounds.Width * scale), (int)Math.Max(1, Bounds.Height * scale));
         }
+    }
+
+    /// <summary>
+    /// 当地址栏输入省略协议头（如 www.baidu.com）时自动补齐 https://，确保 WebView 正确解析相对路径资源。
+    /// </summary>
+    private static string? NormalizeBaseUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var trimmed = raw.Trim();
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out _)) return trimmed;
+        var withScheme = "https://" + trimmed;
+        return Uri.TryCreate(withScheme, UriKind.Absolute, out _) ? withScheme : null;
     }
 
     private interface INativeWebBackend : IDisposable

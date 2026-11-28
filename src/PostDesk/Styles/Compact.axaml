@@ -326,7 +326,7 @@
             <ControlTemplate x:DataType="Button">
                 <Grid>
                     <ContentPresenter x:Name="PART_ContentPresenter" Margin="2,2,2,3"
-                                      Background="{TemplateBinding Background}}" CornerRadius="{TemplateBinding CornerRadius}"
+                                      Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
                                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                                       Padding="{TemplateBinding Padding}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                       Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
@@ -565,6 +565,18 @@
     <!-- 工作区下拉框等不需要半透明毛玻璃的弹层使用完全不透明背景 -->
     <Style Selector="FlyoutPresenter.pdFlyout.solid">
         <Setter Property="Background" Value="{DynamicResource Button}" />
+    </Style>
+    <!-- 统一 ToolTip 外观与宽松最大宽度，支持响应耗时瀑布图 / 体积 / 网络证书悬浮面板 -->
+    <Style Selector="ToolTip">
+        <Setter Property="MaxWidth" Value="420" />
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="MenuItem">
         <Setter Property="FontSize" Value="12" />

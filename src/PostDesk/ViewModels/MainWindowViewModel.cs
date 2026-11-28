@@ -214,6 +214,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public Func<string, Task>? ClipboardWriter { get; set; }
     public Func<Task<string?>>? BinaryFilePicker { get; set; }
     public Func<string, Task>? ExportWriter { get; set; }
+    public Func<string, byte[], Task<string?>>? ResponseDownloadSaver { get; set; }
     public Action<string>? FolderOpener { get; set; }
 
     private void AddDemoContent(bool persist = false)
@@ -451,6 +452,90 @@ public sealed partial class MainWindowViewModel : ObservableObject
     internal void RequestEdited(RequestTabViewModel request)
     {
         if (ReferenceEquals(request, ActiveTab)) UpdateSnippet();
+    }
+
+    internal IReadOnlyList<string> SuggestHeaderKeys(string query)
+    {
+        var history = _requests
+            .SelectMany(r => r.Headers.Rows)
+            .Select(row => row.Key)
+            .Where(k => !string.IsNullOrWhiteSpace(k));
+        return HttpHeaderCatalog.SuggestKeys(query, history);
+    }
+
+    internal IReadOnlyList<string> SuggestHeaderValues(string headerKey, string query)
+    {
+        var history = _requests
+            .SelectMany(r => r.Headers.Rows)
+            .Where(row => string.Equals(row.Key.Trim(), headerKey.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(row => row.Value)
+            .Where(v => !string.IsNullOrWhiteSpace(v));
+        return HttpHeaderCatalog.SuggestValues(headerKey, query, history);
+    }
+
+    internal async Task SendAndDownloadAsync(RequestTabViewModel request)
+    {
+        await SendAsync(request);
+        await SaveResponseAsync(request);
+    }
+
+    internal async Task SaveResponseAsync(RequestTabViewModel request)
+    {
+        var response = request.Response;
+        if (response is null || !string.IsNullOrEmpty(response.ErrorMessage) || ResponseDownloadSaver is null)
+            return;
+
+        var bytes = response.RawBytes.Length > 0
+            ? response.RawBytes
+            : System.Text.Encoding.UTF8.GetBytes(response.BodyText);
+        var suggestedName = ResolveDownloadFileName(request.Url, response);
+        var savedPath = await ResponseDownloadSaver(suggestedName, bytes);
+        if (!string.IsNullOrWhiteSpace(savedPath))
+            AddLog("HTTP", $"Saved response ({bytes.Length} bytes) → {savedPath}");
+    }
+
+    internal static string ResolveDownloadFileName(string url, HttpResponseSnapshot response)
+    {
+        // 优先从 Content-Disposition 提取文件名（支持 filename*=UTF-8''... 与 filename="..."）
+        var disposition = response.Headers
+            .FirstOrDefault(h => string.Equals(h.Key, "Content-Disposition", StringComparison.OrdinalIgnoreCase))?.Value;
+        if (!string.IsNullOrWhiteSpace(disposition))
+        {
+            var utf8Match = System.Text.RegularExpressions.Regex.Match(disposition, @"filename\*\s*=\s*UTF-8''([^;\r\n]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (utf8Match.Success)
+                return Path.GetFileName(Uri.UnescapeDataString(utf8Match.Groups[1].Value.Trim().Trim('"')));
+
+            var plainMatch = System.Text.RegularExpressions.Regex.Match(disposition, @"filename\s*=\s*""?([^"";\r\n]+)""?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (plainMatch.Success)
+                return Path.GetFileName(plainMatch.Groups[1].Value.Trim());
+        }
+
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            var lastSegment = Path.GetFileName(uri.AbsolutePath);
+            if (!string.IsNullOrWhiteSpace(lastSegment) && Path.HasExtension(lastSegment))
+                return lastSegment;
+        }
+
+        var mediaType = response.ContentType.Split(';', 2)[0].Trim().ToLowerInvariant();
+        var ext = mediaType switch
+        {
+            "application/json" or "text/json" => ".json",
+            "text/html" => ".html",
+            "application/xml" or "text/xml" => ".xml",
+            "application/pdf" => ".pdf",
+            "application/zip" => ".zip",
+            "application/gzip" => ".gz",
+            "image/png" => ".png",
+            "image/jpeg" => ".jpg",
+            "image/gif" => ".gif",
+            "image/webp" => ".webp",
+            "image/svg+xml" => ".svg",
+            "text/csv" => ".csv",
+            "text/plain" => ".txt",
+            _ => ".bin"
+        };
+        return $"response{ext}";
     }
 
     internal async Task SendAsync(RequestTabViewModel request)
@@ -803,6 +888,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RefreshCollection();
     }
 
+    /// <summary>
+    /// 从请求页顶部标题栏原地重命名后，同步更新侧边栏集合节点标题并持久化。
+    /// </summary>
+    internal void SyncRequestName(RequestTabViewModel tab, string newName)
+    {
+        if (FindNavigationRow(tab) is { } row)
+        {
+            row.Title = newName;
+            PersistRootCollection(GetRootRow(row));
+            RefreshCollection();
+        }
+        SaveSession();
+    }
+
     internal void DuplicateRow(NavigationRow row)
     {
         NavigationRow CloneNode(NavigationRow source, int depth, string nameSuffix)
@@ -919,25 +1018,61 @@ public sealed partial class MainWindowViewModel : ObservableObject
     internal IReadOnlyList<NavigationRow> GetRootCollections() => ActiveWorkspace.Collections;
 
     /// <summary>
-    /// 从当前工作区集合与历史记录中收集匹配的 URL 候选，用于地址栏输入联想。
+    /// 地址栏智能联想（对齐主流 API 客户端逻辑）：
+    /// 1) 光标位于未闭合的 "{{" 后时，联想当前环境变量与内置动态变量（带值预览）；
+    /// 2) 否则从最近发送历史（优先）与当前工作区集合中收集 URL 候选：支持空输入直接展示最近记录、自动过滤与当前完全一致的 URL，并按去协议前缀匹配 > 子串匹配排序。
     /// </summary>
-    internal IReadOnlyList<UrlSuggestionItem> SuggestUrls(string? query)
+    internal IReadOnlyList<UrlSuggestionItem> SuggestUrls(string? query, int caretIndex = -1)
     {
-        var q = (query ?? string.Empty).Trim();
-        if (q.Length == 0 || CurlImporter.LooksLikeCurl(q)) return [];
+        var raw = query ?? string.Empty;
+        if (CurlImporter.LooksLikeCurl(raw.Trim())) return [];
 
+        // 1) 检测光标前是否处于未闭合的 "{{" 变量输入上下文
+        var caret = caretIndex < 0 ? raw.Length : Math.Clamp(caretIndex, 0, raw.Length);
+        var beforeCaret = raw[..caret];
+        var openIdx = beforeCaret.LastIndexOf("{{", StringComparison.Ordinal);
+        if (openIdx >= 0 && beforeCaret.IndexOf("}}", openIdx + 2, StringComparison.Ordinal) < 0)
+        {
+            var varQuery = beforeCaret[(openIdx + 2)..];
+            return SuggestUrlVariables(varQuery, openIdx, caret - openIdx);
+        }
+
+        // 2) URL 联想：历史优先（最新发送在前），再补充工作区集合，按 URL 去重
+        var q = raw.Trim();
+        var qNoScheme = StripUrlScheme(q);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var results = new List<UrlSuggestionItem>();
+        var scored = new List<(int Score, int Order, UrlSuggestionItem Item)>();
+        var order = 0;
 
         void Consider(RequestTabViewModel tab)
         {
-            if (string.IsNullOrWhiteSpace(tab.Url)) return;
-            if (!tab.Url.Contains(q, StringComparison.OrdinalIgnoreCase)
-                && !tab.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
-                return;
-            var key = $"{tab.Method}|{tab.Url}";
-            if (!seen.Add(key)) return;
-            results.Add(new UrlSuggestionItem(tab.Method, tab.Url, tab.Name));
+            var url = tab.Url?.Trim();
+            if (string.IsNullOrEmpty(url)) return;
+            // 与当前输入完全相同时不再重复弹出自身
+            if (q.Length > 0 && string.Equals(url, q, StringComparison.OrdinalIgnoreCase)) return;
+            if (!seen.Add(url)) return;
+
+            int score;
+            if (q.Length == 0)
+            {
+                score = 100;
+            }
+            else
+            {
+                var urlNoScheme = StripUrlScheme(url);
+                if (url.StartsWith(q, StringComparison.OrdinalIgnoreCase))
+                    score = 400;
+                else if (qNoScheme.Length > 0 && urlNoScheme.StartsWith(qNoScheme, StringComparison.OrdinalIgnoreCase))
+                    score = 350;
+                else if (url.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    score = 250 - Math.Min(100, url.IndexOf(q, StringComparison.OrdinalIgnoreCase));
+                else if (!string.IsNullOrEmpty(tab.Name) && tab.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    score = 120;
+                else
+                    return;
+            }
+
+            scored.Add((score, order++, new UrlSuggestionItem(tab.Method, url, tab.Name)));
         }
 
         void Walk(NavigationRow row)
@@ -946,9 +1081,67 @@ public sealed partial class MainWindowViewModel : ObservableObject
             foreach (var child in row.Children) Walk(child);
         }
 
-        foreach (var root in ActiveWorkspace.Collections) Walk(root);
         foreach (var tab in History) Consider(tab);
-        return results.Take(8).ToList();
+        foreach (var root in ActiveWorkspace.Collections) Walk(root);
+
+        return scored
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Order)
+            .Take(8)
+            .Select(x => x.Item)
+            .ToList();
+    }
+
+    private IReadOnlyList<UrlSuggestionItem> SuggestUrlVariables(string varQuery, int replaceStart, int replaceLength)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var scored = new List<(int Score, int Order, UrlSuggestionItem Item)>();
+        var order = 0;
+
+        void ConsiderVar(string name, string value, string scopeTag)
+        {
+            if (string.IsNullOrWhiteSpace(name) || !seen.Add(name)) return;
+            int score;
+            if (varQuery.Length == 0)
+                score = 100;
+            else if (name.StartsWith(varQuery, StringComparison.OrdinalIgnoreCase))
+                score = 300;
+            else if (name.Contains(varQuery, StringComparison.OrdinalIgnoreCase))
+                score = 200;
+            else
+                return;
+
+            scored.Add((score, order++, UrlSuggestionItem.ForVariable(scopeTag, name, value, replaceStart, replaceLength)));
+        }
+
+        if (SelectedEnvironment is { Name: not "No Environment" } env)
+        {
+            foreach (var kv in env.Values)
+            {
+                if (kv.Enabled && !string.IsNullOrWhiteSpace(kv.Key))
+                    ConsiderVar(kv.Key.Trim(), kv.Value ?? string.Empty, "ENV");
+            }
+        }
+
+        ConsiderVar("$guid", "UUID v4", "DYN");
+        ConsiderVar("$timestamp", "Unix seconds", "DYN");
+        ConsiderVar("$isoTimestamp", "ISO-8601 UTC", "DYN");
+        ConsiderVar("$randomInt", "0..1000", "DYN");
+        ConsiderVar("$randomBoolean", "true / false", "DYN");
+
+        return scored
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Order)
+            .Take(8)
+            .Select(x => x.Item)
+            .ToList();
+    }
+
+    private static string StripUrlScheme(string url)
+    {
+        if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return url[8..];
+        if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return url[7..];
+        return url;
     }
 
     private NavigationRow? FindNavigationRow(RequestTabViewModel tab)
@@ -1397,17 +1590,30 @@ public sealed partial class EnvironmentRow : ObservableObject
 }
 
 /// <summary>
-/// 地址栏联想下拉候选项，支持鼠标点击与上下方向键高亮切换。
+/// 地址栏联想下拉候选项（同时支持 URL 历史/集合联想与 "{{" 环境变量联想）。
 /// </summary>
-public sealed partial class UrlSuggestionItem(string method, string url, string name) : ObservableObject
+public sealed partial class UrlSuggestionItem(
+    string method,
+    string url,
+    string name,
+    bool isVariable = false,
+    int replaceStart = 0,
+    int replaceLength = 0) : ObservableObject
 {
     [ObservableProperty] private bool _isHighlighted;
 
     public string Method { get; } = method;
     public string Url { get; } = url;
     public string Name { get; } = name;
-    public bool IsGet => Method is "GET" or "HEAD" or "OPTIONS";
-    public bool IsPost => Method == "POST";
-    public bool IsDelete => Method == "DELETE";
-    public bool IsSpecial => !IsGet && !IsPost && !IsDelete;
+    public bool IsVariable { get; } = isVariable;
+    public int ReplaceStart { get; } = replaceStart;
+    public int ReplaceLength { get; } = replaceLength;
+    public bool HasPreview => IsVariable && !string.IsNullOrEmpty(Name);
+    public bool IsGet => !IsVariable && Method is "GET" or "HEAD" or "OPTIONS";
+    public bool IsPost => !IsVariable && Method == "POST";
+    public bool IsDelete => !IsVariable && Method == "DELETE";
+    public bool IsSpecial => IsVariable || (!IsGet && !IsPost && !IsDelete);
+
+    public static UrlSuggestionItem ForVariable(string scopeTag, string varName, string previewValue, int replaceStart, int replaceLength) =>
+        new(scopeTag, $"{{{{{varName}}}}}", previewValue, isVariable: true, replaceStart, replaceLength);
 }

@@ -35,6 +35,8 @@ public sealed partial class KeyValueEditorViewModel : ObservableObject
     public ObservableCollection<KeyValueRow> Rows { get; } = [];
     public string Title => _language.Text(_titleKey, _title);
     public string AddLabel => _language.Text(_addKey, _add);
+    public Func<string, IReadOnlyList<string>>? KeySuggester { get; set; }
+    public Func<string, string, IReadOnlyList<string>>? ValueSuggester { get; set; }
     public event Action? Changed;
 
     public List<KeyValueItem> GetItems()
@@ -88,6 +90,13 @@ public sealed partial class KeyValueEditorViewModel : ObservableObject
     private void AddRow()
     {
         Add(new KeyValueItem());
+        Changed?.Invoke();
+    }
+
+    [RelayCommand]
+    private void RemoveRow(KeyValueRow? row)
+    {
+        if (row is null || !Rows.Remove(row)) return;
         Changed?.Invoke();
     }
 }

@@ -53,6 +53,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private int _timeout;
     [ObservableProperty] private string _httpVersion;
     [ObservableProperty] private HttpResponseSnapshot? _response;
+    [ObservableProperty] private Avalonia.Media.Imaging.Bitmap? _responseImage;
     [ObservableProperty] private string _responseSearchText = string.Empty;
     [ObservableProperty] private bool _isResponseSearchOpen;
     [ObservableProperty] private bool _isSending;
@@ -100,6 +101,8 @@ public sealed partial class RequestTabViewModel : ObservableObject
 
         Params = Editor("QueryParameters", "Query Parameters", "AddParameter", "Add parameter", definition.QueryParams);
         Headers = Editor("RequestHeaders", "Request Headers", "AddHeader", "Add header", definition.Headers);
+        Headers.KeySuggester = _workspace.SuggestHeaderKeys;
+        Headers.ValueSuggester = _workspace.SuggestHeaderValues;
         Headers.Changed += () => OnPropertyChanged(nameof(HeaderCount));
         _previousAuth = definition.Auth.Type.ToString();
         _advancedParameters[_previousAuth] = definition.Auth.Parameters;
@@ -214,9 +217,68 @@ public sealed partial class RequestTabViewModel : ObservableObject
                    || trimmed.StartsWith("<head", StringComparison.OrdinalIgnoreCase);
         }
     }
-    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.HasPendingCloseTab;
-    public bool ShowPlainPreview => PreviewResponse && !IsHtmlResponse;
-    private const int MaxPrettyDisplayChars = 512 * 1024;
+    public bool IsImageResponse
+    {
+        get
+        {
+            if (Response is null || Response.RawBytes.Length == 0) return false;
+            var ct = Response.ContentType.Split(';', 2)[0].Trim().ToLowerInvariant();
+            return ct is "image/png" or "image/jpeg" or "image/jpg" or "image/gif" or "image/webp" or "image/bmp" or "image/x-icon";
+        }
+    }
+    public bool IsBinaryResponse
+    {
+        get
+        {
+            if (Response is null || IsHtmlResponse) return false;
+            if (IsImageResponse && ResponseImage is not null) return false;
+            var disposition = Response.Headers
+                .FirstOrDefault(h => string.Equals(h.Key, "Content-Disposition", StringComparison.OrdinalIgnoreCase))?.Value;
+            if (!string.IsNullOrWhiteSpace(disposition) && disposition.Contains("attachment", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            var ct = Response.ContentType.Split(';', 2)[0].Trim().ToLowerInvariant();
+            if (ct.StartsWith("audio/") || ct.StartsWith("video/") || ct.StartsWith("font/")
+                || ct.StartsWith("application/vnd.")
+                || ct is "application/octet-stream" or "application/pdf" or "application/zip" or "application/gzip"
+                    or "application/x-gzip" or "application/x-tar" or "application/x-7z-compressed"
+                    or "application/x-rar-compressed" or "application/msword" or "application/wasm")
+                return true;
+
+            if (Response.RawBytes.Length > 0)
+            {
+                var sampleLen = Math.Min(Response.RawBytes.Length, 4096);
+                for (var i = 0; i < sampleLen; i++)
+                {
+                    if (Response.RawBytes[i] == 0) return true;
+                }
+            }
+            return false;
+        }
+    }
+    public string ResponseFileName => Response is null ? string.Empty : MainWindowViewModel.ResolveDownloadFileName(Url, Response);
+    public string ResponseBinarySummary
+    {
+        get
+        {
+            if (Response is null) return string.Empty;
+            var ct = string.IsNullOrWhiteSpace(Response.ContentType) ? "application/octet-stream" : Response.ContentType.Split(';', 2)[0].Trim();
+            var bytes = Response.RawBytes.Length > 0 ? Response.RawBytes.Length : Response.BodyBytes;
+            var size = bytes >= 1024 * 1024 ? $"{bytes / (1024d * 1024d):0.2} MB"
+                : bytes >= 1024 ? $"{bytes / 1024d:0.1} KB"
+                : $"{bytes} B";
+            return $"{ct}  ·  {size}";
+        }
+    }
+    public bool ShowPrettyCode => PrettyResponse && !IsBinaryResponse && !IsImageResponse;
+    public bool ShowImagePreview => IsImageResponse && ResponseImage is not null && !RawResponse;
+    public bool ShowBinaryCard => IsBinaryResponse && !RawResponse;
+    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !IsBinaryResponse && !IsImageResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.HasPendingCloseTab;
+    public bool ShowPlainPreview => PreviewResponse && !IsHtmlResponse && !IsBinaryResponse && !IsImageResponse;
+    // 虚拟化代码视图对齐 25 MB 渲染上限；WebView 预览直接传完整未截断的 ResponseHtml
+    private const int MaxPrettyDisplayChars = 25 * 1024 * 1024;
+
+    public string ResponseHtml => Response?.BodyText ?? string.Empty;
 
     public string ResponseText
     {
@@ -226,7 +288,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
             var body = Response.BodyText;
             if (body.Length > MaxPrettyDisplayChars)
             {
-                return $"/* Response is {Response.BodyBytes / 1024d:0.1} KB — showing first 512 KB preview to keep UI responsive. Use Copy to export full body. */\n"
+                return $"/* Response is {Response.BodyBytes / (1024d * 1024d):0.2} MB — showing first 25 MB preview to keep UI responsive. Use Copy or Save to File to export full body. */\n"
                        + body[..MaxPrettyDisplayChars];
             }
             return Response.ContentType.Contains("json", StringComparison.OrdinalIgnoreCase)
@@ -235,12 +297,30 @@ public sealed partial class RequestTabViewModel : ObservableObject
         }
     }
 
-    public string ResponseRawText => Response?.BodyText ?? string.Empty;
+    public string ResponseRawText
+    {
+        get
+        {
+            if (Response is null) return string.Empty;
+            if (IsBinaryResponse || IsImageResponse)
+            {
+                var len = Response.RawBytes.Length;
+                var previewBytes = Math.Min(len, 512);
+                var hex = Convert.ToHexString(Response.RawBytes, 0, previewBytes);
+                return $"[Binary stream: {ResponseBinarySummary}]\nFirst {previewBytes} bytes (hex):\n{hex}";
+            }
+            return Response.BodyText.Length > MaxPrettyDisplayChars
+                ? Response.BodyText[..MaxPrettyDisplayChars]
+                : Response.BodyText;
+        }
+    }
     public string ResponseFormat
     {
         get
         {
             if (Response is null) return "Text";
+            if (IsImageResponse) return "Image";
+            if (IsBinaryResponse) return "Binary";
             var ct = Response.ContentType;
             if (ct.Contains("json", StringComparison.OrdinalIgnoreCase)) return "JSON";
             if (ct.Contains("html", StringComparison.OrdinalIgnoreCase)) return "HTML";
@@ -267,8 +347,95 @@ public sealed partial class RequestTabViewModel : ObservableObject
     };
     public string ResponseStatus => Response is { } response
         ? response.ErrorMessage ?? string.Create(CultureInfo.InvariantCulture,
-            $"{response.StatusCode} {response.ReasonPhrase} · {response.Timing.TotalMs:0} ms · {response.BodyBytes / 1024d:0.0} KB")
+            $"{response.StatusCode} {response.ReasonPhrase} · {response.Timing.TotalMs:0} ms · {FormatBytes(response.HeaderBytes + response.BodyBytes)}")
         : string.Empty;
+    public string ResponseCodeText => Response is { } response
+        ? response.ErrorMessage ?? $"{response.StatusCode} {response.ReasonPhrase}"
+        : string.Empty;
+    public bool HasResponseMetrics => Response is { ErrorMessage: null };
+    public string ResponseTimeShortText => Response is { } r
+        ? string.Create(CultureInfo.InvariantCulture, $"{r.Timing.TotalMs:0} ms")
+        : string.Empty;
+    public string ResponseTimeDetailedText => Response is { } r
+        ? string.Create(CultureInfo.InvariantCulture, $"{r.Timing.TotalMs:0.00} ms")
+        : string.Empty;
+    public string ResponseSizeShortText => Response is { } r
+        ? FormatBytes(r.HeaderBytes + r.BodyBytes)
+        : string.Empty;
+    public string ResponseHeaderSizeText => Response is { } r ? FormatBytes(r.HeaderBytes) : "0 B";
+    public string ResponseBodySizeText => Response is { } r ? FormatBytes(r.BodyBytes) : "0 B";
+    public string ResponseUncompressedSizeText => Response is { } r
+        ? FormatBytes(r.UncompressedBodyBytes > 0 ? r.UncompressedBodyBytes : r.BodyBytes)
+        : "0 B";
+    public bool HasUncompressedDiff => Response is { } r && r.UncompressedBodyBytes > r.BodyBytes;
+    public string RequestTotalSizeText => Response is { } r ? FormatBytes(r.RequestHeaderBytes + r.RequestBodyBytes) : "0 B";
+    public string RequestHeaderSizeText => Response is { } r ? FormatBytes(r.RequestHeaderBytes) : "0 B";
+    public string RequestBodySizeText => Response is { } r ? FormatBytes(r.RequestBodyBytes) : "0 B";
+
+    // Response Time 瀑布图各阶段文本与条形偏移/宽度（轨道宽 116px）
+    private const double WaterfallTrackWidth = 116;
+    private double SafeTotalMs => Math.Max(0.01, Response?.Timing.TotalMs ?? 1);
+    private string FormatStageMs(double ms, bool showCacheWhenZero = false) =>
+        ms <= 0.005
+            ? (showCacheWhenZero ? (_language.IsChinese ? "缓存" : "Cache") : "0 ms")
+            : string.Create(CultureInfo.InvariantCulture, $"{ms:0.00} ms");
+    private Avalonia.Thickness StageMargin(double startMs) =>
+        new(Math.Clamp(startMs / SafeTotalMs * WaterfallTrackWidth, 0, WaterfallTrackWidth - 2), 0, 0, 0);
+    private double StageWidth(double durationMs) =>
+        durationMs <= 0.005 ? 0 : Math.Clamp(durationMs / SafeTotalMs * WaterfallTrackWidth, 3, WaterfallTrackWidth);
+
+    private double TPrep => Response?.Timing.PrepareMs ?? 0;
+    private double TSock => Response?.Timing.SocketInitMs ?? 0;
+    private double TDns => Response?.Timing.DnsMs ?? 0;
+    private double TTcp => Response?.Timing.TcpMs ?? 0;
+    private double TTls => Response?.Timing.TlsMs ?? 0;
+    private double TTtfb => Response?.Timing.FirstByteMs ?? 0;
+    private double TDl => Response?.Timing.DownloadMs ?? 0;
+    private double TProc => Response?.Timing.ProcessMs ?? 0;
+
+    public string TimingPrepareText => FormatStageMs(TPrep);
+    public string TimingSocketText => FormatStageMs(TSock, showCacheWhenZero: true);
+    public string TimingDnsText => FormatStageMs(TDns, showCacheWhenZero: true);
+    public string TimingTcpText => FormatStageMs(TTcp, showCacheWhenZero: true);
+    public string TimingSslText => FormatStageMs(TTls, showCacheWhenZero: true);
+    public string TimingTtfbText => FormatStageMs(TTtfb);
+    public string TimingDownloadText => FormatStageMs(TDl);
+    public string TimingProcessText => FormatStageMs(TProc);
+
+    public Avalonia.Thickness TimingPrepareMargin => StageMargin(0);
+    public double TimingPrepareWidth => StageWidth(TPrep);
+    public Avalonia.Thickness TimingSocketMargin => StageMargin(TPrep);
+    public double TimingSocketWidth => StageWidth(TSock);
+    public Avalonia.Thickness TimingDnsMargin => StageMargin(TPrep + TSock);
+    public double TimingDnsWidth => StageWidth(TDns);
+    public Avalonia.Thickness TimingTcpMargin => StageMargin(TPrep + TSock + TDns);
+    public double TimingTcpWidth => StageWidth(TTcp);
+    public Avalonia.Thickness TimingSslMargin => StageMargin(TPrep + TSock + TDns + TTcp);
+    public double TimingSslWidth => StageWidth(TTls);
+    public Avalonia.Thickness TimingTtfbMargin => StageMargin(TPrep + TSock + TDns + TTcp + TTls);
+    public double TimingTtfbWidth => StageWidth(TTtfb);
+    public Avalonia.Thickness TimingDownloadMargin => StageMargin(TPrep + TSock + TDns + TTcp + TTls + TTtfb);
+    public double TimingDownloadWidth => StageWidth(TDl);
+    public Avalonia.Thickness TimingProcessMargin => StageMargin(TPrep + TSock + TDns + TTcp + TTls + TTtfb + TDl);
+    public double TimingProcessWidth => StageWidth(TProc);
+
+    // Network & TLS 悬浮面板字段
+    public string NetworkHttpVersion => Response?.HttpVersion ?? "—";
+    public string NetworkLocalAddress => string.IsNullOrEmpty(Response?.Network.LocalAddress) ? "—" : Response!.Network.LocalAddress;
+    public string NetworkRemoteAddress => string.IsNullOrEmpty(Response?.Network.RemoteAddress) ? "—" : Response!.Network.RemoteAddress;
+    public bool HasTlsInfo => !string.IsNullOrEmpty(Response?.Network.TlsProtocol);
+    public string NetworkTlsProtocol => Response?.Network.TlsProtocol ?? string.Empty;
+    public string NetworkCipherName => Response?.Network.CipherName ?? string.Empty;
+    public bool HasCertificateInfo => !string.IsNullOrEmpty(Response?.Network.CertificateCn);
+    public string NetworkCertCn => Response?.Network.CertificateCn ?? string.Empty;
+    public string NetworkIssuerCn => Response?.Network.IssuerCn ?? string.Empty;
+    public string NetworkValidUntil => Response?.Network.ValidUntil ?? string.Empty;
+
+    private static string FormatBytes(long bytes) =>
+        bytes >= 1024 * 1024 ? string.Create(CultureInfo.InvariantCulture, $"{bytes / (1024d * 1024d):0.2} MB")
+        : bytes >= 1024 ? string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024d:0.2} KB")
+        : $"{bytes} B";
+
     public string ResponseVersion => Response is { } response ? $"HTTP/{response.HttpVersion}" : string.Empty;
 
     public RequestDefinition Snapshot()
@@ -313,6 +480,8 @@ public sealed partial class RequestTabViewModel : ObservableObject
                 UseServerCipherSuite = UseServerCipherSuite,
                 DisabledTlsProtocols = DisabledTlsProtocols,
                 TimeoutMs = Timeout,
+                MaxResponseSizeMb = Preferences.MaxResponseSizeMb,
+                SendNoCacheHeader = Preferences.SendNoCacheHeader,
                 HttpVersion = HttpVersion
             }
         };
@@ -373,15 +542,18 @@ public sealed partial class RequestTabViewModel : ObservableObject
     partial void OnUrlChanged(string value)
     {
         if (_applyingCurl) return;
-        RefreshUrlSuggestions(value);
+        RefreshUrlSuggestions(value, -1);
         SyncPathVariables();
         Touch();
     }
 
-    private void RefreshUrlSuggestions(string? query)
+    [RelayCommand]
+    private void RefreshUrlSuggestionsForCaret(int caretIndex) => RefreshUrlSuggestions(Url, caretIndex);
+
+    private void RefreshUrlSuggestions(string? query, int caretIndex)
     {
         UrlSuggestions.Clear();
-        foreach (var item in _workspace.SuggestUrls(query))
+        foreach (var item in _workspace.SuggestUrls(query, caretIndex))
             UrlSuggestions.Add(item);
     }
 
@@ -392,9 +564,20 @@ public sealed partial class RequestTabViewModel : ObservableObject
         _applyingCurl = true;
         try
         {
-            if (Method == "GET" && !string.IsNullOrEmpty(item.Method))
-                Method = item.Method;
-            Url = item.Url;
+            if (item.IsVariable)
+            {
+                var current = Url ?? string.Empty;
+                var start = Math.Clamp(item.ReplaceStart, 0, current.Length);
+                var len = Math.Clamp(item.ReplaceLength, 0, current.Length - start);
+                Url = current[..start] + item.Url + current[(start + len)..];
+            }
+            else
+            {
+                // 仅在原地址为空且当前为默认 GET 时顺带填入历史 Method，避免覆盖用户已选好的请求方法
+                if (string.IsNullOrWhiteSpace(Url) && Method == "GET" && !string.IsNullOrEmpty(item.Method))
+                    Method = item.Method;
+                Url = item.Url;
+            }
         }
         finally
         {
@@ -482,6 +665,15 @@ public sealed partial class RequestTabViewModel : ObservableObject
         Touch();
     }
     partial void OnNameChanged(string value) => Touch();
+
+    public void Rename(string newName)
+    {
+        var trimmed = newName.Trim();
+        if (string.IsNullOrEmpty(trimmed) || string.Equals(trimmed, Name, StringComparison.Ordinal))
+            return;
+        Name = trimmed;
+        _workspace.SyncRequestName(this, trimmed);
+    }
     partial void OnRawLanguageChanged(RawBodyLanguage value)
     {
         OnPropertyChanged(nameof(RawSyntax));
@@ -506,9 +698,48 @@ public sealed partial class RequestTabViewModel : ObservableObject
 
     partial void OnResponseChanged(HttpResponseSnapshot? value)
     {
-        foreach (var property in new[] { nameof(HasResponse), nameof(HasResponseError), nameof(ResponseText), nameof(ResponseRawText),
-                     nameof(ResponseStatus), nameof(ResponseFormat), nameof(ResponseVersion), nameof(TestCount),
-                     nameof(IsHtmlResponse), nameof(ShowHtmlWebPreview), nameof(ShowPlainPreview) }) OnPropertyChanged(property);
+        ResponseImage?.Dispose();
+        ResponseImage = null;
+        if (value is not null && IsImageResponse)
+        {
+            try
+            {
+                using var ms = new MemoryStream(value.RawBytes);
+                ResponseImage = new Avalonia.Media.Imaging.Bitmap(ms);
+            }
+            catch
+            {
+                ResponseImage = null;
+            }
+        }
+
+        // 文件流或图片响应默认自动切到 Preview 视图展示图片或文件下载卡片
+        if (value is not null && (IsImageResponse || IsBinaryResponse))
+            ResponseModes.Set("Preview");
+
+        foreach (var property in new[]
+                 {
+                     nameof(HasResponse), nameof(HasResponseError), nameof(HasResponseMetrics),
+                     nameof(ResponseText), nameof(ResponseHtml), nameof(ResponseRawText),
+                     nameof(ResponseStatus), nameof(ResponseCodeText), nameof(ResponseTimeShortText),
+                     nameof(ResponseTimeDetailedText), nameof(ResponseSizeShortText),
+                     nameof(ResponseHeaderSizeText), nameof(ResponseBodySizeText), nameof(ResponseUncompressedSizeText), nameof(HasUncompressedDiff),
+                     nameof(RequestTotalSizeText), nameof(RequestHeaderSizeText), nameof(RequestBodySizeText),
+                     nameof(TimingPrepareText), nameof(TimingSocketText), nameof(TimingDnsText), nameof(TimingTcpText),
+                     nameof(TimingSslText), nameof(TimingTtfbText), nameof(TimingDownloadText), nameof(TimingProcessText),
+                     nameof(TimingPrepareMargin), nameof(TimingPrepareWidth), nameof(TimingSocketMargin), nameof(TimingSocketWidth),
+                     nameof(TimingDnsMargin), nameof(TimingDnsWidth), nameof(TimingTcpMargin), nameof(TimingTcpWidth),
+                     nameof(TimingSslMargin), nameof(TimingSslWidth), nameof(TimingTtfbMargin), nameof(TimingTtfbWidth),
+                     nameof(TimingDownloadMargin), nameof(TimingDownloadWidth), nameof(TimingProcessMargin), nameof(TimingProcessWidth),
+                     nameof(NetworkHttpVersion), nameof(NetworkLocalAddress), nameof(NetworkRemoteAddress),
+                     nameof(HasTlsInfo), nameof(NetworkTlsProtocol), nameof(NetworkCipherName),
+                     nameof(HasCertificateInfo), nameof(NetworkCertCn), nameof(NetworkIssuerCn), nameof(NetworkValidUntil),
+                     nameof(ResponseFormat), nameof(ResponseVersion), nameof(TestCount),
+                     nameof(IsHtmlResponse), nameof(IsImageResponse), nameof(IsBinaryResponse),
+                     nameof(ResponseFileName), nameof(ResponseBinarySummary),
+                     nameof(ShowPrettyCode), nameof(ShowImagePreview), nameof(ShowBinaryCard),
+                     nameof(ShowHtmlWebPreview), nameof(ShowPlainPreview)
+                 }) OnPropertyChanged(property);
     }
 
     internal void NotifyOverlayVisibilityChanged() => OnPropertyChanged(nameof(ShowHtmlWebPreview));
@@ -519,6 +750,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
                      nameof(ShowSettings), nameof(ShowNoBody), nameof(ShowFormData), nameof(ShowUrlEncoded), nameof(ShowRaw), nameof(ShowBinary),
                      nameof(ShowGraphQL), nameof(ShowAuthInheritance), nameof(ShowNoAuth), nameof(ShowBefore), nameof(ShowAfter), nameof(ShowAuthToken), nameof(ShowAuthCredentials), nameof(ShowApiKey), nameof(ShowAdvancedAuth),
                      nameof(ShowResponseBody), nameof(ShowCookies), nameof(ShowResponseHeaders), nameof(ShowTests), nameof(PrettyResponse),
+                     nameof(ShowPrettyCode), nameof(ShowImagePreview), nameof(ShowBinaryCard),
                      nameof(RawResponse), nameof(PreviewResponse), nameof(ShowHtmlWebPreview), nameof(ShowPlainPreview) }) OnPropertyChanged(property);
     }
 
@@ -539,6 +771,8 @@ public sealed partial class RequestTabViewModel : ObservableObject
     [RelayCommand] private void Save() => _workspace.RequestSave(this);
     [RelayCommand] private void SaveAs() => _workspace.RequestSaveAs(this);
     [RelayCommand] private Task SendAsync() => _workspace.SendAsync(this);
+    [RelayCommand] private Task SendAndDownloadAsync() => _workspace.SendAndDownloadAsync(this);
+    [RelayCommand] private Task SaveResponseToFileAsync() => _workspace.SaveResponseAsync(this);
     [RelayCommand]
     private async Task CopyResponseAsync()
     {

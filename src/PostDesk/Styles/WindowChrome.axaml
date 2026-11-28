@@ -222,7 +222,7 @@
         <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Template">
-                <ControlTemplate TargetType="Button">
+                <ControlTemplate TargetType="Button" x:DataType="Button">
                     <Border x:Name="PdCaptionBg" Background="{TemplateBinding Background}">
                         <Panel Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Path x:Name="PdWinMaxIcon" Width="10" Height="10" Stretch="None" Fill="Transparent"

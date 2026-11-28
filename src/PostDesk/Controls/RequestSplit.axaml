@@ -7,7 +7,7 @@
                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource Panel}">
             <GridSplitter.Template>
                 <ControlTemplate x:DataType="GridSplitter">
-                    <Border x:Name="DividerFace" Background="{TemplateBinding Background}}" BorderBrush="{DynamicResource Line}" BorderThickness="1,1,0,0">
+                    <Border x:Name="DividerFace" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Line}" BorderThickness="1,1,0,0">
                         <Border Classes="grip" Width="32" Height="2" CornerRadius="1" Background="{DynamicResource Outline}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>

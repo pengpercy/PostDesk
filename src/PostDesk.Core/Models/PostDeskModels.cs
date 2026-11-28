@@ -93,6 +93,8 @@ public sealed class RequestSettings
     public int MaxRedirects { get; set; } = 10;
     public bool VerifySsl { get; set; } = true;
     public int TimeoutMs { get; set; } = 30_000;
+    public int MaxResponseSizeMb { get; set; } = 50; // 0 = unlimited
+    public bool SendNoCacheHeader { get; set; } = true;
     public bool EncodeUrlAutomatically { get; set; } = true;
     public bool DisableCookieJar { get; set; }
     public bool StrictHttpParser { get; set; }
@@ -150,12 +152,29 @@ public sealed class VariableEnvironment
 
 public sealed class ResponseTiming
 {
+    public double PrepareMs { get; set; }
+    public double SocketInitMs { get; set; }
     public double DnsMs { get; set; }
     public double TcpMs { get; set; }
     public double TlsMs { get; set; }
     public double FirstByteMs { get; set; }
     public double DownloadMs { get; set; }
+    public double ProcessMs { get; set; }
     public double TotalMs { get; set; }
+}
+
+/// <summary>
+/// HTTP 连接与 TLS 证书元数据（供响应状态栏网络图标悬浮面板展示）。
+/// </summary>
+public sealed class ResponseNetworkInfo
+{
+    public string LocalAddress { get; set; } = string.Empty;
+    public string RemoteAddress { get; set; } = string.Empty;
+    public string TlsProtocol { get; set; } = string.Empty;
+    public string CipherName { get; set; } = string.Empty;
+    public string CertificateCn { get; set; } = string.Empty;
+    public string IssuerCn { get; set; } = string.Empty;
+    public string ValidUntil { get; set; } = string.Empty;
 }
 
 public sealed class ScriptTestResult
@@ -185,7 +204,11 @@ public sealed class HttpResponseSnapshot
     public string ContentType { get; set; } = string.Empty;
     public long HeaderBytes { get; set; }
     public long BodyBytes { get; set; }
+    public long UncompressedBodyBytes { get; set; }
+    public long RequestHeaderBytes { get; set; }
+    public long RequestBodyBytes { get; set; }
     public ResponseTiming Timing { get; set; } = new();
+    public ResponseNetworkInfo Network { get; set; } = new();
     public List<ScriptTestResult> TestResults { get; set; } = [];
     public List<ConsoleLogEntry> ConsoleLogs { get; set; } = [];
     public string? ErrorMessage { get; set; }
