@@ -5,16 +5,40 @@ using PostDesk.Core.Variables;
 
 namespace PostDesk.Core.CodeGen;
 
+[Flags]
+public enum CodeGenOptionFlags
+{
+    None = 0,
+    Multiline = 1 << 0,
+    LongFormFlags = 1 << 1,
+    LineContinuation = 1 << 2,
+    QuoteType = 1 << 3,
+    FollowRedirects = 1 << 4,
+    FollowOriginalHttpMethod = 1 << 5,
+    SilentMode = 1 << 6,
+    IncludeBoilerplate = 1 << 7,
+    UseEs6 = 1 << 8,
+    Indentation = 1 << 9,
+    TrimRequestBody = 1 << 10,
+    TimeoutSeconds = 1 << 11,
+    KeepPlaceholders = 1 << 12
+}
+
 public sealed record CodeGenOptions(
     string IndentChar = " ",
     int IndentCount = 2,
     bool FollowRedirects = true,
     bool TrimRequestBody = false,
     bool IncludeBoilerplate = true,
-    bool LongFormFlags = false,
+    bool LongFormFlags = true,
     bool Multiline = true,
     int TimeoutSeconds = 0,
-    bool ResolveVariables = true)
+    bool ResolveVariables = true,
+    string LineContinuation = "\\",
+    string QuoteType = "single",
+    bool FollowOriginalHttpMethod = false,
+    bool SilentMode = false,
+    bool UseEs6 = true)
 {
     public string Indent => new(IndentChar.Length > 0 ? IndentChar[0] : ' ', Math.Clamp(IndentCount, 0, 8));
 }
@@ -118,6 +142,79 @@ public static class CodeGeneratorRegistry
         new("http-raw", "HTTP", "HTTP/1.1", "HTTP - Raw", "http")
     ];
 
+    /// <summary>
+    /// 返回指定目标语言支持的代码生成配置项集合，每个语言独立展示对应设置面板。
+    /// </summary>
+    public static CodeGenOptionFlags GetSupportedOptions(string targetId) => targetId switch
+    {
+        "shell-curl" =>
+            CodeGenOptionFlags.Multiline |
+            CodeGenOptionFlags.LongFormFlags |
+            CodeGenOptionFlags.LineContinuation |
+            CodeGenOptionFlags.QuoteType |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.FollowRedirects |
+            CodeGenOptionFlags.FollowOriginalHttpMethod |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.SilentMode |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "shell-httpie" or "shell-wget" =>
+            CodeGenOptionFlags.Multiline |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.FollowRedirects |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "http-raw" =>
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "csharp-httpclient" or "csharp-restsharp" or "go-native" or "java-okhttp" or "java-httpclient"
+            or "java-unirest" or "kotlin-okhttp" or "rust-reqwest" or "c-libcurl" =>
+            CodeGenOptionFlags.IncludeBoilerplate |
+            CodeGenOptionFlags.Indentation |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.FollowRedirects |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "swift-urlsession" or "objc-nsurlsession" =>
+            CodeGenOptionFlags.IncludeBoilerplate |
+            CodeGenOptionFlags.Indentation |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "js-fetch" or "nodejs-axios" or "nodejs-native" =>
+            CodeGenOptionFlags.Indentation |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.FollowRedirects |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.UseEs6 |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "js-xhr" or "js-jquery" =>
+            CodeGenOptionFlags.Indentation |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.UseEs6 |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        "python-http-client" =>
+            CodeGenOptionFlags.Indentation |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.KeepPlaceholders,
+
+        _ =>
+            CodeGenOptionFlags.Indentation |
+            CodeGenOptionFlags.TimeoutSeconds |
+            CodeGenOptionFlags.FollowRedirects |
+            CodeGenOptionFlags.TrimRequestBody |
+            CodeGenOptionFlags.KeepPlaceholders
+    };
+
     public static string Generate(string targetId, ResolvedHttpRequest req, CodeGenOptions? options = null)
     {
         var opt = options ?? new CodeGenOptions();
@@ -172,37 +269,50 @@ public static class CodeGeneratorRegistry
 
     private static string GenCurl(ResolvedHttpRequest req, CodeGenOptions opt)
     {
-        var nl = opt.Multiline ? " \\\n" : " ";
+        var cont = string.IsNullOrEmpty(opt.LineContinuation) ? "\\" : opt.LineContinuation;
+        var nl = opt.Multiline ? $" {cont}\n" : " ";
+        var useDouble = string.Equals(opt.QuoteType, "double", StringComparison.OrdinalIgnoreCase);
+        string Quote(string value) => (cont, useDouble) switch
+        {
+            ("`", false) => $"'{value.Replace("'", "''")}'",
+            ("`", true) => $"\"{value.Replace("`", "``").Replace("$", "`$").Replace("\"", "`\"")}\"",
+            ("^", true) => $"\"{EscDouble(value)}\"",
+            (_, true) => $"\"{value.Replace("\\", "\\\\").Replace("$", "\\$").Replace("`", "\\`").Replace("\"", "\\\"")}\"",
+            _ => $"'{EscSingle(value)}'"
+        };
+
         var sb = new StringBuilder("curl");
+        if (opt.SilentMode) sb.Append(opt.LongFormFlags ? " --silent" : " -s");
         if (opt.FollowRedirects) sb.Append(opt.LongFormFlags ? " --location" : " -L");
+        if (opt.FollowRedirects && opt.FollowOriginalHttpMethod) sb.Append(" --post301 --post302 --post303");
         if (opt.TimeoutSeconds > 0) sb.Append(opt.LongFormFlags ? $" --max-time {opt.TimeoutSeconds}" : $" -m {opt.TimeoutSeconds}");
         if (req.Method != "GET" || req.BodyMode != BodyMode.None)
             sb.Append(opt.LongFormFlags ? $" --request {req.Method}" : $" -X {req.Method}");
-        sb.Append($" '{EscSingle(req.Url)}'");
+        sb.Append($" {Quote(req.Url)}");
 
         var hFlag = opt.LongFormFlags ? "--header" : "-H";
         foreach (var h in req.Headers)
-            sb.Append($"{nl}{hFlag} '{EscSingle(h.Key)}: {EscSingle(h.Value)}'");
+            sb.Append($"{nl}{hFlag} {Quote($"{h.Key}: {h.Value}")}");
 
         switch (req.BodyMode)
         {
             case BodyMode.Raw when !string.IsNullOrEmpty(req.RawBody):
-                sb.Append($"{nl}{(opt.LongFormFlags ? "--data-raw" : "-d")} '{EscSingle(EffectiveBody(req, opt))}'");
+                sb.Append($"{nl}{(opt.LongFormFlags ? "--data-raw" : "-d")} {Quote(EffectiveBody(req, opt))}");
                 break;
             case BodyMode.UrlEncoded:
                 foreach (var kv in req.UrlEncoded)
-                    sb.Append($"{nl}--data-urlencode '{EscSingle(kv.Key)}={EscSingle(kv.Value)}'");
+                    sb.Append($"{nl}--data-urlencode {Quote($"{kv.Key}={kv.Value}")}");
                 break;
             case BodyMode.FormData:
                 var fFlag = opt.LongFormFlags ? "--form" : "-F";
                 foreach (var kv in req.FormData)
                 {
                     var val = kv.Type == "file" ? $"@\"{EscDouble(kv.Value)}\"" : kv.Value;
-                    sb.Append($"{nl}{fFlag} '{EscSingle(kv.Key)}={EscSingle(val)}'");
+                    sb.Append($"{nl}{fFlag} {Quote($"{kv.Key}={val}")}");
                 }
                 break;
             case BodyMode.Binary when !string.IsNullOrEmpty(req.BinaryFilePath):
-                sb.Append($"{nl}--data-binary '@{EscSingle(req.BinaryFilePath)}'");
+                sb.Append($"{nl}--data-binary {Quote($"@{req.BinaryFilePath}")}");
                 break;
         }
         return sb.ToString();
@@ -215,12 +325,14 @@ public static class CodeGeneratorRegistry
         var body = EffectiveBody(req, opt);
         if (!string.IsNullOrEmpty(body) && req.BodyMode == BodyMode.Raw)
             sb.Append($"printf '%s' '{EscSingle(body)}' | ");
-        sb.Append($"http {(opt.FollowRedirects ? "--follow " : "")}{req.Method} '{EscSingle(req.Url)}'");
+        sb.Append("http");
+        if (opt.FollowRedirects) sb.Append(" --follow");
+        if (opt.TimeoutSeconds > 0) sb.Append($" --timeout={opt.TimeoutSeconds}");
+        sb.Append($" {req.Method} '{EscSingle(req.Url)}'");
         foreach (var h in req.Headers)
             sb.Append($"{nl}'{EscSingle(h.Key)}:{EscSingle(h.Value)}'");
         if (req.BodyMode == BodyMode.UrlEncoded)
         {
-            sb.Insert(0, "");
             sb.Append(" --form");
             foreach (var kv in req.UrlEncoded)
                 sb.Append($"{nl}'{EscSingle(kv.Key)}={EscSingle(kv.Value)}'");
@@ -231,7 +343,10 @@ public static class CodeGeneratorRegistry
     private static string GenWget(ResolvedHttpRequest req, CodeGenOptions opt)
     {
         var nl = opt.Multiline ? " \\\n" : " ";
-        var sb = new StringBuilder($"wget --no-check-certificate --quiet --method {req.Method}");
+        var sb = new StringBuilder("wget --no-check-certificate --quiet");
+        if (!opt.FollowRedirects) sb.Append(" --max-redirect=0");
+        if (opt.TimeoutSeconds > 0) sb.Append($" --timeout={opt.TimeoutSeconds}");
+        sb.Append($" --method {req.Method}");
         foreach (var h in req.Headers)
             sb.Append($"{nl}--header='{EscSingle(h.Key)}: {EscSingle(h.Value)}'");
         var body = EffectiveBody(req, opt);
@@ -320,22 +435,25 @@ public static class CodeGeneratorRegistry
             sb.AppendLine($"{opt.Indent}\"{EscDouble(h.Key)}\": \"{EscDouble(h.Value)}\",");
         sb.AppendLine("}");
 
+        var extraArgs = new StringBuilder();
+        if (!opt.FollowRedirects) extraArgs.Append(", allow_redirects=False");
+        if (opt.TimeoutSeconds > 0) extraArgs.Append($", timeout={opt.TimeoutSeconds}");
         if (req.BodyMode == BodyMode.UrlEncoded)
         {
             sb.AppendLine("payload = {");
             foreach (var kv in req.UrlEncoded)
                 sb.AppendLine($"{opt.Indent}\"{EscDouble(kv.Key)}\": \"{EscDouble(kv.Value)}\",");
             sb.AppendLine("}");
-            sb.AppendLine($"response = requests.request(\"{req.Method}\", url, headers=headers, data=payload)");
+            sb.AppendLine($"response = requests.request(\"{req.Method}\", url, headers=headers, data=payload{extraArgs})");
         }
         else if (req.BodyMode == BodyMode.Raw && !string.IsNullOrEmpty(req.RawBody))
         {
             sb.AppendLine($"payload = \"{EscDouble(EffectiveBody(req, opt))}\"");
-            sb.AppendLine($"response = requests.request(\"{req.Method}\", url, headers=headers, data=payload)");
+            sb.AppendLine($"response = requests.request(\"{req.Method}\", url, headers=headers, data=payload{extraArgs})");
         }
         else
         {
-            sb.AppendLine($"response = requests.request(\"{req.Method}\", url, headers=headers)");
+            sb.AppendLine($"response = requests.request(\"{req.Method}\", url, headers=headers{extraArgs})");
         }
         sb.Append("print(response.text)");
         return sb.ToString();
@@ -378,31 +496,37 @@ public static class CodeGeneratorRegistry
 
     private static string GenJsFetch(ResolvedHttpRequest req, CodeGenOptions opt)
     {
+        var decl = opt.UseEs6 ? "const" : "var";
         var sb = new StringBuilder();
-        sb.AppendLine("const myHeaders = new Headers();");
+        sb.AppendLine($"{decl} myHeaders = new Headers();");
         foreach (var h in req.Headers)
             sb.AppendLine($"myHeaders.append(\"{EscDouble(h.Key)}\", \"{EscDouble(h.Value)}\");");
 
         var body = EffectiveBody(req, opt);
-        sb.AppendLine("const requestOptions = {");
+        sb.AppendLine($"{decl} requestOptions = {{");
         sb.AppendLine($"{opt.Indent}method: \"{req.Method}\",");
         sb.AppendLine($"{opt.Indent}headers: myHeaders,");
         if (!string.IsNullOrEmpty(body))
             sb.AppendLine($"{opt.Indent}body: \"{EscDouble(body)}\",");
         sb.AppendLine($"{opt.Indent}redirect: \"{(opt.FollowRedirects ? "follow" : "manual")}\"");
         sb.AppendLine("};");
-        sb.Append($"fetch(\"{EscDouble(req.Url)}\", requestOptions)\n{opt.Indent}.then((response) => response.text())\n{opt.Indent}.then((result) => console.log(result))\n{opt.Indent}.catch((error) => console.error(error));");
+        if (opt.UseEs6)
+            sb.Append($"fetch(\"{EscDouble(req.Url)}\", requestOptions)\n{opt.Indent}.then((response) => response.text())\n{opt.Indent}.then((result) => console.log(result))\n{opt.Indent}.catch((error) => console.error(error));");
+        else
+            sb.Append($"fetch(\"{EscDouble(req.Url)}\", requestOptions)\n{opt.Indent}.then(function(response) {{ return response.text(); }})\n{opt.Indent}.then(function(result) {{ console.log(result); }})\n{opt.Indent}.catch(function(error) {{ console.error(error); }});");
         return sb.ToString();
     }
 
     private static string GenJsXhr(ResolvedHttpRequest req, CodeGenOptions opt)
     {
+        var decl = opt.UseEs6 ? "const" : "var";
         var sb = new StringBuilder();
-        sb.AppendLine("const xhr = new XMLHttpRequest();");
+        sb.AppendLine($"{decl} xhr = new XMLHttpRequest();");
+        if (opt.TimeoutSeconds > 0) sb.AppendLine($"xhr.timeout = {opt.TimeoutSeconds * 1000};");
         sb.AppendLine($"xhr.open(\"{req.Method}\", \"{EscDouble(req.Url)}\");");
         foreach (var h in req.Headers)
             sb.AppendLine($"xhr.setRequestHeader(\"{EscDouble(h.Key)}\", \"{EscDouble(h.Value)}\");");
-        sb.AppendLine("xhr.onload = () => console.log(xhr.responseText);");
+        sb.AppendLine(opt.UseEs6 ? "xhr.onload = () => console.log(xhr.responseText);" : "xhr.onload = function() { console.log(xhr.responseText); };");
         var body = EffectiveBody(req, opt);
         sb.Append(string.IsNullOrEmpty(body) ? "xhr.send();" : $"xhr.send(\"{EscDouble(body)}\");");
         return sb.ToString();
@@ -414,6 +538,7 @@ public static class CodeGeneratorRegistry
         sb.AppendLine("$.ajax({");
         sb.AppendLine($"{opt.Indent}url: \"{EscDouble(req.Url)}\",");
         sb.AppendLine($"{opt.Indent}method: \"{req.Method}\",");
+        if (opt.TimeoutSeconds > 0) sb.AppendLine($"{opt.Indent}timeout: {opt.TimeoutSeconds * 1000},");
         sb.AppendLine($"{opt.Indent}headers: {{");
         foreach (var h in req.Headers)
             sb.AppendLine($"{opt.Indent}{opt.Indent}\"{EscDouble(h.Key)}\": \"{EscDouble(h.Value)}\",");
@@ -421,17 +546,20 @@ public static class CodeGeneratorRegistry
         var body = EffectiveBody(req, opt);
         if (!string.IsNullOrEmpty(body))
             sb.AppendLine($"{opt.Indent}data: \"{EscDouble(body)}\",");
-        sb.Append("}).done((response) => console.log(response));");
+        sb.Append(opt.UseEs6 ? "}).done((response) => console.log(response));" : "}).done(function(response) { console.log(response); });");
         return sb.ToString();
     }
 
     private static string GenNodeAxios(ResolvedHttpRequest req, CodeGenOptions opt)
     {
+        var decl = opt.UseEs6 ? "const" : "var";
         var sb = new StringBuilder();
-        sb.AppendLine("const axios = require('axios');");
-        sb.AppendLine("const config = {");
+        sb.AppendLine($"{decl} axios = require('axios');");
+        sb.AppendLine($"{decl} config = {{");
         sb.AppendLine($"{opt.Indent}method: '{req.Method.ToLowerInvariant()}',");
         sb.AppendLine($"{opt.Indent}url: '{EscSingle(req.Url)}',");
+        if (!opt.FollowRedirects) sb.AppendLine($"{opt.Indent}maxRedirects: 0,");
+        if (opt.TimeoutSeconds > 0) sb.AppendLine($"{opt.Indent}timeout: {opt.TimeoutSeconds * 1000},");
         sb.AppendLine($"{opt.Indent}headers: {{");
         foreach (var h in req.Headers)
             sb.AppendLine($"{opt.Indent}{opt.Indent}'{EscSingle(h.Key)}': '{EscSingle(h.Value)}',");
@@ -440,7 +568,9 @@ public static class CodeGeneratorRegistry
         if (!string.IsNullOrEmpty(body))
             sb.AppendLine($"{opt.Indent}data: \"{EscDouble(body)}\",");
         sb.AppendLine("};");
-        sb.Append("axios.request(config).then((res) => console.log(res.data)).catch(console.error);");
+        sb.Append(opt.UseEs6
+            ? "axios.request(config).then((res) => console.log(res.data)).catch(console.error);"
+            : "axios.request(config).then(function(res) { console.log(res.data); }).catch(console.error);");
         return sb.ToString();
     }
 

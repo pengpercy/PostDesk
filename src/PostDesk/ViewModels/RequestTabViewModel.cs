@@ -273,7 +273,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public bool ShowPrettyCode => PrettyResponse && !IsBinaryResponse && !IsImageResponse;
     public bool ShowImagePreview => IsImageResponse && ResponseImage is not null && !RawResponse;
     public bool ShowBinaryCard => IsBinaryResponse && !RawResponse;
-    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !IsBinaryResponse && !IsImageResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.HasPendingCloseTab;
+    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !IsBinaryResponse && !IsImageResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.IsSnippetSettingsOpen && !_workspace.HasPendingCloseTab;
     public bool ShowPlainPreview => PreviewResponse && !IsHtmlResponse && !IsBinaryResponse && !IsImageResponse;
     // 虚拟化代码视图对齐 25 MB 渲染上限；WebView 预览直接传完整未截断的 ResponseHtml
     private const int MaxPrettyDisplayChars = 25 * 1024 * 1024;

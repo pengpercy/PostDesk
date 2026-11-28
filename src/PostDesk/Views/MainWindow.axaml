@@ -520,6 +520,128 @@
                 </Grid>
             </Border>
         </Panel>
+        <!-- Code Snippet 当前语言专属设置弹框：居中于主窗口，右侧代码面板保持可见并实时生效 -->
+        <Panel x:Name="SnippetSettingsBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSnippetSettingsOpen}" Background="#240C1728" ZIndex="22" PointerPressed="SnippetSettingsBackdropPressed">
+            <Border x:Name="SnippetSettingsPanel" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
+                    Width="460" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 14 34 0 #48000000">
+                <Grid RowDefinitions="44,1,*">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="18,0,10,0">
+                        <TextBlock FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Text="{Binding SnippetSettingsTitle}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="pd quiet" Height="24" Padding="8,0" FontSize="11.5"
+                                Content="{DynamicResource Str_ResetDefaults}" Command="{Binding ResetSnippetOptionsCommand}" />
+                        <Button Grid.Column="2" Classes="pd quiet icon" Width="24" Height="24"
+                                Command="{Binding CloseSnippetSettingsCommand}" ToolTip.Tip="{DynamicResource Str_Close}">
+                            <Path Classes="glyph" Data="{StaticResource IconClose}" />
+                        </Button>
+                    </Grid>
+                    <Border Grid.Row="1" Classes="hairline" />
+                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="14" Margin="18,14">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowMultiline}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_MultilineSnippet}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_MultilineSnippetDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetMultiline}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowLongFlags}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_UseLongFlags}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_UseLongFlagsDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetLongFlags}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowLineContinuation}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_LineContinuation}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_LineContinuationDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Classes="pd" Width="96" VerticalAlignment="Center" ItemsSource="{Binding LineContinuationOptions}" SelectedItem="{Binding SnippetLineContinuation}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowQuoteType}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_QuoteType}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_QuoteTypeDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Classes="pd" Width="96" VerticalAlignment="Center" ItemsSource="{Binding QuoteTypeOptions}" SelectedItem="{Binding SnippetQuoteType}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowIncludeBoilerplate}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_IncludeBoilerplate}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_IncludeBoilerplateDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetIncludeBoilerplate}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowUseEs6}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_UseEs6}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_UseEs6Desc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetUseEs6}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowIndent}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_Indentation}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_IndentationDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Classes="pd" Width="96" VerticalAlignment="Center" ItemsSource="{Binding IndentOptions}" SelectedItem="{Binding SnippetIndent}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowIndent}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_IndentationType}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_IndentationTypeDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Classes="pd" Width="96" VerticalAlignment="Center" ItemsSource="{Binding IndentTypeOptions}" SelectedItem="{Binding SnippetIndentType}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowTimeout}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_RequestTimeout}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_RequestTimeoutDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <NumericUpDown Grid.Column="1" Classes="pd" Width="96" VerticalAlignment="Center" Minimum="0" Maximum="600" Increment="1" FormatString="0" Value="{Binding SnippetTimeoutSeconds}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowFollowRedirects}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_FollowRedirects}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_FollowRedirectsDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetRedirects}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowFollowOriginalMethod}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_FollowOriginalMethod}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_FollowOriginalMethodDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetFollowOriginalMethod}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowTrimBody}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_TrimRequestBody}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_TrimRequestBodyDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetTrimBody}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowSilentMode}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_SilentMode}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_SilentModeDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetSilentMode}" />
+                            </Grid>
+                            <Border Classes="hairline" Margin="0,2" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" IsVisible="{Binding SnippetShowKeepPlaceholders}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{DynamicResource Str_KeepVariablePlaceholders}" />
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Muted}" Text="{DynamicResource Str_KeepVariablePlaceholdersDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" VerticalAlignment="Center" IsChecked="{Binding SnippetPlaceholders}" />
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Panel>
         <!-- 对齐 Postman：主动关闭未保存标签页时弹出确认框（保存 / 不保存 / 取消） -->
         <Panel Grid.RowSpan="3" IsVisible="{Binding HasPendingCloseTab}" Background="#440C1728" ZIndex="25">
             <Border Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"

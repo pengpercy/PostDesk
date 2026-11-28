@@ -38,10 +38,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private RequestTabViewModel? _closeAfterSaveTab;
     private bool _loadingEnvironmentEditor;
     private bool _isRestoringSession;
+    private readonly Dictionary<string, CodeGenOptions> _snippetOptionsByTarget = new(StringComparer.Ordinal);
+    private bool _loadingSnippetOptions;
     [ObservableProperty] private bool _copiedSnippet;
+    [ObservableProperty] private bool _isSnippetSettingsOpen;
+    [ObservableProperty] private bool _snippetMultiline = true;
     [ObservableProperty] private bool _snippetRedirects = true;
     [ObservableProperty] private bool _snippetLongFlags = true;
+    [ObservableProperty] private bool _snippetFollowOriginalMethod;
+    [ObservableProperty] private bool _snippetSilentMode;
+    [ObservableProperty] private bool _snippetIncludeBoilerplate = true;
+    [ObservableProperty] private bool _snippetUseEs6 = true;
+    [ObservableProperty] private bool _snippetTrimBody;
     [ObservableProperty] private bool _snippetPlaceholders;
+    [ObservableProperty] private string _snippetLineContinuation = "\\";
+    [ObservableProperty] private string _snippetQuoteType = "single";
+    [ObservableProperty] private string _snippetIndentType = "Space";
+    [ObservableProperty] private decimal? _snippetTimeoutSeconds = 0;
     [ObservableProperty] private string _sidebarFilter = string.Empty;
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private string _utility = string.Empty;
@@ -148,6 +161,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public KeyValueEditorViewModel EnvironmentEditor { get; }
     public IReadOnlyList<CodeGenTarget> SnippetTargets => CodeGeneratorRegistry.Targets;
     public int[] IndentOptions { get; } = [2, 4, 8];
+    public string[] IndentTypeOptions { get; } = ["Space", "Tab"];
+    public string[] LineContinuationOptions { get; } = ["\\", "^", "`"];
+    public string[] QuoteTypeOptions { get; } = ["single", "double"];
+
+    private CodeGenOptionFlags ActiveSnippetFlags => CodeGeneratorRegistry.GetSupportedOptions(SnippetTarget.Id);
+    public bool SnippetShowMultiline => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.Multiline);
+    public bool SnippetShowLongFlags => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.LongFormFlags);
+    public bool SnippetShowLineContinuation => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.LineContinuation);
+    public bool SnippetShowQuoteType => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.QuoteType);
+    public bool SnippetShowFollowRedirects => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.FollowRedirects);
+    public bool SnippetShowFollowOriginalMethod => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.FollowOriginalHttpMethod);
+    public bool SnippetShowSilentMode => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.SilentMode);
+    public bool SnippetShowIncludeBoilerplate => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.IncludeBoilerplate);
+    public bool SnippetShowUseEs6 => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.UseEs6);
+    public bool SnippetShowIndent => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.Indentation);
+    public bool SnippetShowTrimBody => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.TrimRequestBody);
+    public bool SnippetShowTimeout => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.TimeoutSeconds);
+    public bool SnippetShowKeepPlaceholders => ActiveSnippetFlags.HasFlag(CodeGenOptionFlags.KeepPlaceholders);
+    public string SnippetSettingsTitle => Language.IsChinese
+        ? $"{SnippetTarget.DisplayName} 设置"
+        : $"Settings for {SnippetTarget.DisplayName}";
     public bool ButtonsOnLeft => DesktopWindowChrome.ButtonsOnLeft;
     public double LeftCaptionInset => DesktopWindowChrome.LeftCaptionInset;
     public string SearchShortcut => OperatingSystem.IsMacOS() ? "⌘K" : "Ctrl K";
@@ -1353,6 +1387,56 @@ public sealed partial class MainWindowViewModel : ObservableObject
         row.BeginRenameCommand.Execute(null);
     }
 
+    private CodeGenOptions BuildCurrentSnippetOptions() => new(
+        IndentChar: SnippetIndentType == "Tab" ? "\t" : " ",
+        IndentCount: SnippetIndent,
+        FollowRedirects: SnippetRedirects,
+        TrimRequestBody: SnippetTrimBody,
+        IncludeBoilerplate: SnippetIncludeBoilerplate,
+        LongFormFlags: SnippetLongFlags,
+        Multiline: SnippetMultiline,
+        TimeoutSeconds: Math.Clamp((int)(SnippetTimeoutSeconds ?? 0), 0, 600),
+        ResolveVariables: !SnippetPlaceholders,
+        LineContinuation: SnippetLineContinuation,
+        QuoteType: SnippetQuoteType,
+        FollowOriginalHttpMethod: SnippetFollowOriginalMethod,
+        SilentMode: SnippetSilentMode,
+        UseEs6: SnippetUseEs6);
+
+    private void LoadSnippetOptionsForTarget(string targetId)
+    {
+        var opt = _snippetOptionsByTarget.TryGetValue(targetId, out var saved) ? saved : new CodeGenOptions();
+        _loadingSnippetOptions = true;
+        try
+        {
+            SnippetIndentType = opt.IndentChar == "\t" ? "Tab" : "Space";
+            SnippetIndent = opt.IndentCount;
+            SnippetRedirects = opt.FollowRedirects;
+            SnippetTrimBody = opt.TrimRequestBody;
+            SnippetIncludeBoilerplate = opt.IncludeBoilerplate;
+            SnippetLongFlags = opt.LongFormFlags;
+            SnippetMultiline = opt.Multiline;
+            SnippetTimeoutSeconds = opt.TimeoutSeconds;
+            SnippetPlaceholders = !opt.ResolveVariables;
+            SnippetLineContinuation = opt.LineContinuation;
+            SnippetQuoteType = opt.QuoteType;
+            SnippetFollowOriginalMethod = opt.FollowOriginalHttpMethod;
+            SnippetSilentMode = opt.SilentMode;
+            SnippetUseEs6 = opt.UseEs6;
+        }
+        finally
+        {
+            _loadingSnippetOptions = false;
+        }
+    }
+
+    private void SaveAndRefreshSnippetOptions()
+    {
+        if (_loadingSnippetOptions) return;
+        _snippetOptionsByTarget[SnippetTarget.Id] = BuildCurrentSnippetOptions();
+        UpdateSnippet();
+    }
+
     private void UpdateSnippet()
     {
         CopiedSnippet = false;
@@ -1364,10 +1448,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         foreach (var item in request.Headers.Where(item => item.Key.Equals("authorization", StringComparison.OrdinalIgnoreCase)
                      || item.Key.Equals("cookie", StringComparison.OrdinalIgnoreCase))) item.Value = "••••••••";
         foreach (var item in request.Headers.Where(item => item.Type == "secret")) item.Value = "••••••••";
-        var resolved = ResolvedHttpRequest.Build(request, scope, new AuthConfig { Type = AuthType.NoAuth }, !SnippetPlaceholders);
-        Snippet = CodeGeneratorRegistry.Generate(SnippetTarget.Id, resolved,
-            new CodeGenOptions(IndentCount: SnippetIndent, FollowRedirects: SnippetRedirects, LongFormFlags: SnippetLongFlags,
-                ResolveVariables: !SnippetPlaceholders));
+        var options = BuildCurrentSnippetOptions();
+        var resolved = ResolvedHttpRequest.Build(request, scope, new AuthConfig { Type = AuthType.NoAuth }, options.ResolveVariables);
+        Snippet = CodeGeneratorRegistry.Generate(SnippetTarget.Id, resolved, options);
     }
 
     private void RefreshConsole()
@@ -1449,13 +1532,49 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
     partial void OnIsSearchOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
     partial void OnIsEnvironmentOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
+    partial void OnIsSnippetSettingsOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
     partial void OnIsSideBySideChanged(bool value) => Preferences.Layout.Set(value ? "Side by side" : "Stacked");
     partial void OnCopiedSnippetChanged(bool value) => OnPropertyChanged(nameof(CopyLabel));
-    partial void OnSnippetIndentChanged(int value) => UpdateSnippet();
-    partial void OnSnippetTargetChanged(CodeGenTarget value) { OnPropertyChanged(nameof(SnippetSyntax)); UpdateSnippet(); }
-    partial void OnSnippetRedirectsChanged(bool value) => UpdateSnippet();
-    partial void OnSnippetLongFlagsChanged(bool value) => UpdateSnippet();
-    partial void OnSnippetPlaceholdersChanged(bool value) => UpdateSnippet();
+    partial void OnSnippetTargetChanged(CodeGenTarget? oldValue, CodeGenTarget newValue)
+    {
+        if (oldValue is not null)
+            _snippetOptionsByTarget[oldValue.Id] = BuildCurrentSnippetOptions();
+        LoadSnippetOptionsForTarget(newValue.Id);
+        foreach (var p in new[]
+        {
+            nameof(SnippetSyntax), nameof(SnippetSettingsTitle),
+            nameof(SnippetShowMultiline), nameof(SnippetShowLongFlags), nameof(SnippetShowLineContinuation),
+            nameof(SnippetShowQuoteType), nameof(SnippetShowFollowRedirects), nameof(SnippetShowFollowOriginalMethod),
+            nameof(SnippetShowSilentMode), nameof(SnippetShowIncludeBoilerplate), nameof(SnippetShowUseEs6),
+            nameof(SnippetShowIndent), nameof(SnippetShowTrimBody), nameof(SnippetShowTimeout),
+            nameof(SnippetShowKeepPlaceholders)
+        }) OnPropertyChanged(p);
+        UpdateSnippet();
+    }
+    partial void OnSnippetIndentChanged(int value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetIndentTypeChanged(string value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetMultilineChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetRedirectsChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetLongFlagsChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetFollowOriginalMethodChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetSilentModeChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetIncludeBoilerplateChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetUseEs6Changed(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetTrimBodyChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetPlaceholdersChanged(bool value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetLineContinuationChanged(string value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetQuoteTypeChanged(string value) => SaveAndRefreshSnippetOptions();
+    partial void OnSnippetTimeoutSecondsChanged(decimal? value) => SaveAndRefreshSnippetOptions();
+
+    [RelayCommand] private void ToggleSnippetSettings() => IsSnippetSettingsOpen = !IsSnippetSettingsOpen;
+    [RelayCommand] private void CloseSnippetSettings() => IsSnippetSettingsOpen = false;
+    [RelayCommand]
+    private void ResetSnippetOptions()
+    {
+        _snippetOptionsByTarget.Remove(SnippetTarget.Id);
+        LoadSnippetOptionsForTarget(SnippetTarget.Id);
+        UpdateSnippet();
+    }
     partial void OnUtilityChanged(string value)
     {
         foreach (var property in new[] { nameof(HasUtility), nameof(ShowSnippet), nameof(ShowDocs), nameof(ShowInfo) }) OnPropertyChanged(property);
@@ -1480,7 +1599,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void ToggleActiveResponseSearch() => ActiveTab?.ToggleResponseSearchCommand.Execute(null);
     [RelayCommand] private void OpenImport() => ImportRequested?.Invoke(new ImportViewModel(this));
     [RelayCommand] private void OpenSearch() { IsSearchOpen = true; SearchText = string.Empty; OnSearchTextChanged(string.Empty); }
-    [RelayCommand] private void CloseSearch() { IsSearchOpen = false; PendingCloseTab = null; }
+    [RelayCommand] private void CloseSearch() { IsSearchOpen = false; IsSnippetSettingsOpen = false; PendingCloseTab = null; }
     [RelayCommand]
     private void ConfirmCloseDiscard()
     {

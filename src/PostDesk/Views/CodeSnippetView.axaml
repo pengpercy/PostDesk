@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PostDesk.ViewModels" xmlns:m="using:PostDesk.Core.CodeGen" xmlns:c="using:PostDesk.Controls"
-             x:Class="PostDesk.Views.CodeSnippetView" x:DataType="vm:MainWindowViewModel">
+             x:Class="PostDesk.Views.CodeSnippetView" x:DataType="vm:MainWindowViewModel" x:Name="SnippetRoot">
     <Grid RowDefinitions="40,1,*" Background="{DynamicResource Canvas}">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="14,0,10,0">
             <Path Classes="glyph" Data="{StaticResource IconCode}" />
@@ -10,37 +10,19 @@
             </Button>
         </Grid>
         <Border Grid.Row="1" Classes="hairline" />
-        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12" Margin="14,12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <ComboBox Classes="pd" HorizontalAlignment="Stretch" ItemsSource="{Binding SnippetTargets}" SelectedItem="{Binding SnippetTarget}">
+        <Grid Grid.Row="2" RowDefinitions="Auto,*,Auto" Margin="14,10,14,12" RowSpacing="10">
+            <!-- 顶栏：左侧语言选择器，右侧设置弹框按钮与复制按钮 -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <ComboBox Classes="pd" HorizontalAlignment="Left" MinWidth="132" MaxWidth="220" ItemsSource="{Binding SnippetTargets}" SelectedItem="{Binding SnippetTarget}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="m:CodeGenTarget"><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Grid.Column="1" Classes="pd primary" Classes.copied="{Binding CopiedSnippet}" MinWidth="68" Command="{Binding CopySnippetCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <Panel Width="11" Height="11">
-                            <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" />
-                            <Path Classes="glyph copiedCheck" Data="{StaticResource IconCheck}" />
-                        </Panel>
-                        <TextBlock Text="{Binding CopyLabel}" VerticalAlignment="Center" />
-                    </StackPanel>
+                <Button Grid.Column="1" Classes="pd quiet icon" Classes.active="{Binding IsSnippetSettingsOpen}" Width="26" Height="26"
+                        Command="{Binding ToggleSnippetSettingsCommand}" ToolTip.Tip="{DynamicResource Str_Settings}">
+                    <Path Classes="glyph" Data="{StaticResource IconGear}" />
                 </Button>
-            </Grid>
-            <StackPanel Grid.Row="1" Spacing="8">
-                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_GenerationOptions}" />
-                <CheckBox Classes="pd" IsChecked="{Binding SnippetRedirects}" Content="{DynamicResource Str_FollowRedirects}" />
-                <CheckBox Classes="pd" IsChecked="{Binding SnippetLongFlags}" Content="{DynamicResource Str_UseLongFlags}" />
-                <CheckBox Classes="pd" IsChecked="{Binding SnippetPlaceholders}" Content="{DynamicResource Str_KeepVariablePlaceholders}" />
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{DynamicResource Str_Indentation}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding IndentOptions}" SelectedItem="{Binding SnippetIndent}" />
-                </Grid>
-            </StackPanel>
-            <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Command}" />
-                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding SnippetSyntax}" VerticalAlignment="Center" />
-                <Button Grid.Column="2" Classes="pd quiet icon" Classes.copied="{Binding CopiedSnippet}" Width="24" Height="24"
+                <Button Grid.Column="2" Classes="pd quiet icon" Classes.copied="{Binding CopiedSnippet}" Width="26" Height="26"
                         Command="{Binding CopySnippetCommand}" ToolTip.Tip="{DynamicResource Str_Copy}">
                     <Panel Width="11" Height="11">
                         <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" />
@@ -48,10 +30,12 @@
                     </Panel>
                 </Button>
             </Grid>
-            <Border Grid.Row="3" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True" MinHeight="100">
-                <c:CodeViewer Source="{Binding Snippet}" Syntax="{Binding SnippetSyntax}" ShowLineNumbers="False" />
+
+            <!-- 代码预览区常驻可见，与主窗口居中设置弹框联动实时生效 -->
+            <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True" MinHeight="120">
+                <c:CodeViewer Source="{Binding Snippet}" Syntax="{Binding SnippetSyntax}" ShowLineNumbers="True" />
             </Border>
-            <TextBlock Grid.Row="4" Classes="caption" Text="{DynamicResource Str_AuthorizationValuesAreMaskedInThePreview}" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" Classes="caption" Text="{DynamicResource Str_AuthorizationValuesAreMaskedInThePreview}" TextWrapping="Wrap" />
         </Grid>
     </Grid>
 </UserControl>

@@ -112,6 +112,25 @@ public class TrackBCoreTests
         }
     }
 
+    [Theory]
+    [InlineData("\\", "\"\\$HOME \\`name\\` \\\"value\\\"\nnext line\"")]
+    [InlineData("`", "\"`$HOME ``name`` `\"value`\"\nnext line\"")]
+    public void CurlGenerator_DoubleQuotesShellMetacharactersWithoutChangingNewlines(string continuation, string quotedBody)
+    {
+        var request = new RequestDefinition
+        {
+            Method = "POST",
+            Url = "https://api.example.com",
+            Body = new RequestBodyConfig { Mode = BodyMode.Raw, Raw = "$HOME `name` \"value\"\nnext line" }
+        };
+        var resolved = ResolvedHttpRequest.Build(request, VariableScope.FromSources(), request.Auth);
+
+        var code = CodeGeneratorRegistry.Generate("shell-curl", resolved,
+            new CodeGenOptions(LineContinuation: continuation, QuoteType: "double"));
+
+        Assert.Contains($"--data-raw {quotedBody}", code);
+    }
+
     [Fact]
     public async Task PostmanScriptRunner_ExecutesRealCmaCgmCollectionImportAndOAuthPreRequestAndTestScripts()
     {

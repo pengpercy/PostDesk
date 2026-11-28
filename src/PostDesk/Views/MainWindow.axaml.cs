@@ -368,6 +368,15 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void SnippetSettingsBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Source is Visual visual && (ReferenceEquals(visual, SnippetSettingsPanel) || visual.GetVisualAncestors().Contains(SnippetSettingsPanel)))
+            return;
+
+        _workspace?.CloseSnippetSettingsCommand.Execute(null);
+        e.Handled = true;
+    }
+
     private void OnNavRenameBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == IsVisibleProperty && sender is TextBox box && box.IsVisible)

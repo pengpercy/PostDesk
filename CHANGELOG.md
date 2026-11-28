@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.4
+
+### 中文
+
+- **代码片段设置**：通过代码片段工具栏的齿轮打开主窗口居中的设置弹窗。切换语言或客户端库时会恢复本次会话中该目标的设置，也可随时重置为默认值。
+- **cURL 生成选项**：可设置单行或多行、长短选项、续行符、引号、超时、重定向、静默模式和变量占位符。双引号模式会转义 macOS、Linux 和 PowerShell 中的特殊字符，避免 shell 改写请求内容。
+- **本地化修复**：恢复 cURL 设置里「保留原始 HTTP 方法重定向」的标题与说明，新增中英文 XAML 资源完整性测试。
+
+---
+
+### English
+
+- **Code Snippet Settings**: Open settings from the gear in the snippet toolbar. The dialog is centered in the main window, remembers each target's settings for the current session, and offers a reset to defaults.
+- **cURL Generation Options**: Configure single-line or multiline output, long or short flags, line continuation, quotes, timeouts, redirects, silent mode, and variable placeholders. Double-quoted output escapes shell metacharacters on macOS, Linux, and PowerShell to preserve request data.
+- **Localization Fix**: Restored the label and description for *Follow original HTTP method* in cURL settings and added a test for missing and duplicate English and Chinese XAML resource keys.
+
 ## 0.2.3
 
 ### 中文
