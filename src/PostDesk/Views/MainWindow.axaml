@@ -127,7 +127,7 @@
                             <Path Grid.Column="2" Classes="glyph" Data="{StaticResource IconUpDown}" />
                         </Grid>
                         <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="pdFlyout">
+                            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="pdFlyout solid">
                                 <StackPanel Width="252" Spacing="3">
                                     <Grid ColumnDefinitions="*,Auto" Margin="6,2,2,2">
                                         <TextBlock Classes="caption" Text="{DynamicResource Str_Workspaces}" VerticalAlignment="Center" />

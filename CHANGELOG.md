@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1
+
+### 中文
+
+- **跨平台单实例启动**：防止重复启动多个 PostDesk 窗口，二次启动时自动还原并置顶唤醒已有主窗口；针对 Linux 桌面环境改用内核级独占文件锁（`flock`）与按用户隔离的 `NamedPipe`，彻底规避命名 `Mutex` 互斥失效问题。
+- **跨平台应用图标分离**：macOS 保留 Apple HIG 四周 10% 透明安全边距；Windows（7 尺寸 `app_ico.ico`）与 Linux（`512×512` `app_icon.png`）升级为满铺无透明留白图标，在任务栏与 Dock 中尺寸更协调。
+- **工作区下拉框去透明**：左上角工作区切换弹层改为完全不透明背景，提升可读性。
+- **中英双语文档**：README 升级为默认英文并支持与简体中文文档双向切换。
+
+---
+
+### English
+
+- **Cross-Platform Single-Instance Startup**: Prevents duplicate PostDesk instances and automatically restores/focuses the existing window on relaunch; uses kernel-level exclusive file locking (`flock`) and per-user `NamedPipe` isolation on Linux/macOS to avoid the Linux named-`Mutex` pitfall.
+- **Platform-Specific App Icons**: Preserves the 10% Apple HIG transparent safe margin for macOS (`app_icon_macos.png`), while regenerating full-bleed (no outer transparent padding) icons for Windows (7-size `app_ico.ico`) and Linux (`512×512` `app_icon.png`) so they match native taskbar and dock icon sizing.
+- **Opaque Workspace Dropdown**: Switched the top-left workspace switcher flyout to a fully opaque surface for sharper readability.
+- **Bilingual Documentation**: Updated the README to English by default with a Simplified Chinese companion (`README.zh-CN.md`).
+
 ## 0.2.0
 
 ### 中文

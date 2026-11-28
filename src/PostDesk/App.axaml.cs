@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Styling;
 using Avalonia.Markup.Xaml;
 using PostDesk.Helpers;
+using PostDesk.Services;
 using PostDesk.ViewModels;
 using PostDesk.Views;
 
@@ -11,6 +12,7 @@ namespace PostDesk;
 
 public partial class App : Application
 {
+    internal static SingleInstanceService? SingleInstance { get; set; }
     internal Win32PlatformOptions? WindowsOptions { get; init; }
 
     public override void Initialize()
@@ -41,9 +43,24 @@ public partial class App : Application
             if (OperatingSystem.IsMacOS() && NativeMenu.GetMenu(this) is { } appMenu)
                 MacMenuLocalization.AttachAppMenu(appMenu, localization);
 
-            desktop.MainWindow = new MainWindow
+            var mainWindow = new MainWindow
             {
                 DataContext = vm
+            };
+            desktop.MainWindow = mainWindow;
+
+            SingleInstance?.SetActivateHandler(() =>
+            {
+                if (mainWindow.WindowState == WindowState.Minimized)
+                    mainWindow.WindowState = WindowState.Normal;
+                if (!mainWindow.IsVisible)
+                    mainWindow.Show();
+                mainWindow.Activate();
+            });
+            desktop.Exit += (_, _) =>
+            {
+                SingleInstance?.Dispose();
+                SingleInstance = null;
             };
         }
 

@@ -1,14 +1,27 @@
 using Avalonia;
 using Avalonia.Media;
 using PostDesk.Helpers;
+using PostDesk.Services;
 
 namespace PostDesk;
 
 sealed class Program
 {
+    private const string AppId = "PostDesk";
+
     [STAThread]
     public static void Main(string[] args)
     {
+        // 在 Avalonia 启动前检测单实例，避免在 OnFrameworkInitializationCompleted 内退出导致 dispatcher 异常
+        if (SingleInstanceService.TryCreate(AppId, out var singleInstance))
+        {
+            App.SingleInstance = singleInstance;
+        }
+        else if (SingleInstanceService.NotifyExisting(AppId))
+        {
+            return;
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

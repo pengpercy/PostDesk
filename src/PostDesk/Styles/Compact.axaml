@@ -562,6 +562,10 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     </Style>
+    <!-- 工作区下拉框等不需要半透明毛玻璃的弹层使用完全不透明背景 -->
+    <Style Selector="FlyoutPresenter.pdFlyout.solid">
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+    </Style>
     <Style Selector="MenuItem">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="26" />
