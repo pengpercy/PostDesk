@@ -16,6 +16,7 @@ namespace PostDesk.Core.Models;
 [JsonSerializable(typeof(HttpResponseSnapshot))]
 [JsonSerializable(typeof(PersistedTabEntry))]
 [JsonSerializable(typeof(WorkspaceSession))]
+[JsonSerializable(typeof(HistoryEntry))]
 public partial class PostDeskJsonContext : JsonSerializerContext
 {
 }

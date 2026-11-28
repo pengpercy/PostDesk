@@ -92,6 +92,46 @@ public sealed class PostDeskStoreTests : IDisposable
         Assert.Equal("{\"qty\":2}", loaded.OpenTabs[0].Request.Body.Raw);
     }
 
+    [Fact]
+    public void History_PersistsOrdersDeletesAndClearsAcrossReopen()
+    {
+        var store = new PostDeskStore(_dbPath);
+        var older = new HistoryEntry
+        {
+            Request = new RequestDefinition { Method = "GET", Url = "https://www.baidu.com" },
+            StatusCode = 200,
+            ExecutedAt = DateTimeOffset.UtcNow.AddMinutes(-5)
+        };
+        var newer = new HistoryEntry
+        {
+            Request = new RequestDefinition { Method = "POST", Url = "https://api.example.test/orders" },
+            StatusCode = 201,
+            ExecutedAt = DateTimeOffset.UtcNow
+        };
+        var expired = new HistoryEntry
+        {
+            Request = new RequestDefinition { Method = "GET", Url = "https://expired.example.test" },
+            StatusCode = 200,
+            ExecutedAt = DateTimeOffset.UtcNow.AddDays(-45)
+        };
+
+        store.SaveHistoryEntry(older);
+        store.SaveHistoryEntry(newer);
+        store.SaveHistoryEntry(expired);
+
+        var reopened = new PostDeskStore(_dbPath);
+        var loaded = reopened.LoadHistory(retentionDays: 30);
+        Assert.Equal(2, loaded.Count);
+        Assert.Equal("https://api.example.test/orders", loaded[0].Request.Url);
+        Assert.Equal("https://www.baidu.com", loaded[1].Request.Url);
+
+        reopened.DeleteHistoryEntry(newer.Id);
+        Assert.Single(reopened.LoadHistory(retentionDays: 30));
+
+        reopened.ClearHistory();
+        Assert.Empty(reopened.LoadHistory(retentionDays: 30));
+    }
+
     public void Dispose()
     {
         try { File.Delete(_dbPath); } catch { }

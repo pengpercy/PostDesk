@@ -138,7 +138,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ObservableCollection<WorkspaceItem> Workspaces { get; } = [];
     public ObservableCollection<RequestTabViewModel> Tabs { get; } = [];
     public ObservableCollection<RequestTabViewModel> SearchResults { get; } = [];
-    public ObservableCollection<RequestTabViewModel> History { get; } = [];
+    public ObservableCollection<HistoryRow> History { get; } = [];
     public ObservableCollection<NavigationRow> VisibleNavigation { get; } = [];
     public ObservableCollection<VariableEnvironment> Environments { get; } = [];
     public ObservableCollection<EnvironmentRow> VisibleEnvironmentRows { get; } = [];
@@ -178,7 +178,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         : (Language.IsChinese
             ? $"「{PendingCloseTab.Name}」包含未保存的更改。如果选择不保存并关闭，这些更改将永久丢失。"
             : $"This tab \"{PendingCloseTab.Name}\" has unsaved changes which will be lost if you choose to close it.");
-    public IEnumerable<RequestTabViewModel> VisibleHistory => SidebarFilter.Length == 0 ? History : History.Where(tab => Matches(tab.Name));
+    public IEnumerable<HistoryRow> VisibleHistory => SidebarFilter.Length == 0
+        ? History
+        : History.Where(row => Matches(row.Url) || Matches(row.Name) || Matches(row.Method));
     public IEnumerable<VariableEnvironment> VisibleEnvironments => SidebarFilter.Length == 0 ? Environments : Environments.Where(item => Matches(item.Name));
     public bool ShowHttpProtocol => Matches("HTTP");
     public bool ShowGraphQLProtocol => Matches("GraphQL");
@@ -244,9 +246,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Tabs.Add(search);
         Tabs.Add(quote);
         if (ButtonsOnLeft) Tabs.Add(track);
-        History.Add(quote);
-        History.Add(track);
-        History.Add(search);
         Activate(quote);
     }
 
@@ -556,8 +555,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             request.Response = response;
             OnPropertyChanged(nameof(EnvironmentValues));
-            History.Remove(request);
-            History.Insert(0, request);
+            RecordHistory(definition, response.StatusCode);
             AddLog("HTTP", $"{definition.Method} {definition.Url}  →  {request.ResponseStatus}");
             foreach (var log in response.ConsoleLogs)
                 AddLog(log.Level.ToUpperInvariant(), log.Message, log.Timestamp.ToString("HH:mm:ss.fff"));
@@ -633,6 +631,56 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _importedCollections.Add(collection);
             Workspaces[0].Collections.Add(BuildCollectionNavigation(collection));
         }
+
+        History.Clear();
+        foreach (var entry in _store.LoadHistory(Preferences.RetentionDays))
+            History.Add(new HistoryRow(this, entry));
+        OnPropertyChanged(nameof(VisibleHistory));
+    }
+
+    private void RecordHistory(RequestDefinition snapshot, int statusCode)
+    {
+        var entry = new HistoryEntry
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Request = snapshot,
+            StatusCode = statusCode,
+            ExecutedAt = DateTimeOffset.UtcNow
+        };
+        History.Insert(0, new HistoryRow(this, entry));
+        while (History.Count > 200)
+            History.RemoveAt(History.Count - 1);
+        OnPropertyChanged(nameof(VisibleHistory));
+        _store?.SaveHistoryEntry(entry);
+    }
+
+    internal void OpenHistoryEntry(HistoryRow row)
+    {
+        // 用序列化深拷贝快照打开新标签，避免后续编辑或重放污染已保存的历史记录
+        var json = System.Text.Json.JsonSerializer.Serialize(row.Entry.Request, PostDeskJsonContext.Default.RequestDefinition);
+        var clone = System.Text.Json.JsonSerializer.Deserialize(json, PostDeskJsonContext.Default.RequestDefinition) ?? new RequestDefinition();
+        clone.Id = Guid.NewGuid().ToString("N");
+        if (string.IsNullOrWhiteSpace(clone.Name) || clone.Name == "Untitled Request")
+            clone.Name = clone.Url;
+
+        var tab = new RequestTabViewModel(this, clone, Language.Text("History", "History"));
+        _requests.Add(tab);
+        Activate(tab);
+    }
+
+    internal void DeleteHistoryEntry(HistoryRow row)
+    {
+        if (!History.Remove(row)) return;
+        OnPropertyChanged(nameof(VisibleHistory));
+        _store?.DeleteHistoryEntry(row.Entry.Id);
+    }
+
+    internal void ClearHistory()
+    {
+        if (History.Count == 0) return;
+        History.Clear();
+        OnPropertyChanged(nameof(VisibleHistory));
+        _store?.ClearHistory();
     }
 
     internal void AddImported(PostmanImportResult imported)
@@ -950,7 +998,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Close(tab, force: true);
                 _requests.Remove(tab);
-                History.Remove(tab);
             }
             foreach (var child in node.Children)
                 CloseAllTabs(child);
@@ -1044,9 +1091,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var scored = new List<(int Score, int Order, UrlSuggestionItem Item)>();
         var order = 0;
 
-        void Consider(RequestTabViewModel tab)
+        void Consider(string method, string? rawUrl, string? name)
         {
-            var url = tab.Url?.Trim();
+            var url = rawUrl?.Trim();
             if (string.IsNullOrEmpty(url)) return;
             // 与当前输入完全相同时不再重复弹出自身
             if (q.Length > 0 && string.Equals(url, q, StringComparison.OrdinalIgnoreCase)) return;
@@ -1066,22 +1113,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     score = 350;
                 else if (url.Contains(q, StringComparison.OrdinalIgnoreCase))
                     score = 250 - Math.Min(100, url.IndexOf(q, StringComparison.OrdinalIgnoreCase));
-                else if (!string.IsNullOrEmpty(tab.Name) && tab.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
+                else if (!string.IsNullOrEmpty(name) && name.Contains(q, StringComparison.OrdinalIgnoreCase))
                     score = 120;
                 else
                     return;
             }
 
-            scored.Add((score, order++, new UrlSuggestionItem(tab.Method, url, tab.Name)));
+            scored.Add((score, order++, new UrlSuggestionItem(method, url, name ?? string.Empty)));
         }
 
         void Walk(NavigationRow row)
         {
-            if (row.Request is { } tab) Consider(tab);
+            if (row.Request is { } tab) Consider(tab.Method, tab.Url, tab.Name);
             foreach (var child in row.Children) Walk(child);
         }
 
-        foreach (var tab in History) Consider(tab);
+        foreach (var item in History) Consider(item.Method, item.Url, item.Name);
         foreach (var root in ActiveWorkspace.Collections) Walk(root);
 
         return scored
@@ -1616,4 +1663,34 @@ public sealed partial class UrlSuggestionItem(
 
     public static UrlSuggestionItem ForVariable(string scopeTag, string varName, string previewValue, int replaceStart, int replaceLength) =>
         new(scopeTag, $"{{{{{varName}}}}}", previewValue, isVariable: true, replaceStart, replaceLength);
+}
+
+/// <summary>
+/// 侧边栏历史记录单条视图项：展示 Method 与实际请求 URL，支持点击重放、单条删除与清空历史。
+/// </summary>
+public sealed partial class HistoryRow(MainWindowViewModel workspace, HistoryEntry entry) : ObservableObject
+{
+    public HistoryEntry Entry { get; } = entry;
+    public string Method => string.IsNullOrWhiteSpace(Entry.Request.Method) ? "GET" : Entry.Request.Method;
+    public string Url => Entry.Request.Url ?? string.Empty;
+    public string Name => Entry.Request.Name ?? string.Empty;
+    public string DisplayTitle => string.IsNullOrWhiteSpace(Url) ? Name : Url;
+    public string Badge => Method switch { "DELETE" => "DEL", "OPTIONS" => "OPT", "CONNECT" => "CON", _ => Method };
+    public bool IsGet => Method is "GET" or "HEAD" or "OPTIONS";
+    public bool IsPost => Method == "POST";
+    public bool IsDelete => Method == "DELETE";
+    public bool IsSpecial => !IsGet && !IsPost && !IsDelete;
+    public string Tooltip
+    {
+        get
+        {
+            var status = Entry.StatusCode > 0 ? $" · {Entry.StatusCode}" : string.Empty;
+            var time = Entry.ExecutedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            return $"{Method} {Url}{status}\n{time}";
+        }
+    }
+
+    [RelayCommand] private void Open() => workspace.OpenHistoryEntry(this);
+    [RelayCommand] private void Delete() => workspace.DeleteHistoryEntry(this);
+    [RelayCommand] private void ClearAll() => workspace.ClearHistory();
 }

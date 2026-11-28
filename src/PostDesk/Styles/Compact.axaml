@@ -585,14 +585,15 @@
     <Style Selector="MenuItem.danger">
         <Setter Property="Foreground" Value="{DynamicResource Error}" />
     </Style>
+    <!-- 统一侧边栏导航项默认左内边距为 10px，避免任意 navRow 文字紧贴高亮框边缘 -->
     <Style Selector="Button.pd.navRow">
-        <Setter Property="Padding" Value="0,0,6,0" />
+        <Setter Property="Padding" Value="10,0,6,0" />
     </Style>
     <Style Selector="Grid.navRowHost:pointerover Button.pd.navRow">
-        <Setter Property="Padding" Value="0,0,28,0" />
+        <Setter Property="Padding" Value="10,0,28,0" />
     </Style>
     <Style Selector="Grid.navRowHost:pointerover Button.pd.navRow.folderRow">
-        <Setter Property="Padding" Value="0,0,50,0" />
+        <Setter Property="Padding" Value="10,0,50,0" />
     </Style>
     <Style Selector="StackPanel.navRowActions">
         <Setter Property="Opacity" Value="0" />

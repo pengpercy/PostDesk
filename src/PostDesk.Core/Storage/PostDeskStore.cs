@@ -43,6 +43,12 @@ public sealed class PostDeskStore
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS history (
+                id TEXT PRIMARY KEY,
+                executed_at TEXT NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_history_executed_at ON history(executed_at DESC);
             """;
         cmd.ExecuteNonQuery();
     }
@@ -191,5 +197,65 @@ public sealed class PostDeskStore
         var raw = GetSetting("session");
         if (string.IsNullOrEmpty(raw)) return null;
         return JsonSerializer.Deserialize(raw, PostDeskJsonContext.Default.WorkspaceSession);
+    }
+
+    public void SaveHistoryEntry(HistoryEntry entry)
+    {
+        var json = JsonSerializer.Serialize(entry, PostDeskJsonContext.Default.HistoryEntry);
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO history (id, executed_at, payload)
+            VALUES ($id, $executedAt, $payload)
+            ON CONFLICT(id) DO UPDATE SET executed_at = excluded.executed_at, payload = excluded.payload;
+            """;
+        cmd.Parameters.AddWithValue("$id", entry.Id);
+        cmd.Parameters.AddWithValue("$executedAt", entry.ExecutedAt.ToUniversalTime().ToString("O"));
+        cmd.Parameters.AddWithValue("$payload", json);
+        cmd.ExecuteNonQuery();
+    }
+
+    public List<HistoryEntry> LoadHistory(int retentionDays = 30, int limit = 200)
+    {
+        var list = new List<HistoryEntry>();
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        if (retentionDays > 0)
+        {
+            using var prune = conn.CreateCommand();
+            prune.CommandText = "DELETE FROM history WHERE executed_at < $cutoff;";
+            prune.Parameters.AddWithValue("$cutoff", DateTimeOffset.UtcNow.AddDays(-retentionDays).ToString("O"));
+            prune.ExecuteNonQuery();
+        }
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT payload FROM history ORDER BY executed_at DESC LIMIT $limit;";
+        cmd.Parameters.AddWithValue("$limit", limit);
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            var entry = JsonSerializer.Deserialize(reader.GetString(0), PostDeskJsonContext.Default.HistoryEntry);
+            if (entry is not null) list.Add(entry);
+        }
+        return list;
+    }
+
+    public void DeleteHistoryEntry(string id)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM history WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void ClearHistory()
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM history;";
+        cmd.ExecuteNonQuery();
     }
 }

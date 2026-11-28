@@ -39,7 +39,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SaveTargetItem">
                                     <Button Classes="pd quiet" Classes.active="{Binding IsSelected}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                            Height="28" Padding="0" Command="{Binding SelectCommand}">
+                                            Height="28" Padding="0,0,8,0" Command="{Binding SelectCommand}">
                                         <Grid ColumnDefinitions="Auto,14,*" ColumnSpacing="6">
                                             <Border Width="{Binding Indent}" />
                                             <Path Grid.Column="1" Classes="glyph" Data="{StaticResource IconFolder}" />

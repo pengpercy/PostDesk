@@ -234,3 +234,14 @@ public sealed class WorkspaceSession
     public int ActiveTabIndex { get; set; } = -1;
     public string? SelectedEnvironmentId { get; set; }
 }
+
+/// <summary>
+/// 已发送 HTTP 请求的历史快照记录，持久化至 SQLite，支持重启恢复与一键重放。
+/// </summary>
+public sealed class HistoryEntry
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public RequestDefinition Request { get; set; } = new();
+    public int StatusCode { get; set; }
+    public DateTimeOffset ExecutedAt { get; set; } = DateTimeOffset.UtcNow;
+}

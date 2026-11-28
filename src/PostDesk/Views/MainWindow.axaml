@@ -69,7 +69,7 @@
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="RequestLink" x:DataType="vm:RequestTabViewModel">
-            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Command="{Binding ActivateCommand}" Padding="10,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Command="{Binding ActivateCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                 <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
                     <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
                                Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" FontSize="10" Text="{Binding Badge}" VerticalAlignment="Center" />
@@ -77,6 +77,11 @@
                 </Grid>
             </Button>
         </DataTemplate>
+        <h:GlassMenuFlyout x:Key="HistoryRowMenu">
+            <MenuItem Header="{DynamicResource Str_Delete}" Command="{Binding DeleteCommand}" x:DataType="vm:HistoryRow" />
+            <Separator />
+            <MenuItem Header="{DynamicResource Str_Clear}" Command="{Binding ClearAllCommand}" x:DataType="vm:HistoryRow" />
+        </h:GlassMenuFlyout>
         <LinearGradientBrush x:Key="TabNameFadeMask" StartPoint="0%,0%" EndPoint="100%,0%">
             <GradientStop Color="#FF000000" Offset="0" />
             <GradientStop Color="#FF000000" Offset="0.92" />
@@ -326,12 +331,29 @@
                         <ScrollViewer Grid.Row="2" Padding="0,10,0,0" Background="Transparent" HorizontalScrollBarVisibility="Disabled">
                             <Panel>
                                 <ItemsControl IsVisible="{Binding ShowCollections}" ItemsSource="{Binding VisibleNavigation}" ItemTemplate="{StaticResource CollectionNodeTemplate}" />
-                                <ItemsControl IsVisible="{Binding ShowHistory}" ItemsSource="{Binding VisibleHistory}" ItemTemplate="{StaticResource RequestLink}" />
+                                <ItemsControl IsVisible="{Binding ShowHistory}" ItemsSource="{Binding VisibleHistory}">
+                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:HistoryRow">
+                                        <Grid Classes="navRowHost" ContextFlyout="{StaticResource HistoryRowMenu}" ToolTip.Tip="{Binding Tooltip}">
+                                            <Button Classes="pd quiet navRow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenCommand}">
+                                                <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
+                                                    <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
+                                                               Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" FontSize="10" Text="{Binding Badge}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                            <StackPanel Classes="navRowActions" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
+                                                <Button Classes="pd quiet icon navRowAction" Width="20" Height="20" Command="{Binding DeleteCommand}" ToolTip.Tip="{DynamicResource Str_Delete}">
+                                                    <Path Classes="glyph" Data="{StaticResource IconClose}" Width="8" Height="8" Stretch="Uniform" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
                                 <ItemsControl IsVisible="{Binding ShowEnvironments}" ItemsSource="{Binding VisibleEnvironmentRows}">
                                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EnvironmentRow">
                                         <Grid Classes="navRowHost" ContextFlyout="{StaticResource EnvironmentRowMenu}" KeyDown="OnEnvRowKeyDown">
                                             <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding SelectCommand}">
-                                                <Panel Margin="8,0,0,0">
+                                                <Panel>
                                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
                                                     <TextBox Classes="pd cell" Height="22" Padding="3,0" FontSize="12" Text="{Binding EditName}" IsVisible="{Binding IsRenaming}"
                                                              KeyDown="OnEnvRenameKeyDown" LostFocus="OnEnvRenameLostFocus" PropertyChanged="OnNavRenameBoxPropertyChanged" />
