@@ -1,0 +1,99 @@
+using PostDesk.Core.Models;
+using PostDesk.Core.Storage;
+using Xunit;
+
+namespace PostDesk.Tests;
+
+public sealed class PostDeskStoreTests : IDisposable
+{
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"postdesk-test-{Guid.NewGuid():N}.db");
+
+    [Fact]
+    public void DeleteCollection_RemovesPersistedCollectionAcrossReopen()
+    {
+        var store = new PostDeskStore(_dbPath);
+        var col = new ApiCollection { Name = "Sample API" };
+        col.Requests.Add(new RequestDefinition { Name = "Ping", Url = "https://example.test/ping" });
+        store.SaveCollection(col);
+        Assert.Single(store.LoadCollections());
+
+        store.DeleteCollection(col.Id);
+
+        var reopened = new PostDeskStore(_dbPath);
+        Assert.Empty(reopened.LoadCollections());
+    }
+
+    [Fact]
+    public void DeleteEnvironment_RemovesPersistedEnvironmentAcrossReopen()
+    {
+        var store = new PostDeskStore(_dbPath);
+        var env = new VariableEnvironment
+        {
+            Name = "Staging",
+            Values = [new KeyValueItem { Key = "baseUrl", Value = "https://staging.test" }]
+        };
+        store.SaveEnvironment(env);
+        Assert.Single(store.LoadEnvironments());
+
+        store.DeleteEnvironment(env.Id);
+
+        var reopened = new PostDeskStore(_dbPath);
+        Assert.Empty(reopened.LoadEnvironments());
+    }
+
+    [Fact]
+    public void Settings_PersistWorkspaceInitializedFlag()
+    {
+        var store = new PostDeskStore(_dbPath);
+        Assert.Null(store.GetSetting("workspace_initialized"));
+
+        store.SetSetting("workspace_initialized", "1");
+
+        var reopened = new PostDeskStore(_dbPath);
+        Assert.Equal("1", reopened.GetSetting("workspace_initialized"));
+    }
+
+    [Fact]
+    public void Session_PersistsUnsavedScratchTabsAndActiveIndex()
+    {
+        var store = new PostDeskStore(_dbPath);
+        var scratch = new RequestDefinition
+        {
+            Name = "Unsaved Scratch",
+            Method = "POST",
+            Url = "https://api.example.test/v1/orders?dryRun=true",
+            Headers = [new KeyValueItem { Key = "X-Trace", Value = "abc123" }],
+            Body = new RequestBodyConfig { Mode = BodyMode.Raw, RawLanguage = RawBodyLanguage.Json, Raw = "{\"qty\":2}" }
+        };
+        store.SaveSession(new WorkspaceSession
+        {
+            ActiveTabIndex = 0,
+            SelectedEnvironmentId = "env-staging",
+            OpenTabs =
+            [
+                new PersistedTabEntry
+                {
+                    Request = scratch,
+                    Breadcrumb = "Unsaved",
+                    IsDirty = true
+                }
+            ]
+        });
+
+        var reopened = new PostDeskStore(_dbPath);
+        var loaded = reopened.LoadSession();
+        Assert.NotNull(loaded);
+        Assert.Equal(0, loaded.ActiveTabIndex);
+        Assert.Equal("env-staging", loaded.SelectedEnvironmentId);
+        Assert.Single(loaded.OpenTabs);
+        Assert.True(loaded.OpenTabs[0].IsDirty);
+        Assert.Equal("POST", loaded.OpenTabs[0].Request.Method);
+        Assert.Equal("https://api.example.test/v1/orders?dryRun=true", loaded.OpenTabs[0].Request.Url);
+        Assert.Equal("{\"qty\":2}", loaded.OpenTabs[0].Request.Body.Raw);
+    }
+
+    public void Dispose()
+    {
+        try { File.Delete(_dbPath); } catch { }
+    }
+}

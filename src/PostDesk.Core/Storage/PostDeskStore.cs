@@ -81,6 +81,16 @@ public sealed class PostDeskStore
         return list;
     }
 
+    public void DeleteCollection(string id)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM collections WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     public void SaveEnvironment(VariableEnvironment env)
     {
         var json = JsonSerializer.Serialize(env, PostDeskJsonContext.Default.VariableEnvironment);
@@ -115,6 +125,16 @@ public sealed class PostDeskStore
         return list;
     }
 
+    public void DeleteEnvironment(string id)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM environments WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     public void SaveGlobals(List<KeyValueItem> globals)
     {
         var json = JsonSerializer.Serialize(globals, PostDeskJsonContext.Default.ListKeyValueItem);
@@ -131,12 +151,45 @@ public sealed class PostDeskStore
 
     public List<KeyValueItem> LoadGlobals()
     {
+        var raw = GetSetting("globals");
+        if (string.IsNullOrEmpty(raw)) return [];
+        return JsonSerializer.Deserialize(raw, PostDeskJsonContext.Default.ListKeyValueItem) ?? [];
+    }
+
+    public void SetSetting(string key, string value)
+    {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT value FROM kv_settings WHERE key = 'globals';";
-        var raw = cmd.ExecuteScalar() as string;
-        if (string.IsNullOrEmpty(raw)) return [];
-        return JsonSerializer.Deserialize(raw, PostDeskJsonContext.Default.ListKeyValueItem) ?? [];
+        cmd.CommandText = """
+            INSERT INTO kv_settings (key, value) VALUES ($key, $val)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+            """;
+        cmd.Parameters.AddWithValue("$key", key);
+        cmd.Parameters.AddWithValue("$val", value);
+        cmd.ExecuteNonQuery();
+    }
+
+    public string? GetSetting(string key)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT value FROM kv_settings WHERE key = $key;";
+        cmd.Parameters.AddWithValue("$key", key);
+        return cmd.ExecuteScalar() as string;
+    }
+
+    public void SaveSession(WorkspaceSession session)
+    {
+        var json = JsonSerializer.Serialize(session, PostDeskJsonContext.Default.WorkspaceSession);
+        SetSetting("session", json);
+    }
+
+    public WorkspaceSession? LoadSession()
+    {
+        var raw = GetSetting("session");
+        if (string.IsNullOrEmpty(raw)) return null;
+        return JsonSerializer.Deserialize(raw, PostDeskJsonContext.Default.WorkspaceSession);
     }
 }

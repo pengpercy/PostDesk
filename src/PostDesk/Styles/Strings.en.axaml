@@ -70,6 +70,13 @@
     <x:String x:Key="Str_AddParameter">Add parameter</x:String>
     <x:String x:Key="Str_AddHeader">Add header</x:String>
     <x:String x:Key="Str_AddVariable">Add variable</x:String>
+    <x:String x:Key="Str_Variables">Variables</x:String>
+    <x:String x:Key="Str_EditVariables">Edit Variables</x:String>
+    <x:String x:Key="Str_Edit">Edit</x:String>
+    <x:String x:Key="Str_Done">Done</x:String>
+    <x:String x:Key="Str_UnsavedChangesTitle">Do you want to save?</x:String>
+    <x:String x:Key="Str_DontSave">Don't Save</x:String>
+    <x:String x:Key="Str_SaveChanges">Save changes</x:String>
     <x:String x:Key="Str_OneItemPerLineKeyValueDisablesTheRow">One item per line  ·  key:value  ·  // disables the row</x:String>
     <x:String x:Key="Str_AuthType">Auth Type</x:String>
     <x:String x:Key="Str_Token">Token</x:String>

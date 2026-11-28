@@ -33,6 +33,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private bool _isSearchOpen;
     [ObservableProperty] private bool _isEnvironmentOpen;
     [ObservableProperty] private bool _isUpdateBannerVisible;
+    [ObservableProperty] private VariableEnvironment? _editingEnvironment;
+    [ObservableProperty] private RequestTabViewModel? _pendingCloseTab;
+    private RequestTabViewModel? _closeAfterSaveTab;
+    private bool _loadingEnvironmentEditor;
+    private bool _isRestoringSession;
     [ObservableProperty] private bool _copiedSnippet;
     [ObservableProperty] private bool _snippetRedirects = true;
     [ObservableProperty] private bool _snippetLongFlags = true;
@@ -69,25 +74,58 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
         ConsoleLevels = new(Language, ("All", "All Levels"), ("SCRIPT", "Script"), ("HTTP", "HTTP"), ("TEST", "Test"), ("ERROR", "Error"));
         ConsoleLevels.Changed += RefreshConsole;
-        Environments.Add(new VariableEnvironment { Name = "CMA Sandbox", Values =
-        [DemoRequests.Item("baseUrl", "https://api.example.test"), DemoRequests.Item("correlationId", "pd-sandbox-8142"),
-            new KeyValueItem { Key = "accessToken", Value = "sandbox-demo", Type = "secret" }] });
-        Environments.Add(new VariableEnvironment { Name = "CMA Production", Values = [DemoRequests.Item("baseUrl", "https://api.example.test")] });
+        EnvironmentEditor = new KeyValueEditorViewModel(Language, "Variables", "Variables", "AddVariable", "Add variable", []);
+        EnvironmentEditor.Changed += OnEnvironmentEditorChanged;
         Environments.Add(new VariableEnvironment { Name = "No Environment" });
-        SelectedEnvironment = Environments[0];
         try
         {
             var dbPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "PostDesk", "postdesk.db");
             _store = new PostDeskStore(dbPath);
-            LoadPersistedWorkspace();
         }
         catch
         {
             _store = null;
         }
-        AddDemoContent();
+
+        // 仅首次启动（未初始化标记）才灌入示例集合与示例环境；之后严格以 SQLite 为准，清空后不会复活
+        var isInitialized = _store?.GetSetting("workspace_initialized") == "1";
+        if (!isInitialized)
+        {
+            var sandbox = new VariableEnvironment
+            {
+                Name = "CMA Sandbox",
+                Values =
+                [
+                    DemoRequests.Item("baseUrl", "https://api.example.test"),
+                    DemoRequests.Item("correlationId", "pd-sandbox-8142"),
+                    new KeyValueItem { Key = "accessToken", Value = "sandbox-demo", Type = "secret" }
+                ]
+            };
+            var prod = new VariableEnvironment
+            {
+                Name = "CMA Production",
+                Values = [DemoRequests.Item("baseUrl", "https://api.example.test")]
+            };
+            Environments.Insert(0, sandbox);
+            Environments.Insert(1, prod);
+            _store?.SaveEnvironment(sandbox);
+            _store?.SaveEnvironment(prod);
+            LoadPersistedWorkspace();
+            AddDemoContent(persist: true);
+            _store?.SetSetting("workspace_initialized", "1");
+        }
+        else
+        {
+            LoadPersistedWorkspace();
+            var restored = Preferences.RestoreTabs && TryRestoreSession();
+            if (!restored && ActiveTab is null && _requests.FirstOrDefault() is { } firstTab)
+                Activate(firstTab);
+            else
+                RefreshCollection();
+        }
+        SelectedEnvironment ??= Environments.FirstOrDefault();
         RefreshEnvironments();
         AddLog("SCRIPT", "Before request  ·  Using cached OAuth token", "14:28:31.008");
         AddLog("HTTP", "POST /instantquote/v1/quotes  →  200 OK  ·  184 ms", "14:28:31.192");
@@ -107,6 +145,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ObservableCollection<ConsoleRow> ConsoleRows { get; } = [];
     public ChoiceGroup Activity { get; }
     public ChoiceGroup ConsoleLevels { get; }
+    public KeyValueEditorViewModel EnvironmentEditor { get; }
     public IReadOnlyList<CodeGenTarget> SnippetTargets => CodeGeneratorRegistry.Targets;
     public int[] IndentOptions { get; } = [2, 4, 8];
     public bool ButtonsOnLeft => DesktopWindowChrome.ButtonsOnLeft;
@@ -125,7 +164,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool ShowInfo => Utility == "Info";
     public bool HasUtility => Utility.Length != 0;
     public bool HasActiveTab => ActiveTab is not null;
+    public bool HasHttpTab => ActiveTab is { IsHttp: true };
     public bool HasProtocolTab => ActiveTab is { IsHttp: false };
+    public bool IsEditingEnvironment => EditingEnvironment is not null;
+    public bool ShowEmptyState => !IsEditingEnvironment && !HasActiveTab;
+    public bool ShowHttpWorkspace => !IsEditingEnvironment && HasHttpTab;
+    public bool ShowProtocolWorkspace => !IsEditingEnvironment && HasProtocolTab;
+    public string EditingEnvironmentName => EditingEnvironment?.Name ?? string.Empty;
+    public bool CanEditSelectedEnvironment => SelectedEnvironment is { Name: not "No Environment" };
+    public bool HasPendingCloseTab => PendingCloseTab is not null;
+    public string PendingCloseMessage => PendingCloseTab is null
+        ? string.Empty
+        : (Language.IsChinese
+            ? $"「{PendingCloseTab.Name}」包含未保存的更改。如果选择不保存并关闭，这些更改将永久丢失。"
+            : $"This tab \"{PendingCloseTab.Name}\" has unsaved changes which will be lost if you choose to close it.");
     public IEnumerable<RequestTabViewModel> VisibleHistory => SidebarFilter.Length == 0 ? History : History.Where(tab => Matches(tab.Name));
     public IEnumerable<VariableEnvironment> VisibleEnvironments => SidebarFilter.Length == 0 ? Environments : Environments.Where(item => Matches(item.Name));
     public bool ShowHttpProtocol => Matches("HTTP");
@@ -164,7 +216,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public Func<string, Task>? ExportWriter { get; set; }
     public Action<string>? FolderOpener { get; set; }
 
-    private void AddDemoContent()
+    private void AddDemoContent(bool persist = false)
     {
         var quote = new RequestTabViewModel(this, DemoRequests.Quote(), "CMA CGM APIs  /  Pricing  /  SpotOn", DemoRequests.Response(DemoRequests.QuoteJson));
         var retrieve = Sample("Retrieve quote", "{{baseUrl}}/instantquote/v1/quotes/:quoteReference", "Pricing  /  SpotOn", """{ "quoteReference": "SPOT-260914-08142", "status": "AVAILABLE" }""");
@@ -177,12 +229,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var ports = Sample("List port codes", "{{baseUrl}}/referential/v1/ports", "Referential", """{ "ports": ["CNSHA", "NLRTM"] }""");
         NavigationRow Entry(RequestTabViewModel tab, int depth = 2) => new(this, tab.Name, depth, tab);
         NavigationRow Folder(string name, bool open, params NavigationRow[] children) => new(this, name, 1, null, open, children);
-        Workspaces[0].Collections.Add(new NavigationRow(this, "CMA CGM APIs", 0, null, true,
+        var demoRoot = new NavigationRow(this, "CMA CGM APIs", 0, null, true,
             Folder("OAuth Token", false, Entry(token)),
             Folder("Pricing", true, new NavigationRow(this, "SpotOn · Instant Quote", 2, null, true, Entry(quote, 3), Entry(retrieve, 3))),
             Folder("Booking", false, Entry(booking)), Folder("Shipment Release", false, Entry(release)),
             Folder("Visibility", true, Entry(track)), Folder("Allocation", false, Entry(allocations)),
-            Folder("Schedules", true, Entry(search)), Folder("Referential", false, Entry(ports))));
+            Folder("Schedules", true, Entry(search)), Folder("Referential", false, Entry(ports)));
+        Workspaces[0].Collections.Add(demoRoot);
+        if (persist)
+            PersistRootCollection(demoRoot);
         quote.IsDirty = true;
         _requests.Insert(0, quote);
         Tabs.Add(search);
@@ -204,23 +259,40 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void Activate(RequestTabViewModel tab)
     {
+        if (EditingEnvironment is not null) EditingEnvironment = null;
         if (ActiveTab is { } old) old.IsActive = false;
         if (!Tabs.Contains(tab)) Tabs.Add(tab);
         tab.IsActive = true;
         ActiveTab = tab;
         IsSearchOpen = false;
         RefreshCollection();
+        SaveSession();
     }
 
-    public void Close(RequestTabViewModel tab)
+    public void Close(RequestTabViewModel tab, bool force = false)
     {
         var index = Tabs.IndexOf(tab);
         if (index < 0) return;
+
+        // 对齐 Postman：用户主动关闭未保存的 Tab 时弹窗确认；退出整个应用则静默自动保存会话
+        if (!force && tab.IsDirty)
+        {
+            PendingCloseTab = tab;
+            return;
+        }
+
         Tabs.RemoveAt(index);
         tab.IsActive = false;
-        if (!ReferenceEquals(ActiveTab, tab)) return;
-        if (Tabs.Count > 0) Activate(Tabs[Math.Min(index, Tabs.Count - 1)]);
-        else { ActiveTab = null; RefreshCollection(); }
+        // 临时未保存 Tab 确认关闭后从内存列表清理，不再残留于会话或搜索结果
+        if (FindNavigationRow(tab) is null)
+            _requests.Remove(tab);
+
+        if (ReferenceEquals(ActiveTab, tab))
+        {
+            if (Tabs.Count > 0) Activate(Tabs[Math.Min(index, Tabs.Count - 1)]);
+            else { ActiveTab = null; RefreshCollection(); }
+        }
+        SaveSession();
     }
 
     public void MoveTab(int fromIndex, int toIndex)
@@ -228,6 +300,104 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (fromIndex == toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= Tabs.Count || toIndex >= Tabs.Count)
             return;
         Tabs.Move(fromIndex, toIndex);
+        SaveSession();
+    }
+
+    public void SaveSession()
+    {
+        if (_store is null || _isRestoringSession) return;
+        try
+        {
+            var session = new WorkspaceSession
+            {
+                ActiveTabIndex = ActiveTab is null ? -1 : Tabs.IndexOf(ActiveTab),
+                SelectedEnvironmentId = SelectedEnvironment?.Id,
+                OpenTabs = Tabs.Select(t => new PersistedTabEntry
+                {
+                    Request = t.Snapshot(),
+                    OwnerCollectionId = t.OwnerCollection?.Id,
+                    Breadcrumb = t.Breadcrumb,
+                    IsDirty = t.IsDirty
+                }).ToList()
+            };
+            _store.SaveSession(session);
+        }
+        catch
+        {
+        }
+    }
+
+    private bool TryRestoreSession()
+    {
+        if (_store is null) return false;
+        WorkspaceSession? session;
+        try
+        {
+            session = _store.LoadSession();
+        }
+        catch
+        {
+            return false;
+        }
+        if (session is null) return false;
+
+        _isRestoringSession = true;
+        try
+        {
+            if (!string.IsNullOrEmpty(session.SelectedEnvironmentId))
+            {
+                SelectedEnvironment = Environments.FirstOrDefault(e => e.Id == session.SelectedEnvironmentId)
+                    ?? Environments.FirstOrDefault();
+            }
+
+            foreach (var entry in session.OpenTabs)
+            {
+                var existing = _requests.FirstOrDefault(r => r.Id == entry.Request.Id);
+                RequestTabViewModel restoredTab;
+                if (existing is not null && !entry.IsDirty)
+                {
+                    restoredTab = existing;
+                }
+                else
+                {
+                    var ownerCol = entry.OwnerCollectionId is not null
+                        ? _importedCollections.FirstOrDefault(c => c.Id == entry.OwnerCollectionId)
+                        : existing?.OwnerCollection;
+                    restoredTab = new RequestTabViewModel(this, entry.Request, entry.Breadcrumb, ownerCollection: ownerCol)
+                    {
+                        IsDirty = entry.IsDirty
+                    };
+                    if (existing is not null)
+                    {
+                        // 用退出前未保存的草稿替换原集合节点的 Tab 引用，确保侧边栏点击与 Tab 同步
+                        var idx = _requests.IndexOf(existing);
+                        if (idx >= 0) _requests[idx] = restoredTab;
+                        if (FindNavigationRow(existing) is { } navRow)
+                            navRow.Request = restoredTab;
+                    }
+                    else
+                    {
+                        _requests.Add(restoredTab);
+                    }
+                }
+
+                if (!Tabs.Contains(restoredTab))
+                    Tabs.Add(restoredTab);
+            }
+
+            if (Tabs.Count > 0)
+            {
+                var activeIdx = session.ActiveTabIndex >= 0 && session.ActiveTabIndex < Tabs.Count
+                    ? session.ActiveTabIndex
+                    : 0;
+                Activate(Tabs[activeIdx]);
+            }
+            return true;
+        }
+        finally
+        {
+            _isRestoringSession = false;
+        }
     }
 
     public void UpdateTabWidth(double availableWidth)
@@ -444,6 +614,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Environments.Insert(idx, env);
         }
         OnPropertyChanged(nameof(EnvironmentName));
+        if (ReferenceEquals(EditingEnvironment, env))
+            OnPropertyChanged(nameof(EditingEnvironmentName));
         RefreshEnvironments();
     }
 
@@ -470,9 +642,42 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (env.Name == "No Environment") return;
         Environments.Remove(env);
+        _store?.DeleteEnvironment(env.Id);
+        if (ReferenceEquals(EditingEnvironment, env))
+            EditingEnvironment = null;
         if (ReferenceEquals(SelectedEnvironment, env))
             SelectedEnvironment = Environments.FirstOrDefault();
         RefreshEnvironments();
+    }
+
+    internal void OpenEnvironmentEditor(VariableEnvironment env)
+    {
+        if (env.Name == "No Environment") return;
+        IsEnvironmentOpen = false;
+        SelectedEnvironment = env;
+        _loadingEnvironmentEditor = true;
+        try
+        {
+            EnvironmentEditor.Load(env.Values);
+        }
+        finally
+        {
+            _loadingEnvironmentEditor = false;
+        }
+        EditingEnvironment = env;
+        OnPropertyChanged(nameof(EditingEnvironmentName));
+    }
+
+    private void OnEnvironmentEditorChanged()
+    {
+        if (_loadingEnvironmentEditor || EditingEnvironment is null) return;
+        EditingEnvironment.Values = EnvironmentEditor.GetItems();
+        _store?.SaveEnvironment(EditingEnvironment);
+        if (ReferenceEquals(SelectedEnvironment, EditingEnvironment))
+        {
+            OnPropertyChanged(nameof(EnvironmentValues));
+            UpdateSnippet();
+        }
     }
 
     private NavigationRow BuildCollectionNavigation(ApiCollection collection)
@@ -556,6 +761,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return current;
     }
 
+    private void PersistRootCollection(NavigationRow root)
+    {
+        var snapshot = SnapshotCollection(root);
+        root.OwnerCollection = snapshot;
+        if (!_importedCollections.Any(c => c.Id == snapshot.Id))
+            _importedCollections.Add(snapshot);
+        _store?.SaveCollection(snapshot);
+    }
+
     internal void AddRequestToRow(NavigationRow parent)
     {
         if (!parent.IsFolder) return;
@@ -566,6 +780,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _requests.Add(tab);
         var child = new NavigationRow(this, tab.Name, parent.Depth + 1, tab) { Parent = parent };
         parent.Children.Add(child);
+        PersistRootCollection(GetRootRow(parent));
         Activate(tab);
     }
 
@@ -576,6 +791,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var name = Language.IsChinese ? "新建文件夹" : "New Folder";
         var folder = new NavigationRow(this, name, parent.Depth + 1, null, true) { Parent = parent };
         parent.Children.Add(folder);
+        PersistRootCollection(GetRootRow(parent));
         RefreshCollection();
         folder.BeginRenameCommand.Execute(null);
     }
@@ -583,9 +799,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     internal void RenameRow(NavigationRow row, string newName)
     {
         row.Title = newName;
-        var root = GetRootRow(row);
-        if (root.OwnerCollection is not null)
-            _store?.SaveCollection(SnapshotCollection(root));
+        PersistRootCollection(GetRootRow(row));
         RefreshCollection();
     }
 
@@ -615,12 +829,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             copy.Parent = parent;
             var idx = parent.Children.IndexOf(row);
             parent.Children.Insert(idx >= 0 ? idx + 1 : parent.Children.Count, copy);
+            PersistRootCollection(GetRootRow(parent));
         }
         else
         {
             var roots = ActiveWorkspace.Collections;
             var idx = roots.IndexOf(row);
             roots.Insert(idx >= 0 ? idx + 1 : roots.Count, copy);
+            PersistRootCollection(copy);
         }
         RefreshCollection();
         if (copy.Request is { } duplicatedTab)
@@ -633,7 +849,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             if (node.Request is { } tab)
             {
-                Close(tab);
+                Close(tab, force: true);
                 _requests.Remove(tab);
                 History.Remove(tab);
             }
@@ -644,14 +860,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CloseAllTabs(row);
         if (row.Parent is { } parent)
         {
+            var root = GetRootRow(parent);
             parent.Children.Remove(row);
+            PersistRootCollection(root);
         }
         else
         {
             var roots = ActiveWorkspace.Collections;
             roots.Remove(row);
             if (row.OwnerCollection is { } col)
+            {
                 _importedCollections.Remove(col);
+                _store?.DeleteCollection(col.Id);
+            }
         }
         RefreshCollection();
     }
@@ -864,8 +1085,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
             RefreshCollection();
         }
 
-        if (root.OwnerCollection is not null)
-            _store?.SaveCollection(SnapshotCollection(root));
+        PersistRootCollection(root);
+        if (ReferenceEquals(_closeAfterSaveTab, tab))
+        {
+            _closeAfterSaveTab = null;
+            Close(tab, force: true);
+        }
+        else
+        {
+            SaveSession();
+        }
     }
 
     [RelayCommand]
@@ -919,6 +1148,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Activity.Translate();
         ConsoleLevels.Translate();
         Preferences.Translate();
+        EnvironmentEditor.Translate();
         foreach (var tab in _requests) tab.Translate();
         foreach (var property in new[] { nameof(WorkspaceLabel), nameof(ActivityTitle), nameof(SidebarWatermark), nameof(LocalLabel),
                      nameof(ConsoleLabel), nameof(ProxyLabel), nameof(CopyLabel), nameof(EnvironmentName) }) OnPropertyChanged(property);
@@ -940,14 +1170,42 @@ public sealed partial class MainWindowViewModel : ObservableObject
         foreach (var tab in _requests.Where(tab => tab.Name.Contains(value, StringComparison.OrdinalIgnoreCase)
                      || tab.Url.Contains(value, StringComparison.OrdinalIgnoreCase))) SearchResults.Add(tab);
     }
-    partial void OnActiveTabChanged(RequestTabViewModel? value) { OnPropertyChanged(nameof(HasActiveTab)); OnPropertyChanged(nameof(HasProtocolTab)); UpdateSnippet(); }
+    partial void OnActiveTabChanged(RequestTabViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasActiveTab));
+        OnPropertyChanged(nameof(HasHttpTab));
+        OnPropertyChanged(nameof(HasProtocolTab));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        OnPropertyChanged(nameof(ShowHttpWorkspace));
+        OnPropertyChanged(nameof(ShowProtocolWorkspace));
+        UpdateSnippet();
+    }
+
+    partial void OnEditingEnvironmentChanged(VariableEnvironment? value)
+    {
+        OnPropertyChanged(nameof(IsEditingEnvironment));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        OnPropertyChanged(nameof(ShowHttpWorkspace));
+        OnPropertyChanged(nameof(ShowProtocolWorkspace));
+        OnPropertyChanged(nameof(EditingEnvironmentName));
+    }
+
+    partial void OnPendingCloseTabChanged(RequestTabViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasPendingCloseTab));
+        OnPropertyChanged(nameof(PendingCloseMessage));
+        ActiveTab?.NotifyOverlayVisibilityChanged();
+    }
+
     partial void OnSelectedEnvironmentChanged(VariableEnvironment? value)
     {
         OnPropertyChanged(nameof(EnvironmentValues));
         OnPropertyChanged(nameof(EnvironmentName));
+        OnPropertyChanged(nameof(CanEditSelectedEnvironment));
         foreach (var row in VisibleEnvironmentRows)
             row.IsActive = ReferenceEquals(row.Model, value);
         UpdateSnippet();
+        SaveSession();
     }
     partial void OnIsSearchOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
     partial void OnIsEnvironmentOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
@@ -972,7 +1230,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void OpenWorkspaceManager() => WorkspaceManagerRequested?.Invoke(new WorkspaceManagerViewModel(this));
     [RelayCommand] private void SelectActivity(string id) { Activity.Set(id); SidebarFilter = string.Empty; IsSidebarOpen = true; OnPropertyChanged(nameof(SidebarWatermark)); }
     [RelayCommand] private void SetEnvironment(VariableEnvironment environment) => SelectedEnvironment = environment;
-    [RelayCommand] private void SelectEnvironment(VariableEnvironment environment) { SelectedEnvironment = environment; IsEnvironmentOpen = true; }
+    [RelayCommand] private void SelectEnvironment(VariableEnvironment environment) { SelectedEnvironment = environment; if (environment.Name != "No Environment") OpenEnvironmentEditor(environment); else EditingEnvironment = null; }
+    [RelayCommand] private void EditSelectedEnvironment() { if (SelectedEnvironment is { Name: not "No Environment" } env) OpenEnvironmentEditor(env); }
+    [RelayCommand] private void CloseEnvironmentEditor() => EditingEnvironment = null;
     [RelayCommand] private void OpenSettings() => SettingsRequested?.Invoke();
     [RelayCommand] private void OpenAbout() { Preferences.Sections.Set("About PostDesk"); SettingsRequested?.Invoke(); }
     [RelayCommand] private Task CheckForUpdatesAsync() { OpenAbout(); return Preferences.CheckForUpdatesAsync(); }
@@ -980,7 +1240,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void ToggleActiveResponseSearch() => ActiveTab?.ToggleResponseSearchCommand.Execute(null);
     [RelayCommand] private void OpenImport() => ImportRequested?.Invoke(new ImportViewModel(this));
     [RelayCommand] private void OpenSearch() { IsSearchOpen = true; SearchText = string.Empty; OnSearchTextChanged(string.Empty); }
-    [RelayCommand] private void CloseSearch() => IsSearchOpen = false;
+    [RelayCommand] private void CloseSearch() { IsSearchOpen = false; PendingCloseTab = null; }
+    [RelayCommand]
+    private void ConfirmCloseDiscard()
+    {
+        if (PendingCloseTab is not { } tab) return;
+        PendingCloseTab = null;
+        tab.IsDirty = false;
+        Close(tab, force: true);
+    }
+
+    [RelayCommand]
+    private void ConfirmCloseSave()
+    {
+        if (PendingCloseTab is not { } tab) return;
+        PendingCloseTab = null;
+        if (FindNavigationRow(tab) is not null)
+        {
+            RequestSave(tab);
+            Close(tab, force: true);
+        }
+        else
+        {
+            // 未归属集合的临时 Tab：先弹出保存请求窗口，保存完成后自动关闭
+            _closeAfterSaveTab = tab;
+            RequestSave(tab);
+        }
+    }
+
+    [RelayCommand] private void CancelCloseTab() => PendingCloseTab = null;
     [RelayCommand] private void OpenCookies() => ActiveTab?.ResponseTabs.Set("Cookies");
     [RelayCommand] private void CloseActive() { if (ActiveTab is { } tab) Close(tab); }
     [RelayCommand] private void SaveActive() => ActiveTab?.SaveCommand.Execute(null);
@@ -1071,6 +1359,13 @@ public sealed partial class EnvironmentRow : ObservableObject
     {
         if (IsRenaming) return;
         _workspace.SelectEnvironmentCommand.Execute(Model);
+    }
+
+    [RelayCommand]
+    private void EditVariables()
+    {
+        if (!CanModify) return;
+        _workspace.OpenEnvironmentEditor(Model);
     }
 
     [RelayCommand]

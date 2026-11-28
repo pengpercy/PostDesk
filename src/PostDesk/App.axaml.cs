@@ -48,6 +48,8 @@ public partial class App : Application
                 DataContext = vm
             };
             desktop.MainWindow = mainWindow;
+            // 退出前自动持久化所有已打开标签页（含未保存的临时请求草稿）与选中环境
+            mainWindow.Closing += (_, _) => vm.SaveSession();
 
             SingleInstance?.SetActivateHandler(() =>
             {
@@ -59,6 +61,7 @@ public partial class App : Application
             });
             desktop.Exit += (_, _) =>
             {
+                vm.SaveSession();
                 SingleInstance?.Dispose();
                 SingleInstance = null;
             };

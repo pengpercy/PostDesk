@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.2
+
+### 中文
+
+- **会话标签页自动保存与未保存关闭提醒**：退出应用时静默保存所有已打开标签页（含未保存的临时请求与草稿修改）、标签顺序、当前激活标签及选中环境，下次启动原样恢复；主动关闭未保存的标签页时弹出确认框（保存更改 / 不保存 / 取消），确认不保存并关闭后下次启动不再出现。
+- **环境变量完整编辑器**：新增主工作区环境变量编辑面板，支持 Key / Value / 描述表格编辑、启用勾选与批量编辑（Bulk Edit），修改实时保存至本地数据库；支持从侧边栏环境列表、右键菜单及顶部环境预览弹层快速进入编辑。
+- **修复集合清空后重启恢复与空标签布局错乱**：补齐本地 SQLite 删除与初始化标记，确保清空集合、删除请求或环境后重启不会复活；修复关闭全部标签页时右侧面板重叠错乱的问题。
+- **界面细节修复**：修复更新提示按钮中出现重复向上箭头的问题并统一底栏图标；优化全局搜索与历史记录列表项的左侧内边距，解决 HTTP Method 文字贴边问题。
+
+---
+
+### English
+
+- **Session Tab Persistence & Unsaved Close Prompt**: Automatically saves all open tabs (including unsaved scratch tabs and uncommitted edits), tab order, active tab, and selected environment on exit, restoring them on next launch. Closing a dirty tab manually now prompts to *Save changes*, *Don't Save*, or *Cancel*; discarded tabs are permanently removed from the session.
+- **Environment Variable Editor**: Added a dedicated workspace editor for environment variables supporting Key / Value / Description editing, enable toggles, and Bulk Edit with instant local persistence, accessible from the Environments sidebar, context menu, and quick-preview popup.
+- **Fixed Collection Deletion Persistence & Empty-Tab Layout**: Fixed an issue where deleted collections or environments reappeared after restarting (demo data now seeds only on first launch), and fixed overlapping right-pane panels when all tabs are closed.
+- **UI Polish**: Removed the duplicate upward arrow in the titlebar update pill and unified the status bar update icon; added comfortable left padding to global search and history list rows so HTTP method badges no longer touch the highlight edge.
+
 ## 0.2.1
 
 ### 中文

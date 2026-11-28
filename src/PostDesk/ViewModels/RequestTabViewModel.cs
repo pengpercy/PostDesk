@@ -15,6 +15,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _workspace;
     private readonly RequestDefinition _definition;
+    public string Id => _definition.Id;
     private readonly UiLocalization _language;
     private readonly Dictionary<string, List<KeyValueItem>> _advancedParameters = new(StringComparer.Ordinal);
     private string _previousAuth;
@@ -213,7 +214,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
                    || trimmed.StartsWith("<head", StringComparison.OrdinalIgnoreCase);
         }
     }
-    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen;
+    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.HasPendingCloseTab;
     public bool ShowPlainPreview => PreviewResponse && !IsHtmlResponse;
     private const int MaxPrettyDisplayChars = 512 * 1024;
 

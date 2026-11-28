@@ -94,7 +94,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         : _availableRelease!.Body!.Trim();
     public string UpdatePillText => IsDownloadingUpdate
         ? $"{DownloadProgress:0}%"
-        : $"↑ {AvailableVersion}";
+        : AvailableVersion;
     public string UpdateButtonLabel => _workspace.Language.IsChinese ? "检查更新" : "Check for Updates";
     public string InstallUpdateLabel => _workspace.Language.IsChinese ? $"立即更新至 {AvailableVersion}" : $"Update to {AvailableVersion}";
     public string AutoCheckUpdatesLabel => _workspace.Language.IsChinese ? "启动时自动检查更新" : "Automatically check for updates on launch";

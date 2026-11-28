@@ -70,6 +70,13 @@
     <x:String x:Key="Str_AddParameter">添加参数</x:String>
     <x:String x:Key="Str_AddHeader">添加请求头</x:String>
     <x:String x:Key="Str_AddVariable">添加变量</x:String>
+    <x:String x:Key="Str_Variables">环境变量</x:String>
+    <x:String x:Key="Str_EditVariables">编辑变量</x:String>
+    <x:String x:Key="Str_Edit">编辑</x:String>
+    <x:String x:Key="Str_Done">完成</x:String>
+    <x:String x:Key="Str_UnsavedChangesTitle">要保存更改吗？</x:String>
+    <x:String x:Key="Str_DontSave">不保存</x:String>
+    <x:String x:Key="Str_SaveChanges">保存更改</x:String>
     <x:String x:Key="Str_OneItemPerLineKeyValueDisablesTheRow">每行一项 · key:value · // 禁用该行</x:String>
     <x:String x:Key="Str_AuthType">鉴权类型</x:String>
     <x:String x:Key="Str_Token">令牌</x:String>

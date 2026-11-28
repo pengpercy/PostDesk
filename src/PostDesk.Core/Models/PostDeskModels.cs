@@ -190,3 +190,24 @@ public sealed class HttpResponseSnapshot
     public List<ConsoleLogEntry> ConsoleLogs { get; set; } = [];
     public string? ErrorMessage { get; set; }
 }
+
+/// <summary>
+/// 持久化单个已打开标签页的草稿快照（支持未保存临时 Tab 及集合请求的未保存修改）。
+/// </summary>
+public sealed class PersistedTabEntry
+{
+    public RequestDefinition Request { get; set; } = new();
+    public string? OwnerCollectionId { get; set; }
+    public string Breadcrumb { get; set; } = string.Empty;
+    public bool IsDirty { get; set; }
+}
+
+/// <summary>
+/// 工作区会话状态：记录打开的标签页顺序、未保存草稿、当前激活标签与选中环境。
+/// </summary>
+public sealed class WorkspaceSession
+{
+    public List<PersistedTabEntry> OpenTabs { get; set; } = [];
+    public int ActiveTabIndex { get; set; } = -1;
+    public string? SelectedEnvironmentId { get; set; }
+}

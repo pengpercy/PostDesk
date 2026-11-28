@@ -67,7 +67,7 @@ public sealed partial class NavigationRow : ObservableObject
 
     public int Depth { get; private set; }
     public double Indent => 7 + Depth * 13;
-    public RequestTabViewModel? Request { get; }
+    public RequestTabViewModel? Request { get; internal set; }
     public ObservableCollection<NavigationRow> Children { get; }
     public bool IsFolder => Request is null;
     public bool IsRoot => Depth == 0 && IsFolder;

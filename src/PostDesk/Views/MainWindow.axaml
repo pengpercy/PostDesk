@@ -6,6 +6,8 @@
         ExtendClientAreaToDecorationsHint="True" WindowDecorations="Full" ExtendClientAreaTitleBarHeightHint="40" UseLayoutRounding="True">
     <Window.Resources>
         <h:GlassMenuFlyout x:Key="EnvironmentRowMenu" FlyoutPresenterClasses="workspaceMenu" x:DataType="vm:EnvironmentRow">
+            <MenuItem Header="{DynamicResource Str_EditVariables}" IsEnabled="{Binding CanModify}" Command="{Binding EditVariablesCommand}" />
+            <Separator />
             <MenuItem Header="{DynamicResource Str_Rename}" IsEnabled="{Binding CanModify}" InputGesture="Cmd+E" Command="{Binding BeginRenameCommand}" />
             <MenuItem Header="{DynamicResource Str_Duplicate}" IsEnabled="{Binding CanModify}" InputGesture="Cmd+D" Command="{Binding DuplicateCommand}" />
             <Separator />
@@ -67,7 +69,7 @@
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="RequestLink" x:DataType="vm:RequestTabViewModel">
-            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Command="{Binding ActivateCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Command="{Binding ActivateCommand}" Padding="10,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                 <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
                     <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
                                Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" FontSize="10" Text="{Binding Badge}" VerticalAlignment="Center" />
@@ -371,9 +373,17 @@
             </c:SlidingSidebar>
             <Grid Grid.Column="2" RowDefinitions="*,Auto" ClipToBounds="True" Background="{DynamicResource Canvas}">
                 <Panel>
-                    <TextBlock Classes="muted" IsVisible="{Binding !HasActiveTab}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{DynamicResource Str_OpenRequest}" />
-                    <c:RequestSplit IsVisible="{Binding ActiveTab?.IsHttp}" Alongside="{Binding IsSideBySide}" Request="{Binding ActiveTab}" />
-                    <v:ProtocolView IsVisible="{Binding #WorkspaceRoot.DataContext.HasProtocolTab}" DataContext="{Binding ActiveTab}" />
+                    <TextBlock Classes="muted" IsVisible="{Binding ShowEmptyState}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{DynamicResource Str_OpenRequest}" />
+                    <c:RequestSplit IsVisible="{Binding ShowHttpWorkspace}" Alongside="{Binding IsSideBySide}" Request="{Binding ActiveTab}" />
+                    <v:ProtocolView IsVisible="{Binding #WorkspaceRoot.DataContext.ShowProtocolWorkspace}" DataContext="{Binding ActiveTab}" />
+                    <Grid IsVisible="{Binding IsEditingEnvironment}" RowDefinitions="Auto,*" Margin="18,14,18,14" RowSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Path Classes="glyph accent" Data="{StaticResource IconGlobe}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="heading" Text="{Binding EditingEnvironmentName}" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Classes="pd" Height="26" Padding="12,0" Content="{DynamicResource Str_Done}" Command="{Binding CloseEnvironmentEditorCommand}" />
+                        </Grid>
+                        <c:KeyValueEditor Grid.Row="1" DataContext="{Binding EnvironmentEditor}" RowHeight="{Binding #WorkspaceRoot.DataContext.Preferences.TableRowHeight}" />
+                    </Grid>
                 </Panel>
                 <Border Grid.Row="1" Height="138" IsVisible="{Binding IsConsoleOpen}" Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
                     <Grid RowDefinitions="36,1,*">
@@ -437,7 +447,10 @@
                     <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="glyph" Data="{StaticResource IconGlobe}" /><TextBlock Text="{Binding ProxyLabel}" /></StackPanel>
                 </Button>
                 <Button Grid.Column="4" Classes="pd quiet status" IsVisible="{Binding HasUpdateAvailable}" Command="{Binding OpenAboutCommand}">
-                    <TextBlock Text="{Binding UpdateBadgeText}" Foreground="{DynamicResource Accent}" FontWeight="Medium" />
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Path Classes="glyph accent" Data="{StaticResource IconUpdate}" Width="9" Height="10" Stretch="Uniform" />
+                        <TextBlock Text="{Binding UpdateBadgeText}" Foreground="{DynamicResource Accent}" FontWeight="Medium" VerticalAlignment="Center" />
+                    </StackPanel>
                 </Button>
                 <Button Grid.Column="5" Classes="pd quiet status" Classes.active="{Binding IsSideBySide}" Command="{Binding ToggleSplitCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="glyph" Data="{StaticResource IconSplit}" /><TextBlock Text="{DynamicResource Str_Split}" /></StackPanel>
@@ -485,10 +498,29 @@
                 </Grid>
             </Border>
         </Panel>
+        <!-- 对齐 Postman：主动关闭未保存标签页时弹出确认框（保存 / 不保存 / 取消） -->
+        <Panel Grid.RowSpan="3" IsVisible="{Binding HasPendingCloseTab}" Background="#440C1728" ZIndex="25">
+            <Border Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
+                    Width="410" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,18" BoxShadow="0 14 34 0 #38000000">
+                <StackPanel Spacing="14">
+                    <TextBlock Classes="heading" FontSize="15" Text="{DynamicResource Str_UnsavedChangesTitle}" />
+                    <TextBlock Text="{Binding PendingCloseMessage}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" LineHeight="20" />
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                        <Button Grid.Column="0" Classes="pd" Height="28" Padding="12,0" Content="{DynamicResource Str_DontSave}" Command="{Binding ConfirmCloseDiscardCommand}" />
+                        <Button Grid.Column="2" Classes="pd quiet" Height="28" Padding="12,0" Content="{DynamicResource Str_Cancel}" Command="{Binding CancelCloseTabCommand}" />
+                        <Button Grid.Column="3" Classes="pd primary" Height="28" Padding="14,0" Content="{DynamicResource Str_SaveChanges}" Command="{Binding ConfirmCloseSaveCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Panel>
         <Popup IsOpen="{Binding IsEnvironmentOpen}" IsLightDismissEnabled="True" PlacementTarget="{Binding #EnvironmentPicker}" Placement="BottomEdgeAlignedRight">
             <Border Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="12" Width="315">
                 <StackPanel Spacing="9">
-                    <TextBlock Classes="sectionHeading" Text="{Binding EnvironmentName}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Classes="sectionHeading" Text="{Binding EnvironmentName}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="pd quiet" Height="22" Padding="8,0" Content="{DynamicResource Str_Edit}"
+                                IsVisible="{Binding CanEditSelectedEnvironment}" Command="{Binding EditSelectedEnvironmentCommand}" />
+                    </Grid>
                     <ItemsControl ItemsSource="{Binding EnvironmentValues}">
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:KeyValueRow">
                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,6">
