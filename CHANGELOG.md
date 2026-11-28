@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.2.0
+
+### 中文
+
+#### 新增功能
+- **应用内自动更新**：支持从 GitHub Releases 自动检测新版本、流式下载与校验安装，顶部标题栏常驻更新提示胶囊，并可在「设置 → 关于 PostDesk」手动检查更新与查看发布说明。
+- **单请求高级设置（13 项）**：HTTP 请求新增完整「设置」标签页，支持 HTTP 版本选择、SSL 证书验证、重定向控制（自动跟随/保留原方法/携带 Authorization 头/最大次数）、Referer 策略、Cookie 禁用、URL 自动编码、响应最大体积与请求超时等细粒度配置。
+- **原生 HTML 响应预览**：接入各平台原生 WebView（macOS `WKWebView` / Windows `WebView2` / Linux `WebKitGTK`）实现响应体 HTML 预览，零内置浏览器体积开销。
+- **虚拟化代码视图**：新增大响应体虚拟化代码渲染引擎（`VirtualizedCodeSurface`），显著提升大 JSON/文本响应的滚动与高亮流畅度。
+- **保存请求与工作区管理弹窗**：新增「另存为」拆分保存菜单、保存请求目标集合选择弹窗，以及完整的工作区管理弹窗（创建、切换、重命名与删除）。
+- **集合与环境管理增强**：支持悬停快捷操作、右键上下文菜单、行内重命名、环境复制/删除，以及可拖拽调节宽度的侧边栏（`SlidingSidebar`）。
+- **地址栏智能增强**：支持直接粘贴 cURL 命令自动解析填充请求，新增 URL 与变量自动补全。
+- **界面语言跟随系统**：语言设置新增「跟随系统（Match System）」选项，自动适配系统区域语言，并补全 macOS 原生菜单栏及「强调色」等中文翻译。
+
+#### 界面与跨平台优化
+- **顶栏选项卡体验升级**：支持拖拽重排标签页、宽度自适应收缩（`172px → 76px`）、右边缘渐隐遮罩、悬停显示关闭按钮及平滑滑动选中动画。
+- **统一原生控件风格**：重构复选框（`PdCheckBoxTheme`）、开关（`PdToggleSwitchTheme`）、弹层菜单（`pdFlyout`）及一键复制对勾反馈动效。
+- **Windows 优化**：对齐 Windows 11 原生最大化/还原按钮（常规态圆角单框与最大化态双叠圆角方框，垂直居中于标题栏）；修复标签页 HTTP Method 与请求名称基线不齐的问题；修复设置页开关右对齐。
+- **Linux 优化**：适配窗口按钮在左侧的桌面布局（修正主窗口左侧按钮占位宽度避免与侧边栏图标重叠）；设置窗口禁用最大化并优化标题间距，合成器环境下支持全局圆角与外描边。
+
+---
+
+### English
+
+#### New Features
+- **In-App Auto-Update**: Automatic version checks against GitHub Releases with streaming download and installation, a persistent titlebar upgrade pill, and manual update checks & release notes under *Settings → About PostDesk*.
+- **Per-Request Settings (13 Options)**: Added a dedicated *Settings* tab for HTTP requests covering HTTP version, SSL verification, redirect behavior (follow redirects, preserve original HTTP method, keep Authorization header, max redirects), Referer handling, cookie disabling, URL auto-encoding, max response size, and timeout.
+- **Native HTML Response Preview**: Embedded native OS WebViews (macOS `WKWebView`, Windows `WebView2`, Linux `WebKitGTK`) for rendering HTML responses without bundling Chromium.
+- **Virtualized Code Surface**: Added `VirtualizedCodeSurface` for smooth scrolling and syntax highlighting on large JSON/text responses.
+- **Save Request & Workspace Manager Dialogs**: Added a split Save/Save As button, a Save Request target-collection modal, and a Workspace Manager modal for creating, switching, renaming, and deleting workspaces.
+- **Enhanced Collections & Environments Management**: Added hover quick actions, right-click context menus, inline rename, environment duplicate/delete, and drag-resizable `SlidingSidebar`.
+- **Smart URL Bar**: Added automatic cURL paste detection/import and URL/variable autocompletion.
+- **Match System Language**: Added a *Match System* option for UI language detection along with localized macOS native menus and *Accent Color* options.
+
+#### UI & Cross-Platform Improvements
+- **Titlebar Tabs Upgrade**: Added drag-to-reorder tabs, adaptive tab width (`172px → 76px`), right-edge fade mask, hover-only close buttons, and smooth sliding selection highlight.
+- **Refined Native Controls**: Unified `PdCheckBoxTheme`, `PdToggleSwitchTheme`, `pdFlyout` styling, and animated copy-checkmark feedback.
+- **Windows Polish**: Matched native Windows 11 maximize/restore caption icons (rounded square in normal state and double-overlapping rounded square when maximized, vertically centered in the titlebar); fixed vertical alignment between HTTP method badges and request names in titlebar tabs; fixed right-alignment of toggle switches in Settings.
+- **Linux Polish**: Fixed left-side caption button inset on Linux desktops so buttons no longer overlap the sidebar toggle; disabled maximize on the Settings window with balanced header spacing, and verified rounded corners with compositor support.
+
 ## 0.1.0
 
 首个公开发布版本，提供本地优先、无账号绑定的跨平台 API 调试体验：

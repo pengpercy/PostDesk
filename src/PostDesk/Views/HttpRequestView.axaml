@@ -8,12 +8,32 @@
                 <TextBlock Classes="heading" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,10,0,0">
-                <Button Classes="pd" Width="75" Command="{Binding SaveCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Path Classes="glyph" Data="{StaticResource IconSave}" />
-                        <TextBlock Text="{DynamicResource Str_Save}" />
+                <Border CornerRadius="6" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Background="{DynamicResource Button}" ClipToBounds="True">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="pd quiet" Height="24" Padding="9,0" CornerRadius="0" Command="{Binding SaveCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Path Classes="glyph" Data="{StaticResource IconSave}" />
+                                <TextBlock Text="{DynamicResource Str_Save}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Border Width="1" Background="{DynamicResource Line}" />
+                        <Button Classes="pd quiet" Width="24" Height="24" Padding="0" CornerRadius="0" ToolTip.Tip="{DynamicResource Str_SaveAs}">
+                            <Path Classes="glyph" Data="{StaticResource IconDown}" />
+                            <Button.Flyout>
+                                <h:GlassMenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Command="{Binding SaveAsCommand}">
+                                        <MenuItem.Header>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="22">
+                                                <TextBlock Text="{DynamicResource Str_SaveAs}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding SaveAsShortcut}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                </h:GlassMenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
-                </Button>
+                </Border>
                 <Button Classes="pd icon" Width="29" Height="26" ToolTip.Tip="{DynamicResource Str_Options}">
                     <Path Classes="glyph" Data="{StaticResource IconMore}" />
                     <Button.Flyout>
@@ -55,7 +75,11 @@
                         </Button.Flyout>
                     </Button>
                     <Border Grid.Column="1" Margin="0,4" Background="{DynamicResource Line}" />
-                    <c:RequestUrlEditor Grid.Column="2" Url="{Binding Url}" />
+                    <c:RequestUrlEditor Grid.Column="2" Url="{Binding Url}"
+                                        SubmitCommand="{Binding SubmitUrlCommand}"
+                                        CurlPasteCommand="{Binding PasteCurlCommand}"
+                                        Suggestions="{Binding UrlSuggestions}"
+                                        SuggestionSelectedCommand="{Binding ApplyUrlSuggestionCommand}" />
                 </Grid>
             </Border>
             <Border Grid.Column="2" Background="{DynamicResource Accent}" CornerRadius="6" ClipToBounds="True">
@@ -91,81 +115,210 @@
         </ScrollViewer>
         <Border Grid.Row="4" Classes="hairline" />
         <Panel Grid.Row="5" ClipToBounds="True">
-            <ScrollViewer IsVisible="{Binding !ShowBody}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="14,10,14,9">
-                <Panel>
-                    <StackPanel IsVisible="{Binding ShowParams}" Spacing="13">
-                        <c:KeyValueEditor RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Params}" />
-                        <c:KeyValueEditor RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding PathVariables}" />
+            <!-- Params / Headers / Scripts / Body 直接参与外层网格自适应，使内部代码块随水平分割线拖拽实时伸缩 -->
+            <Grid IsVisible="{Binding ShowParams}" RowDefinitions="*,Auto" RowSpacing="10" Margin="14,10,14,5">
+                <c:KeyValueEditor RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Params}" />
+                <c:KeyValueEditor Grid.Row="1" MaxHeight="140" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding PathVariables}" />
+            </Grid>
+            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowHeaders}" Margin="14,10,14,5" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Headers}" />
+            <ScrollViewer IsVisible="{Binding ShowAuth}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="14,10,14,9">
+                <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_AuthType}" />
+                        <ComboBox Classes="pd" Width="218" ItemsSource="{Binding AuthTypes.Options}" SelectedItem="{Binding AuthTypes.Selected}">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
-                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowHeaders}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding Headers}" />
-                    <StackPanel IsVisible="{Binding ShowAuth}" Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_AuthType}" />
-                            <ComboBox Classes="pd" Width="218" ItemsSource="{Binding AuthTypes.Options}" SelectedItem="{Binding AuthTypes.Selected}">
-                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-                        <TextBlock IsVisible="{Binding ShowAuthInheritance}" Classes="caption" Text="{DynamicResource Str_InheritAuthFromParent}" />
-                        <TextBlock IsVisible="{Binding ShowNoAuth}" Classes="caption" Text="{DynamicResource Str_NoAuthentication}" />
-                        <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowAuthCredentials}">
-                            <TextBlock Text="{DynamicResource Str_Username}" VerticalAlignment="Center" />
-                            <TextBox Grid.Column="1" Classes="pd" Text="{Binding AuthUser}" />
-                            <TextBlock Grid.Row="1" Text="{DynamicResource Str_Password}" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Classes="pd" PasswordChar="●" Text="{Binding AuthPassword}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="100,240" IsVisible="{Binding ShowAuthToken}">
-                            <TextBlock Text="{DynamicResource Str_Token}" VerticalAlignment="Center" />
-                            <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding AuthToken}" />
-                        </Grid>
-                        <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowAdvancedAuth}" DataContext="{Binding AdvancedAuth}" />
-                        <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowApiKey}">
-                            <TextBlock Text="{DynamicResource Str_Key}" VerticalAlignment="Center" />
-                            <TextBox Grid.Column="1" Classes="pd" Text="{Binding ApiKeyName}" />
-                            <TextBlock Grid.Row="1" Text="{DynamicResource Str_AddTo}" VerticalAlignment="Center" />
-                            <ComboBox Grid.Row="1" Grid.Column="1" Classes="pd" ItemsSource="{Binding KeyLocations}" SelectedItem="{Binding ApiKeyLocation}" />
-                        </Grid>
-                    </StackPanel>
-                    <StackPanel IsVisible="{Binding ShowScripts}" Spacing="10">
-                        <c:ChoiceStrip DataContext="{Binding ScriptStages}" HorizontalAlignment="Left" />
-                        <c:CodeInput IsVisible="{Binding ShowBefore}" Height="166" Text="{Binding BeforeScript}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" EditorSize="{Binding Preferences.EditorFontSize}" />
-                        <c:CodeInput IsVisible="{Binding ShowAfter}" Height="166" Text="{Binding AfterScript}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" EditorSize="{Binding Preferences.EditorFontSize}" />
-                    </StackPanel>
-                    <StackPanel IsVisible="{Binding ShowSettings}" Spacing="8">
-                        <CheckBox Classes="pd" Content="{DynamicResource Str_FollowRedirects}" IsChecked="{Binding FollowRedirects}" />
-                        <CheckBox Classes="pd" Content="{DynamicResource Str_VerifyTLSCertificates}" IsChecked="{Binding VerifySsl}" />
-                        <CheckBox Classes="pd" Content="{DynamicResource Str_EncodeURLAutomatically}" IsChecked="{Binding EncodeUrl}" />
-                        <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{DynamicResource Str_RequestTimeout}" VerticalAlignment="Center" />
-                            <NumericUpDown Classes="pd focusSurface" Value="{Binding Timeout}" Minimum="0" Maximum="120000" Increment="1000" Width="114" /><TextBlock Classes="caption" Text="ms" VerticalAlignment="Center" /></StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{DynamicResource Str_HTTPVersion}" VerticalAlignment="Center" />
-                            <ComboBox Classes="pd" ItemsSource="{Binding HttpVersions}" SelectedItem="{Binding HttpVersion}" Width="82" /></StackPanel>
-                    </StackPanel>
-                </Panel>
-            </ScrollViewer>
-            <Grid IsVisible="{Binding ShowBody}" RowDefinitions="Auto,*" RowSpacing="10" Margin="14,10,14,0">
-                <c:ChoiceStrip DataContext="{Binding BodyModes}" HorizontalAlignment="Left" />
-                <Panel Grid.Row="1" ClipToBounds="True">
-                    <Grid IsVisible="{Binding ShowRaw}" RowDefinitions="Auto,*" RowSpacing="8">
-                        <ComboBox Classes="pd" ItemsSource="{Binding RawLanguages}" SelectedItem="{Binding RawLanguage}" HorizontalAlignment="Left" />
-                        <c:CodeInput x:Name="RawBodyEditor" Grid.Row="1" Text="{Binding RawBody}" EditorFont="{Binding Preferences.CodeFont}"
-                                     EditorSize="{Binding Preferences.EditorFontSize}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
+                    <TextBlock IsVisible="{Binding ShowAuthInheritance}" Classes="caption" Text="{DynamicResource Str_InheritAuthFromParent}" />
+                    <TextBlock IsVisible="{Binding ShowNoAuth}" Classes="caption" Text="{DynamicResource Str_NoAuthentication}" />
+                    <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowAuthCredentials}">
+                        <TextBlock Text="{DynamicResource Str_Username}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Classes="pd" Text="{Binding AuthUser}" />
+                        <TextBlock Grid.Row="1" Text="{DynamicResource Str_Password}" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Classes="pd" PasswordChar="●" Text="{Binding AuthPassword}" />
                     </Grid>
-                    <ScrollViewer IsVisible="{Binding !ShowRaw}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,0,9">
-                        <Panel>
-                            <TextBlock IsVisible="{Binding ShowNoBody}" Classes="muted" Text="{DynamicResource Str_NoRequestBody}" Margin="0,10" />
-                            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowFormData}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
-                            <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding ShowBinary}">
-                                <Button Classes="pd" Content="{DynamicResource Str_ChooseFile}" Command="{Binding ChooseBinaryFileCommand}" />
-                                <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding BinaryFilePath}" />
+                    <Grid ColumnDefinitions="100,240" IsVisible="{Binding ShowAuthToken}">
+                        <TextBlock Text="{DynamicResource Str_Token}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding AuthToken}" />
+                    </Grid>
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowAdvancedAuth}" DataContext="{Binding AdvancedAuth}" />
+                    <Grid ColumnDefinitions="100,240" RowDefinitions="Auto,Auto" RowSpacing="8" IsVisible="{Binding ShowApiKey}">
+                        <TextBlock Text="{DynamicResource Str_Key}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Classes="pd" Text="{Binding ApiKeyName}" />
+                        <TextBlock Grid.Row="1" Text="{DynamicResource Str_AddTo}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" Classes="pd" ItemsSource="{Binding KeyLocations}" SelectedItem="{Binding ApiKeyLocation}" />
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid IsVisible="{Binding ShowScripts}" RowDefinitions="Auto,*" RowSpacing="8" Margin="14,10,14,5">
+                <c:ChoiceStrip DataContext="{Binding ScriptStages}" HorizontalAlignment="Left" />
+                <Panel Grid.Row="1" ClipToBounds="True">
+                    <c:CodeInput IsVisible="{Binding ShowBefore}" Syntax="JavaScript" Text="{Binding BeforeScript}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" EditorSize="{Binding Preferences.EditorFontSize}" />
+                    <c:CodeInput IsVisible="{Binding ShowAfter}" Syntax="JavaScript" Text="{Binding AfterScript}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" EditorSize="{Binding Preferences.EditorFontSize}" />
+                </Panel>
+            </Grid>
+            <ScrollViewer IsVisible="{Binding ShowSettings}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="14,10,14,9">
+                <StackPanel Spacing="0">
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_HTTPVersion}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_HTTPVersionDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding HttpVersions}" SelectedItem="{Binding HttpVersion}" Width="120" HorizontalAlignment="Left" VerticalAlignment="Center" />
                             </Grid>
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding ShowGraphQL}">
-                                <StackPanel Spacing="5"><TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Query}" />
-                                    <c:CodeInput Height="118" Text="{Binding GraphQLQuery}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" /></StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Variables}" />
-                                    <c:CodeInput Height="118" Text="{Binding GraphQLVariables}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" /></StackPanel>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_VerifyTLSCertificates}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_VerifyTLSCertificatesDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding VerifySsl}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
                             </Grid>
-                        </Panel>
-                    </ScrollViewer>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_FollowRedirects}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_FollowRedirectsDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding FollowRedirects}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_FollowOriginalMethod}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_FollowOriginalMethodDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding FollowOriginalHttpMethod}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_FollowAuthHeader}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_FollowAuthHeaderDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding FollowAuthorizationHeader}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_RemoveRefererOnRedirect}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_RemoveRefererOnRedirectDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding RemoveRefererHeaderOnRedirect}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_MaxRedirects}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_MaxRedirectsDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <NumericUpDown Grid.Column="1" Classes="pd focusSurface" Value="{Binding MaxRedirects}" Minimum="1" Maximum="50" Increment="1" Width="120" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_EncodeURLAutomatically}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_EncodeURLAutomaticallyDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding EncodeUrl}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_DisableCookieJar}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_DisableCookieJarDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding DisableCookieJar}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_RequestTimeout}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_RequestTimeoutDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <NumericUpDown Classes="pd focusSurface" Value="{Binding Timeout}" Minimum="0" Maximum="120000" Increment="1000" Width="120" />
+                                    <TextBlock Classes="caption" Text="ms" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_StrictHttpParser}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_StrictHttpParserDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding StrictHttpParser}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_UseServerCipherSuite}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_UseServerCipherSuiteDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" IsChecked="{Binding UseServerCipherSuite}" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0%,50%" />
+                            </Grid>
+                        </Border>
+                        <Border Padding="0,8">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="460" /><ColumnDefinition Width="144" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_DisabledTlsProtocols}" FontWeight="Medium" />
+                                    <TextBlock Classes="caption" Text="{DynamicResource Str_DisabledTlsProtocolsDesc}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding TlsDisableOptions}" SelectedItem="{Binding DisabledTlsProtocols}" Width="120" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+            </ScrollViewer>
+            <Grid IsVisible="{Binding ShowBody}" RowDefinitions="Auto,*" RowSpacing="8" Margin="14,10,14,5">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <c:ChoiceStrip DataContext="{Binding BodyModes}" VerticalAlignment="Center" />
+                    <ComboBox Classes="pd" IsVisible="{Binding ShowRaw}" ItemsSource="{Binding RawLanguages}" SelectedItem="{Binding RawLanguage}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Panel Grid.Row="1" ClipToBounds="True">
+                    <c:CodeInput x:Name="RawBodyEditor" IsVisible="{Binding ShowRaw}" Syntax="{Binding RawSyntax}" Text="{Binding RawBody}" EditorFont="{Binding Preferences.CodeFont}"
+                                 EditorSize="{Binding Preferences.EditorFontSize}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
+                    <TextBlock IsVisible="{Binding ShowNoBody}" Classes="muted" Text="{DynamicResource Str_NoRequestBody}" Margin="0,10" />
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowFormData}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
+                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.DataContext.ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.DataContext.Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Top" IsVisible="{Binding ShowBinary}">
+                        <Button Classes="pd" Content="{DynamicResource Str_ChooseFile}" Command="{Binding ChooseBinaryFileCommand}" />
+                        <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding BinaryFilePath}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding ShowGraphQL}">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="5">
+                            <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Query}" />
+                            <c:CodeInput Grid.Row="1" Text="{Binding GraphQLQuery}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
+                        </Grid>
+                        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="5">
+                            <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Variables}" />
+                            <c:CodeInput Grid.Row="1" Syntax="JSON" Text="{Binding GraphQLVariables}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
+                        </Grid>
+                    </Grid>
                 </Panel>
             </Grid>
         </Panel>

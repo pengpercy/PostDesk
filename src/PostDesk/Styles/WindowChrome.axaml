@@ -1,50 +1,77 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:chrome="using:Avalonia.Controls.Chrome">
+    <!-- Linux 自绘标题栏圆形按钮（严格对齐 KeeDesk LinuxWindowDecorations.axaml） -->
     <ControlTheme x:Key="LinuxCaptionButton" TargetType="Button">
-        <Setter Property="Width" Value="20" />
-        <Setter Property="Height" Value="22" />
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="(chrome:WindowDecorationProperties.ElementRole)" Value="DecorationsElement" />
         <Setter Property="Template">
             <ControlTemplate x:DataType="Button">
-                <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}}"
-                                  CornerRadius="{TemplateBinding CornerRadius}" Content="{TemplateBinding Content}"
-                                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                <ContentPresenter x:Name="CaptionFace"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                  Content="{TemplateBinding Content}"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center">
+                    <ContentPresenter.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.12" />
+                        </Transitions>
+                    </ContentPresenter.Transitions>
+                </ContentPresenter>
             </ControlTemplate>
         </Setter>
-        <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource Selected}" /></Style>
     </ControlTheme>
+
     <ControlTheme x:Key="LinuxCaptionOnRight" TargetType="chrome:WindowDrawnDecorations">
         <Setter Property="DefaultTitleBarHeight" Value="40" />
+        <!-- Avalonia uses the frame thickness for hit testing the resize grips. -->
         <Setter Property="DefaultFrameThickness" Value="5" />
         <Setter Property="DefaultShadowThickness" Value="0" />
         <Setter Property="Template">
             <WindowDrawnDecorationsTemplate x:DataType="chrome:WindowDrawnDecorations">
                 <chrome:WindowDrawnDecorationsContent>
                     <chrome:WindowDrawnDecorationsContent.Underlay>
-                        <Panel x:Name="PART_TitleBar" VerticalAlignment="Top" Background="Transparent"
-                               Height="{TemplateBinding TitleBarHeight}" IsVisible="{TemplateBinding HasTitleBar}"
-                               chrome:WindowDecorationProperties.ElementRole="TitleBar" />
+                        <Panel x:Name="ChromeUnderlay">
+                            <Panel x:Name="PART_TitleBar" VerticalAlignment="Top" Background="Transparent"
+                                   Height="{TemplateBinding TitleBarHeight}" IsVisible="{TemplateBinding HasTitleBar}"
+                                   chrome:WindowDecorationProperties.ElementRole="TitleBar" />
+                        </Panel>
                     </chrome:WindowDrawnDecorationsContent.Underlay>
                     <chrome:WindowDrawnDecorationsContent.Overlay>
-                        <Panel>
-                            <DockPanel x:Name="CaptionButtons" VerticalAlignment="Top" Height="{TemplateBinding TitleBarHeight}"
-                                       IsVisible="{TemplateBinding HasTitleBar}" LastChildFill="False">
-                                <Button x:Name="PART_CloseButton" Theme="{StaticResource LinuxCaptionButton}"
-                                        AutomationProperties.Name="{DynamicResource Str_Close}" chrome:WindowDecorationProperties.ElementRole="CloseButton">
-                                    <Path Classes="glyph" Data="{StaticResource IconClose}" />
+                        <Panel x:Name="ChromeOverlay">
+                            <DockPanel x:Name="CaptionButtons" VerticalAlignment="Top"
+                                       Height="{TemplateBinding TitleBarHeight}" IsVisible="{TemplateBinding HasTitleBar}"
+                                       LastChildFill="False">
+                                <Button x:Name="PART_CloseButton" Classes="linuxCaption"
+                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="{DynamicResource Str_Close}"
+                                        AutomationProperties.Name="{DynamicResource Str_Close}"
+                                        chrome:WindowDecorationProperties.ElementRole="CloseButton">
+                                    <Path Data="M 1.5,1.5 L 8.5,8.5 M 8.5,1.5 L 1.5,8.5" />
                                 </Button>
-                                <Button x:Name="PART_MinimizeButton" Theme="{StaticResource LinuxCaptionButton}"
-                                        AutomationProperties.Name="{DynamicResource Str_Minimize}" chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
-                                    <Path Classes="glyph" Data="M0,0 H8" />
+                                <Button x:Name="PART_MinimizeButton" Classes="linuxCaption"
+                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="{DynamicResource Str_Minimize}"
+                                        AutomationProperties.Name="{DynamicResource Str_Minimize}"
+                                        chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
+                                    <Path Data="M 1.5,5.25 L 8.5,5.25" />
                                 </Button>
-                                <Button x:Name="PART_MaximizeButton" Theme="{StaticResource LinuxCaptionButton}"
-                                        AutomationProperties.Name="{DynamicResource Str_Maximize}" chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
-                                    <Path Classes="glyph" Data="M0,0 H8 V8 H0 Z" />
+                                <Button x:Name="PART_MaximizeButton" Classes="linuxCaption"
+                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="{DynamicResource Str_Maximize}"
+                                        AutomationProperties.Name="{DynamicResource Str_Maximize}"
+                                        IsVisible="{Binding $parent[Window].CanMaximize, FallbackValue=True}"
+                                        chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
+                                    <Path x:Name="MaximizeGlyph"
+                                          Data="M 2.2,1.5 H 7.8 A 0.7,0.7 0 0 1 8.5,2.2 V 7.8 A 0.7,0.7 0 0 1 7.8,8.5 H 2.2 A 0.7,0.7 0 0 1 1.5,7.8 V 2.2 A 0.7,0.7 0 0 1 2.2,1.5 Z" />
                                 </Button>
                             </DockPanel>
                         </Panel>
@@ -52,49 +79,204 @@
                 </chrome:WindowDrawnDecorationsContent>
             </WindowDrawnDecorationsTemplate>
         </Setter>
+        <Style Selector="^ /template/ Button.linuxCaption">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="^ /template/ Button.linuxCaption Path">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="Stroke" Value="{DynamicResource Ink}" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
         <Style Selector="^ /template/ DockPanel#CaptionButtons">
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Margin" Value="0,0,0,0" />
+            <Setter Property="Margin" Value="0,0,12,0" />
         </Style>
-        <Style Selector="^ /template/ Button">
-            <Setter Property="Width" Value="46" />
-            <Setter Property="Height" Value="40" />
-            <Setter Property="CornerRadius" Value="0" />
+        <Style Selector="^ /template/ Button#PART_CloseButton">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="Margin" Value="0" />
         </Style>
-        <Style Selector="^ /template/ Button#PART_CloseButton"><Setter Property="DockPanel.Dock" Value="Right" /></Style>
-        <Style Selector="^ /template/ Button#PART_MinimizeButton, ^ /template/ Button#PART_MaximizeButton">
+        <Style Selector="^ /template/ Button#PART_MinimizeButton">
             <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Margin" Value="0,0,7,0" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_MaximizeButton">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Margin" Value="0,0,7,0" />
+        </Style>
+        <Style Selector="^ /template/ Button.linuxCaption:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Selected}" />
+        </Style>
+        <Style Selector="^ /template/ Button.linuxCaption:pressed">
+            <Setter Property="Background" Value="{DynamicResource Line}" />
+        </Style>
+        <Style Selector="^ /template/ Button.linuxCaption:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_CloseButton:pointerover">
+            <Setter Property="Background" Value="#D93829" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_CloseButton:pressed">
+            <Setter Property="Background" Value="#B8281B" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_CloseButton:pointerover Path, ^ /template/ Button#PART_CloseButton:pressed Path">
+            <Setter Property="Stroke" Value="White" />
         </Style>
         <Style Selector="^:not(:has-minimize) /template/ Button#PART_MinimizeButton, ^:not(:has-maximize) /template/ Button#PART_MaximizeButton">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <Style Selector="^ /template/ Button#PART_CloseButton:pointerover"><Setter Property="Background" Value="#C42B1C" /></Style>
-        <Style Selector="^ /template/ Button#PART_CloseButton:pointerover Path"><Setter Property="Stroke" Value="White" /></Style>
+        <Style Selector="^:maximized /template/ Path#MaximizeGlyph">
+            <Setter Property="Data" Value="M 1.5,3.7 A 0.7,0.7 0 0 1 2.2,3 H 6.3 A 0.7,0.7 0 0 1 7,3.7 V 7.8 A 0.7,0.7 0 0 1 6.3,8.5 H 2.2 A 0.7,0.7 0 0 1 1.5,7.8 Z M 3.2,3 V 2.2 A 0.7,0.7 0 0 1 3.9,1.5 H 7.8 A 0.7,0.7 0 0 1 8.5,2.2 V 6.1 A 0.7,0.7 0 0 1 7.8,6.8 H 7" />
+        </Style>
     </ControlTheme>
+
     <ControlTheme x:Key="LinuxCaptionOnLeft" TargetType="chrome:WindowDrawnDecorations" BasedOn="{StaticResource LinuxCaptionOnRight}">
         <Style Selector="^ /template/ DockPanel#CaptionButtons">
             <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Margin" Value="12,0,0,0" />
         </Style>
-        <Style Selector="^ /template/ Button">
-            <Setter Property="Width" Value="22" />
-            <Setter Property="Height" Value="24" />
-            <Setter Property="CornerRadius" Value="6" />
+        <Style Selector="^ /template/ Button#PART_CloseButton">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Margin" Value="0,0,7,0" />
         </Style>
-        <Style Selector="^ /template/ Button#PART_CloseButton"><Setter Property="DockPanel.Dock" Value="Left" /></Style>
+        <Style Selector="^ /template/ Button#PART_MinimizeButton">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Margin" Value="0,0,7,0" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_MaximizeButton">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
     </ControlTheme>
+
+    <!-- Linux CSD 窗口圆角裁剪与外描边（严格对齐 KeeDesk LinuxWindowChromeStyles） -->
+    <Styles x:Key="LinuxWindowChromeStyles">
+        <Style Selector="Window">
+            <Setter Property="Template">
+                <ControlTemplate x:DataType="Window">
+                    <Panel>
+                        <Border Name="PART_TransparencyFallback" IsHitTestVisible="False" />
+                        <Border x:Name="PART_LinuxWindowFrame"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                ClipToBounds="True">
+                            <Panel>
+                                <Panel Background="Transparent" Margin="{TemplateBinding WindowDecorationMargin}" />
+                                <VisualLayerManager Name="PART_VisualLayerManager">
+                                    <ContentPresenter Name="PART_ContentPresenter"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Content="{TemplateBinding Content}"
+                                                      Margin="{TemplateBinding Padding}"
+                                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                </VisualLayerManager>
+                            </Panel>
+                        </Border>
+                        <Border x:Name="PART_LinuxWindowOutline"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource Outline}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                IsHitTestVisible="False"
+                                IsVisible="False" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Window.linuxCsd /template/ Border#PART_LinuxWindowOutline">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Window.linuxCsd:maximized /template/ Border#PART_LinuxWindowOutline,
+                         Window.linuxCsd:fullscreen /template/ Border#PART_LinuxWindowOutline">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Styles>
+
+    <!-- Windows 标题栏按钮与标题隐藏（严格对齐 KeeDesk WindowsWindowDecorations.axaml） -->
     <Styles x:Key="WindowsCaptionStyles">
         <Style Selector="chrome|WindowDrawnDecorations:has-titlebar /template/ StackPanel#PART_OverlayPanel">
-            <Setter Property="Spacing" Value="0" /><Setter Property="Margin" Value="0" />
+            <Setter Property="Spacing" Value="0" />
+            <Setter Property="Margin" Value="0" />
         </Style>
         <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MinimizeButton,
                          chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton,
                          chrome|WindowDrawnDecorations /template/ Button#PART_CloseButton">
-            <Setter Property="Width" Value="46" /><Setter Property="MinWidth" Value="46" /><Setter Property="Height" Value="40" />
-            <Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Width" Value="46" />
+            <Setter Property="MinWidth" Value="46" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
         </Style>
-        <Style Selector="chrome|WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel > TextBlock,
-                         chrome|WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
+        <!-- 覆写 PART_MaximizeButton.Template（避免被 Fluent2 模板中局部 Content/Data 优先级遮挡），
+             保留 Height="40" 使其在标题栏上下居中，并在常规态/最大化态分别展示 Win11 圆角单框与双叠圆角方框 -->
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="PdCaptionBg" Background="{TemplateBinding Background}">
+                        <Panel Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path x:Name="PdWinMaxIcon" Width="10" Height="10" Stretch="None" Fill="Transparent"
+                                  Stroke="{DynamicResource Ink}" StrokeThickness="1.05"
+                                  StrokeLineCap="Round" StrokeJoin="Round"
+                                  Data="M 1.8,0.5 H 8.2 A 1.3,1.3 0 0 1 9.5,1.8 V 8.2 A 1.3,1.3 0 0 1 8.2,9.5 H 1.8 A 1.3,1.3 0 0 1 0.5,8.2 V 1.8 A 1.3,1.3 0 0 1 1.8,0.5 Z" />
+                            <Path x:Name="PdWinRestoreIcon" Width="10" Height="10" Stretch="None" Fill="Transparent"
+                                  Stroke="{DynamicResource Ink}" StrokeThickness="1.05"
+                                  StrokeLineCap="Round" StrokeJoin="Round"
+                                  Data="M 1.7,2.5 H 6.3 A 1.2,1.2 0 0 1 7.5,3.7 V 8.3 A 1.2,1.2 0 0 1 6.3,9.5 H 1.7 A 1.2,1.2 0 0 1 0.5,8.3 V 3.7 A 1.2,1.2 0 0 1 1.7,2.5 Z M 2.5,1.7 A 1.2,1.2 0 0 1 3.7,0.5 H 8.1 A 1.4,1.4 0 0 1 9.5,1.9 V 6.3 A 1.2,1.2 0 0 1 8.3,7.5" />
+                        </Panel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton:pointerover /template/ Border#PdCaptionBg">
+            <Setter Property="Background" Value="#14808080" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton:pressed /template/ Border#PdCaptionBg">
+            <Setter Property="Background" Value="#24808080" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton /template/ Path#PdWinMaxIcon">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_MaximizeButton /template/ Path#PdWinRestoreIcon">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations:maximized /template/ Button#PART_MaximizeButton /template/ Path#PdWinMaxIcon">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations:maximized /template/ Button#PART_MaximizeButton /template/ Path#PdWinRestoreIcon">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- Windows 下 Consolas 10px 与 Segoe UI 12px 视觉中心与基线偏移，微调标签页 Method 使其与请求名水平对齐 -->
+        <Style Selector="TextBlock.tabMethod">
+            <Setter Property="Margin" Value="0,4.5,0,0" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_CloseButton">
+            <Setter Property="Width" Value="47" />
+            <Setter Property="MinWidth" Value="47" />
+        </Style>
+        <Style Selector="Button#PART_CloseButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C42B1C" />
+        </Style>
+        <Style Selector="Button#PART_CloseButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#A4261E" />
+        </Style>
+        <Style Selector="Button#PART_CloseButton:pointerover Path, Button#PART_CloseButton:pressed Path">
+            <Setter Property="Fill" Value="White" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel > TextBlock">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="chrome|WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
             <Setter Property="IsVisible" Value="False" />
         </Style>
     </Styles>

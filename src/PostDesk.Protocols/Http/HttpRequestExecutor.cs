@@ -53,7 +53,10 @@ public sealed class HttpRequestExecutor : ISubRequestSender
 
             using var handler = new SocketsHttpHandler
             {
-                AllowAutoRedirect = request.Settings.FollowRedirects,
+                AllowAutoRedirect = request.Settings.FollowRedirects
+                                    && !request.Settings.FollowOriginalHttpMethod
+                                    && !request.Settings.FollowAuthorizationHeader
+                                    && !request.Settings.RemoveRefererHeaderOnRedirect,
                 MaxAutomaticRedirections = Math.Max(1, request.Settings.MaxRedirects),
                 AutomaticDecompression = DecompressionMethods.All,
                 UseCookies = false
@@ -64,66 +67,124 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                 handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
             }
 
+            if (!string.Equals(request.Settings.DisabledTlsProtocols, "None", StringComparison.OrdinalIgnoreCase))
+            {
+                handler.SslOptions.EnabledSslProtocols = request.Settings.DisabledTlsProtocols switch
+                {
+                    "TLS 1.0" => System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13,
+                    "TLS 1.1" => System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13,
+                    "TLS 1.0 + 1.1" => System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13,
+                    _ => System.Security.Authentication.SslProtocols.None
+                };
+            }
+
             using var client = new HttpClient(handler)
             {
                 Timeout = TimeSpan.FromMilliseconds(Math.Max(1000, request.Settings.TimeoutMs))
             };
 
-            using var message = new HttpRequestMessage(new HttpMethod(request.Method.ToUpperInvariant()), uri);
-            message.Version = request.Settings.HttpVersion switch
-            {
-                "1.1" => HttpVersion.Version11,
-                "2" => HttpVersion.Version20,
-                "3" => HttpVersion.Version30,
-                _ => HttpVersion.Version20
-            };
-            message.VersionPolicy = request.Settings.HttpVersion == "auto"
-                ? HttpVersionPolicy.RequestVersionOrLower
-                : HttpVersionPolicy.RequestVersionExact;
-
-            if (content is not null)
-                message.Content = content;
-
-            foreach (var h in headers)
-            {
-                if (!message.Headers.TryAddWithoutValidation(h.Key, h.Value))
-                    message.Content?.Headers.TryAddWithoutValidation(h.Key, h.Value);
-            }
-
-            snapshot.ConsoleLogs.Add(new ConsoleLogEntry
-            {
-                Level = "request",
-                Message = $"{message.Method} {uri}",
-                Detail = string.Join('\n', headers.Select(h => $"{h.Key}: {h.Value}"))
-            });
+            var manualRedirect = request.Settings.FollowRedirects
+                                 && (request.Settings.FollowOriginalHttpMethod
+                                     || request.Settings.FollowAuthorizationHeader
+                                     || request.Settings.RemoveRefererHeaderOnRedirect);
+            var maxRedirects = Math.Max(1, request.Settings.MaxRedirects);
 
             var sendStart = totalSw.Elapsed.TotalMilliseconds;
-            using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            var currentUri = uri;
+            var currentMethod = new HttpMethod(request.Method.ToUpperInvariant());
+            HttpResponseMessage response;
+            int redirectCount = 0;
+
+            while (true)
+            {
+                using var message = new HttpRequestMessage(currentMethod, currentUri);
+                message.Version = request.Settings.HttpVersion switch
+                {
+                    "1.1" => HttpVersion.Version11,
+                    "2" => HttpVersion.Version20,
+                    "3" => HttpVersion.Version30,
+                    _ => HttpVersion.Version20
+                };
+                message.VersionPolicy = request.Settings.HttpVersion == "auto"
+                    ? HttpVersionPolicy.RequestVersionOrLower
+                    : HttpVersionPolicy.RequestVersionExact;
+
+                if (content is not null && (redirectCount == 0 || request.Settings.FollowOriginalHttpMethod))
+                {
+                    if (redirectCount == 0)
+                        message.Content = content;
+                    else if (bodyBytes.Length > 0)
+                        message.Content = new ByteArrayContent(bodyBytes);
+                }
+
+                foreach (var h in headers)
+                {
+                    if (redirectCount > 0 && request.Settings.RemoveRefererHeaderOnRedirect
+                        && h.Key.Equals("Referer", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (redirectCount > 0 && !request.Settings.FollowAuthorizationHeader
+                        && !string.Equals(currentUri.Host, uri.Host, StringComparison.OrdinalIgnoreCase)
+                        && h.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!message.Headers.TryAddWithoutValidation(h.Key, h.Value))
+                        message.Content?.Headers.TryAddWithoutValidation(h.Key, h.Value);
+                }
+
+                if (redirectCount == 0)
+                {
+                    snapshot.ConsoleLogs.Add(new ConsoleLogEntry
+                    {
+                        Level = "request",
+                        Message = $"{message.Method} {currentUri}",
+                        Detail = string.Join('\n', headers.Select(h => $"{h.Key}: {h.Value}"))
+                    });
+                }
+
+                response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+                if (manualRedirect
+                    && (int)response.StatusCode is 301 or 302 or 303 or 307 or 308
+                    && response.Headers.Location is { } location
+                    && redirectCount < maxRedirects)
+                {
+                    var nextUri = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
+                    if (!request.Settings.FollowOriginalHttpMethod && (int)response.StatusCode is 301 or 302 or 303)
+                        currentMethod = HttpMethod.Get;
+                    response.Dispose();
+                    currentUri = nextUri;
+                    redirectCount++;
+                    continue;
+                }
+
+                break;
+            }
+
+            using var finalResponse = response;
             var headersDone = totalSw.Elapsed.TotalMilliseconds;
 
-            var responseBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            var responseBytes = await finalResponse.Content.ReadAsByteArrayAsync(cancellationToken);
             var downloadDone = totalSw.Elapsed.TotalMilliseconds;
 
-            snapshot.StatusCode = (int)response.StatusCode;
-            snapshot.ReasonPhrase = response.ReasonPhrase ?? response.StatusCode.ToString();
-            snapshot.HttpVersion = response.Version.ToString();
+            snapshot.StatusCode = (int)finalResponse.StatusCode;
+            snapshot.ReasonPhrase = finalResponse.ReasonPhrase ?? finalResponse.StatusCode.ToString();
+            snapshot.HttpVersion = finalResponse.Version.ToString();
             snapshot.RawBytes = responseBytes;
             snapshot.BodyBytes = responseBytes.Length;
-            snapshot.BodyText = DecodeBodyText(responseBytes, response.Content.Headers.ContentType);
-            snapshot.ContentType = response.Content.Headers.ContentType?.ToString() ?? string.Empty;
+            snapshot.BodyText = DecodeBodyText(responseBytes, finalResponse.Content.Headers.ContentType);
+            snapshot.ContentType = finalResponse.Content.Headers.ContentType?.ToString() ?? string.Empty;
 
             long headerSize = 0;
-            foreach (var h in response.Headers)
+            foreach (var h in finalResponse.Headers)
             {
                 foreach (var val in h.Value)
                 {
                     snapshot.Headers.Add(new KeyValueItem { Key = h.Key, Value = val, Enabled = true });
                     headerSize += h.Key.Length + val.Length + 4;
-                    if (h.Key.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase))
+                    if (!request.Settings.DisableCookieJar && h.Key.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase))
                         ParseSetCookie(val, snapshot.Cookies);
                 }
             }
-            foreach (var h in response.Content.Headers)
+            foreach (var h in finalResponse.Content.Headers)
             {
                 foreach (var val in h.Value)
                 {

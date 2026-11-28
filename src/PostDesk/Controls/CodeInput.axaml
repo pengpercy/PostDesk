@@ -9,9 +9,21 @@
                                FontSize="{Binding #Editor.EditorSize}" LineHeight="{Binding #Editor.RowHeight}" />
                 </ScrollViewer>
             </Border>
-            <TextBox x:Name="Input" Grid.Column="1" Classes="pd editor embedded" Text="{Binding #Editor.Text, Mode=TwoWay}"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto" FontFamily="{Binding #Editor.EditorFont}"
-                     FontSize="{Binding #Editor.EditorSize}" LineHeight="{Binding #Editor.RowHeight}" />
+            <Panel Grid.Column="1" ClipToBounds="True" Cursor="Ibeam">
+                <local:RoundedSelectionOverlay x:Name="SelectionOverlay" IsHitTestVisible="False" />
+                <ScrollViewer x:Name="HighlightScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden"
+                              IsHitTestVisible="False" IsVisible="{Binding #Editor.UseSyntaxHighlight}">
+                    <local:SyntaxText x:Name="Highlighter" Padding="9,4" TextWrapping="NoWrap"
+                                      Source="{Binding #Editor.Text}" Syntax="{Binding #Editor.Syntax}"
+                                      FontFamily="{Binding #Editor.EditorFont}" FontSize="{Binding #Editor.EditorSize}"
+                                      LineHeight="{Binding #Editor.RowHeight}" />
+                </ScrollViewer>
+                <TextBox x:Name="Input" Classes="pd editor embedded" Classes.syntaxOverlay="{Binding #Editor.UseSyntaxHighlight}"
+                         Cursor="Ibeam" SelectionBrush="Transparent"
+                         Text="{Binding #Editor.Text, Mode=TwoWay}"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" FontFamily="{Binding #Editor.EditorFont}"
+                         FontSize="{Binding #Editor.EditorSize}" LineHeight="{Binding #Editor.RowHeight}" />
+            </Panel>
         </Grid>
     </Border>
 </UserControl>

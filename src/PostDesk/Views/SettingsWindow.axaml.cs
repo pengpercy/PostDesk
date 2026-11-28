@@ -15,7 +15,11 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         MacTitleBarInsets.AttachTrafficLightsCentering(this, titleBarHeight: 40);
         HeaderBrand.IsVisible = !DesktopWindowChrome.ButtonsOnLeft;
-        HeaderContent.Margin = new Thickness(DesktopWindowChrome.ButtonsOnLeft ? 98 : 12, 0, 0, 0);
+        // 左侧按钮在禁用最大化时仅 2 枚（67px），留 80px 保持与标题的呼吸间距；启用最大化时为 98px + 12px = 110px
+        var leftInset = !DesktopWindowChrome.ButtonsOnLeft
+            ? 12
+            : OperatingSystem.IsMacOS() ? 80 : (CanMaximize ? 110 : 80);
+        HeaderContent.Margin = new Thickness(leftInset, 0, 0, 0);
         DataContextChanged += (_, _) => Subscribe();
         Closed += (_, _) =>
         {

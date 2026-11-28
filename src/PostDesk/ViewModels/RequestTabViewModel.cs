@@ -21,6 +21,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     private bool _applyingCurl;
 
     [ObservableProperty] private string _name;
+    [ObservableProperty] private string _breadcrumb;
     [ObservableProperty] private string _url;
     [ObservableProperty] private string _method;
     [ObservableProperty] private bool _isActive;
@@ -38,14 +39,24 @@ public sealed partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private string _apiKeyName;
     [ObservableProperty] private string _apiKeyLocation = "header";
     [ObservableProperty] private bool _followRedirects;
+    [ObservableProperty] private bool _followOriginalHttpMethod;
+    [ObservableProperty] private bool _followAuthorizationHeader;
+    [ObservableProperty] private bool _removeRefererHeaderOnRedirect;
+    [ObservableProperty] private int _maxRedirects;
     [ObservableProperty] private bool _verifySsl;
     [ObservableProperty] private bool _encodeUrl;
+    [ObservableProperty] private bool _disableCookieJar;
+    [ObservableProperty] private bool _strictHttpParser;
+    [ObservableProperty] private bool _useServerCipherSuite;
+    [ObservableProperty] private string _disabledTlsProtocols;
     [ObservableProperty] private int _timeout;
     [ObservableProperty] private string _httpVersion;
     [ObservableProperty] private HttpResponseSnapshot? _response;
     [ObservableProperty] private string _responseSearchText = string.Empty;
     [ObservableProperty] private bool _isResponseSearchOpen;
     [ObservableProperty] private bool _isSending;
+    [ObservableProperty] private bool _isResponseCopied;
+    private CancellationTokenSource? _copyFeedbackCts;
 
     public RequestTabViewModel(MainWindowViewModel workspace, RequestDefinition definition, string breadcrumb,
         HttpResponseSnapshot? response = null, ApiCollection? ownerCollection = null, IReadOnlyList<CollectionFolder>? folderChain = null)
@@ -58,7 +69,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
         _name = definition.Name;
         _url = definition.Url;
         _method = definition.Method;
-        Breadcrumb = breadcrumb;
+        _breadcrumb = breadcrumb;
         _rawBody = definition.Body.Raw;
         _rawLanguage = definition.Body.Mode == BodyMode.Raw ? definition.Body.RawLanguage : RawBodyLanguage.Json;
         _graphQLQuery = definition.Body.GraphQLQuery;
@@ -72,8 +83,16 @@ public sealed partial class RequestTabViewModel : ObservableObject
         _apiKeyName = AuthParameter("key", "X-API-Key");
         _apiKeyLocation = AuthParameter("in", "header");
         _followRedirects = definition.Settings.FollowRedirects;
+        _followOriginalHttpMethod = definition.Settings.FollowOriginalHttpMethod;
+        _followAuthorizationHeader = definition.Settings.FollowAuthorizationHeader;
+        _removeRefererHeaderOnRedirect = definition.Settings.RemoveRefererHeaderOnRedirect;
+        _maxRedirects = definition.Settings.MaxRedirects;
         _verifySsl = definition.Settings.VerifySsl;
         _encodeUrl = definition.Settings.EncodeUrlAutomatically;
+        _disableCookieJar = definition.Settings.DisableCookieJar;
+        _strictHttpParser = definition.Settings.StrictHttpParser;
+        _useServerCipherSuite = definition.Settings.UseServerCipherSuite;
+        _disabledTlsProtocols = definition.Settings.DisabledTlsProtocols;
         _timeout = definition.Settings.TimeoutMs;
         _httpVersion = definition.Settings.HttpVersion;
         _response = response;
@@ -93,7 +112,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
         ResponseModes = ChoiceGroup.From(_language, "Pretty", "Raw", "Preview");
         ScriptStages = ChoiceGroup.From(_language, "Before request", "After response");
         BodyModes = new(_language, ("None", "None"), ("FormData", "Form Data"), ("UrlEncoded", "x-www-form-urlencoded"),
-            ("Raw", "Raw JSON"), ("Binary", "Binary"), ("GraphQL", "GraphQL"));
+            ("Raw", "Raw"), ("Binary", "Binary"), ("GraphQL", "GraphQL"));
         BodyModes.Set(definition.Body.Mode.ToString());
         AuthTypes = new(_language, ("Inherit", "Inherit auth from parent"), ("NoAuth", "No authentication"),
             ("ApiKey", "API Key"), ("Bearer", "Bearer Token"), ("Basic", "Basic Auth"), ("OAuth2", "OAuth 2.0"),
@@ -110,8 +129,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
         SyncPathVariables();
     }
 
-    public string Breadcrumb { get; }
-    public ApiCollection? OwnerCollection { get; }
+    public ApiCollection? OwnerCollection { get; internal set; }
     public IReadOnlyList<CollectionFolder>? FolderChain { get; }
     public RequestProtocol Kind => _definition.Protocol;
     public bool IsHttp => Kind is RequestProtocol.Http or RequestProtocol.GraphQL or RequestProtocol.Soap;
@@ -133,6 +151,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public bool IsDelete => Badge == "DELETE";
     public bool IsSpecial => !IsGet && !IsPost && !IsDelete;
     public IReadOnlyList<string> HttpVersions { get; } = ["auto", "1.1", "2", "3"];
+    public IReadOnlyList<string> TlsDisableOptions { get; } = ["None", "TLS 1.0", "TLS 1.1", "TLS 1.0 + 1.1"];
     public IReadOnlyList<string> KeyLocations { get; } = ["header", "query"];
     public KeyValueEditorViewModel Params { get; }
     public KeyValueEditorViewModel Headers { get; }
@@ -141,6 +160,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public KeyValueEditorViewModel UrlEncoded { get; }
     public KeyValueEditorViewModel AdvancedAuth { get; }
     public IReadOnlyList<RawBodyLanguage> RawLanguages { get; } = Enum.GetValues<RawBodyLanguage>();
+    public ObservableCollection<UrlSuggestionItem> UrlSuggestions { get; } = [];
     public ChoiceGroup RequestTabs { get; }
     public ChoiceGroup ResponseTabs { get; }
     public ChoiceGroup ResponseModes { get; }
@@ -179,6 +199,22 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public bool PrettyResponse => ResponseModes.Value == "Pretty";
     public bool RawResponse => ResponseModes.Value == "Raw";
     public bool PreviewResponse => ResponseModes.Value == "Preview";
+    public bool IsHtmlResponse
+    {
+        get
+        {
+            if (Response is null) return false;
+            if (Response.ContentType.Contains("html", StringComparison.OrdinalIgnoreCase))
+                return true;
+            var trimmed = Response.BodyText.AsSpan().TrimStart();
+            return trimmed.StartsWith("<!DOCTYPE html", StringComparison.OrdinalIgnoreCase)
+                   || trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase)
+                   || trimmed.StartsWith("<body", StringComparison.OrdinalIgnoreCase)
+                   || trimmed.StartsWith("<head", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen;
+    public bool ShowPlainPreview => PreviewResponse && !IsHtmlResponse;
     private const int MaxPrettyDisplayChars = 512 * 1024;
 
     public string ResponseText
@@ -199,7 +235,35 @@ public sealed partial class RequestTabViewModel : ObservableObject
     }
 
     public string ResponseRawText => Response?.BodyText ?? string.Empty;
-    public string ResponseFormat => Response?.ContentType.Contains("json", StringComparison.OrdinalIgnoreCase) == true ? "JSON" : "Text";
+    public string ResponseFormat
+    {
+        get
+        {
+            if (Response is null) return "Text";
+            var ct = Response.ContentType;
+            if (ct.Contains("json", StringComparison.OrdinalIgnoreCase)) return "JSON";
+            if (ct.Contains("html", StringComparison.OrdinalIgnoreCase)) return "HTML";
+            if (ct.Contains("xml", StringComparison.OrdinalIgnoreCase)) return "XML";
+            if (ct.Contains("javascript", StringComparison.OrdinalIgnoreCase)
+                || ct.Contains("ecmascript", StringComparison.OrdinalIgnoreCase)) return "JavaScript";
+
+            var trimmed = Response.BodyText.AsSpan().TrimStart();
+            if (trimmed.StartsWith("<!DOCTYPE html", StringComparison.OrdinalIgnoreCase)
+                || trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase)) return "HTML";
+            if (trimmed.StartsWith("<?xml", StringComparison.OrdinalIgnoreCase)) return "XML";
+            if (trimmed.Length > 0 && (trimmed[0] == '{' || trimmed[0] == '[')) return "JSON";
+            return "Text";
+        }
+    }
+    public string RawSyntax => RawLanguage switch
+    {
+        RawBodyLanguage.Json => "JSON",
+        RawBodyLanguage.Html => "HTML",
+        RawBodyLanguage.Xml => "XML",
+        RawBodyLanguage.JavaScript => "JavaScript",
+        RawBodyLanguage.Text => "Text",
+        _ => RawLanguage.ToString()
+    };
     public string ResponseStatus => Response is { } response
         ? response.ErrorMessage ?? string.Create(CultureInfo.InvariantCulture,
             $"{response.StatusCode} {response.ReasonPhrase} · {response.Timing.TotalMs:0} ms · {response.BodyBytes / 1024d:0.0} KB")
@@ -234,9 +298,22 @@ public sealed partial class RequestTabViewModel : ObservableObject
             },
             Auth = new AuthConfig { Type = authType, Parameters = authParameters },
             Scripts = new ScriptBlock { PreRequest = BeforeScript, PostResponse = AfterScript },
-            Settings = new RequestSettings { FollowRedirects = FollowRedirects, VerifySsl = VerifySsl,
-                EncodeUrlAutomatically = EncodeUrl, TimeoutMs = Timeout, HttpVersion = HttpVersion,
-                MaxRedirects = _definition.Settings.MaxRedirects }
+            Settings = new RequestSettings
+            {
+                FollowRedirects = FollowRedirects,
+                FollowOriginalHttpMethod = FollowOriginalHttpMethod,
+                FollowAuthorizationHeader = FollowAuthorizationHeader,
+                RemoveRefererHeaderOnRedirect = RemoveRefererHeaderOnRedirect,
+                MaxRedirects = MaxRedirects,
+                VerifySsl = VerifySsl,
+                EncodeUrlAutomatically = EncodeUrl,
+                DisableCookieJar = DisableCookieJar,
+                StrictHttpParser = StrictHttpParser,
+                UseServerCipherSuite = UseServerCipherSuite,
+                DisabledTlsProtocols = DisabledTlsProtocols,
+                TimeoutMs = Timeout,
+                HttpVersion = HttpVersion
+            }
         };
     }
 
@@ -294,21 +371,70 @@ public sealed partial class RequestTabViewModel : ObservableObject
 
     partial void OnUrlChanged(string value)
     {
-        if (!_applyingCurl && CurlImporter.LooksLikeCurl(value))
-        {
-            try
-            {
-                var parsed = CurlImporter.Parse(value);
-                ApplyParsedCurl(parsed);
-                return;
-            }
-            catch (FormatException)
-            {
-                // Ignore malformed partial paste while typing
-            }
-        }
+        if (_applyingCurl) return;
+        RefreshUrlSuggestions(value);
         SyncPathVariables();
         Touch();
+    }
+
+    private void RefreshUrlSuggestions(string? query)
+    {
+        UrlSuggestions.Clear();
+        foreach (var item in _workspace.SuggestUrls(query))
+            UrlSuggestions.Add(item);
+    }
+
+    [RelayCommand]
+    private void ApplyUrlSuggestion(UrlSuggestionItem? item)
+    {
+        if (item is null) return;
+        _applyingCurl = true;
+        try
+        {
+            if (Method == "GET" && !string.IsNullOrEmpty(item.Method))
+                Method = item.Method;
+            Url = item.Url;
+        }
+        finally
+        {
+            _applyingCurl = false;
+        }
+        UrlSuggestions.Clear();
+        SyncPathVariables();
+        Touch();
+    }
+
+    [RelayCommand]
+    private async Task SubmitUrlAsync(string? rawInput)
+    {
+        var input = rawInput ?? Url;
+        if (TryApplyCurlText(input))
+            return;
+        await SendAsync();
+    }
+
+    [RelayCommand]
+    private void PasteCurl(string? rawClipboard)
+    {
+        if (string.IsNullOrWhiteSpace(rawClipboard)) return;
+        if (TryApplyCurlText(rawClipboard)) return;
+        // 如果粘贴的是尚未写完的 cURL，保留为单行放进输入框，方便用户补全后按 Enter
+        Url = rawClipboard.Replace("\\\r\n", " ").Replace("\\\n", " ").Replace("\r\n", " ").Replace('\n', ' ').Trim();
+    }
+
+    private bool TryApplyCurlText(string? text)
+    {
+        if (_applyingCurl || !CurlImporter.LooksLikeCurl(text)) return false;
+        try
+        {
+            var parsed = CurlImporter.Parse(text!);
+            ApplyParsedCurl(parsed);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private void ApplyParsedCurl(RequestDefinition parsed)
@@ -326,17 +452,23 @@ public sealed partial class RequestTabViewModel : ObservableObject
             RawBody = parsed.Body.Raw;
             FormData.Load(parsed.Body.FormData);
             UrlEncoded.Load(parsed.Body.UrlEncoded);
+            FollowRedirects = parsed.Settings.FollowRedirects;
+            VerifySsl = parsed.Settings.VerifySsl;
             if (parsed.Auth.Type != AuthType.Inherit)
             {
                 AuthTypes.Set(parsed.Auth.Type.ToString());
+                AuthToken = parsed.Auth.Parameters.FirstOrDefault(p => p.Key is "token" or "accessToken" or "value")?.Value ?? AuthToken;
                 AuthUser = parsed.Auth.Parameters.FirstOrDefault(p => p.Key == "username")?.Value ?? AuthUser;
                 AuthPassword = parsed.Auth.Parameters.FirstOrDefault(p => p.Key == "password")?.Value ?? AuthPassword;
             }
+            if (Name is "Untitled Request" or "New Request" or "新建请求" && !string.IsNullOrWhiteSpace(parsed.Name))
+                Name = parsed.Name;
         }
         finally
         {
             _applyingCurl = false;
         }
+        SyncPathVariables();
         Touch();
     }
     partial void OnMethodChanged(string value)
@@ -349,7 +481,11 @@ public sealed partial class RequestTabViewModel : ObservableObject
         Touch();
     }
     partial void OnNameChanged(string value) => Touch();
-    partial void OnRawLanguageChanged(RawBodyLanguage value) => Touch();
+    partial void OnRawLanguageChanged(RawBodyLanguage value)
+    {
+        OnPropertyChanged(nameof(RawSyntax));
+        Touch();
+    }
     partial void OnRawBodyChanged(string value) => Touch();
     partial void OnGraphQLQueryChanged(string value) => Touch();
     partial void OnGraphQLVariablesChanged(string value) => Touch();
@@ -370,8 +506,11 @@ public sealed partial class RequestTabViewModel : ObservableObject
     partial void OnResponseChanged(HttpResponseSnapshot? value)
     {
         foreach (var property in new[] { nameof(HasResponse), nameof(HasResponseError), nameof(ResponseText), nameof(ResponseRawText),
-                     nameof(ResponseStatus), nameof(ResponseFormat), nameof(ResponseVersion), nameof(TestCount) }) OnPropertyChanged(property);
+                     nameof(ResponseStatus), nameof(ResponseFormat), nameof(ResponseVersion), nameof(TestCount),
+                     nameof(IsHtmlResponse), nameof(ShowHtmlWebPreview), nameof(ShowPlainPreview) }) OnPropertyChanged(property);
     }
+
+    internal void NotifyOverlayVisibilityChanged() => OnPropertyChanged(nameof(ShowHtmlWebPreview));
 
     private void NotifyPanes()
     {
@@ -379,7 +518,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
                      nameof(ShowSettings), nameof(ShowNoBody), nameof(ShowFormData), nameof(ShowUrlEncoded), nameof(ShowRaw), nameof(ShowBinary),
                      nameof(ShowGraphQL), nameof(ShowAuthInheritance), nameof(ShowNoAuth), nameof(ShowBefore), nameof(ShowAfter), nameof(ShowAuthToken), nameof(ShowAuthCredentials), nameof(ShowApiKey), nameof(ShowAdvancedAuth),
                      nameof(ShowResponseBody), nameof(ShowCookies), nameof(ShowResponseHeaders), nameof(ShowTests), nameof(PrettyResponse),
-                     nameof(RawResponse), nameof(PreviewResponse) }) OnPropertyChanged(property);
+                     nameof(RawResponse), nameof(PreviewResponse), nameof(ShowHtmlWebPreview), nameof(ShowPlainPreview) }) OnPropertyChanged(property);
     }
 
     internal void Translate()
@@ -390,14 +529,31 @@ public sealed partial class RequestTabViewModel : ObservableObject
     }
 
     public SettingsWindowViewModel Preferences => _workspace.Preferences;
+    public string SaveAsShortcut => OperatingSystem.IsMacOS() ? "⇧⌘S" : "Ctrl+Shift+S";
     public string TestCount => Response is { } response ? $"{response.TestResults.Count(test => test.Passed)}/{response.TestResults.Count}" : "0/0";
     [RelayCommand] private void OpenSnippet() => _workspace.ToggleUtilityCommand.Execute("Code");
     [RelayCommand] private void OpenProtocol(string protocol) => _workspace.NewProtocolCommand.Execute(protocol);
     [RelayCommand] private void Activate() => _workspace.Activate(this);
     [RelayCommand] private void Close() => _workspace.Close(this);
-    [RelayCommand] private void Save() => IsDirty = false;
+    [RelayCommand] private void Save() => _workspace.RequestSave(this);
+    [RelayCommand] private void SaveAs() => _workspace.RequestSaveAs(this);
     [RelayCommand] private Task SendAsync() => _workspace.SendAsync(this);
-    [RelayCommand] private Task CopyResponseAsync() => _workspace.CopyTextAsync(ResponseText);
+    [RelayCommand]
+    private async Task CopyResponseAsync()
+    {
+        await _workspace.CopyTextAsync(ResponseText);
+        // 显示绿色对钩反馈，1.4 秒后自动淡出恢复为复制图标（连续点击重置计时）
+        _copyFeedbackCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _copyFeedbackCts = cts;
+        IsResponseCopied = true;
+        try
+        {
+            await Task.Delay(1400, cts.Token);
+            IsResponseCopied = false;
+        }
+        catch (TaskCanceledException) { }
+    }
     [RelayCommand] private void ToggleResponseSearch() => IsResponseSearchOpen = !IsResponseSearchOpen;
     [RelayCommand] private async Task ChooseBinaryFileAsync() => BinaryFilePath = await _workspace.PickBinaryFileAsync() ?? BinaryFilePath;
     [RelayCommand] private void SelectMethod(string method) => Method = method;

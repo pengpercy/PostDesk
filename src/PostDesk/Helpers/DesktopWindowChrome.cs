@@ -22,6 +22,8 @@ public static class DesktopWindowChrome
 
     public static CaptionButtonSide? LinuxButtonSide => OperatingSystem.IsLinux() ? LinuxSide.Value : null;
     public static bool ButtonsOnLeft => OperatingSystem.IsMacOS() || LinuxButtonSide == CaptionButtonSide.Left;
+    // Linux 左侧 3 枚自绘圆形按钮共占 12 + 24*3 + 7*2 = 98px，需比 macOS 红绿灯（78px）预留更宽占位
+    public static double LeftCaptionInset => OperatingSystem.IsMacOS() ? 78 : 105;
 
     internal static void AttachLinuxWindowChrome()
     {

@@ -1,8 +1,12 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 
 namespace PostDesk.Helpers;
 
+/// <summary>
+/// 运行时中英文切换管理，支持跟随操作系统 UI 语言自动初始化。
+/// </summary>
 public sealed class UiLocalization
 {
     private readonly ResourceDictionary? _english;
@@ -14,8 +18,11 @@ public sealed class UiLocalization
         Application = application;
         _english = application?.Resources["EnglishStrings"] as ResourceDictionary;
         _chinese = application?.Resources["ChineseStrings"] as ResourceDictionary;
-        Apply(false);
+        Apply(DetectSystemIsChinese());
     }
+
+    public static bool DetectSystemIsChinese() =>
+        CultureInfo.CurrentUICulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
 
     private Application? Application { get; }
     public bool IsChinese { get; private set; }

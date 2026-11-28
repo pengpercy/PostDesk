@@ -20,6 +20,8 @@
     <StreamGeometry x:Key="IconMore">M0,0 L0.262,0 M4.2,0 L4.462,0 M8.487,0 L8.75,0</StreamGeometry>
     <StreamGeometry x:Key="IconDown">M0,0 L3.375,3.375 L6.75,0</StreamGeometry>
     <StreamGeometry x:Key="IconCopy">M2.625,3.5 L9.625,3.5 C10.208,3.5 10.5,3.792 10.5,4.375 L10.5,9.625 C10.5,10.208 10.208,10.5 9.625,10.5 L3.5,10.5 C2.917,10.5 2.625,10.208 2.625,9.625 L2.625,3.5 M0.875,7 L0,7 L0,0 L7,0 L7,1.75</StreamGeometry>
+    <StreamGeometry x:Key="IconCheck">M0.8,5.2 L3.8,8.2 L9.8,1.5</StreamGeometry>
     <StreamGeometry x:Key="IconClose">M0,0 L7,7 M7,0 L0,7</StreamGeometry>
     <StreamGeometry x:Key="IconProtocol">M0,6 L4,1 L7,6 L11,1 M0,10 L4,5 L7,10 L11,5</StreamGeometry>
+    <StreamGeometry x:Key="IconUpdate">M5,9.5 L5,1.2 M1.8,4.2 L5,1 L8.2,4.2 M1,11 L9,11</StreamGeometry>
 </ResourceDictionary>

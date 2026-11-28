@@ -19,6 +19,7 @@ public partial class App : Application
         if (DesktopWindowChrome.LinuxButtonSide is { } side)
         {
             var key = side == CaptionButtonSide.Left ? "LinuxCaptionOnLeft" : "LinuxCaptionOnRight";
+            Styles.Add((Styles)this.FindResource("LinuxWindowChromeStyles")!);
             Styles.Add(new Style(selector => selector.Is<Window>())
             {
                 Setters = { new Setter(Window.WindowDecorationsThemeProperty, this.FindResource(key)) }
@@ -34,9 +35,15 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var localization = new UiLocalization(this);
+            var vm = new MainWindowViewModel(localization);
+            DataContext = vm;
+            if (OperatingSystem.IsMacOS() && NativeMenu.GetMenu(this) is { } appMenu)
+                MacMenuLocalization.AttachAppMenu(appMenu, localization);
+
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(new UiLocalization(this))
+                DataContext = vm
             };
         }
 

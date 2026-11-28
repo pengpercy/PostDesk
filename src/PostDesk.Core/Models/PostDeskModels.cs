@@ -87,10 +87,17 @@ public sealed class ScriptBlock
 public sealed class RequestSettings
 {
     public bool FollowRedirects { get; set; } = true;
+    public bool FollowOriginalHttpMethod { get; set; }
+    public bool FollowAuthorizationHeader { get; set; }
+    public bool RemoveRefererHeaderOnRedirect { get; set; }
     public int MaxRedirects { get; set; } = 10;
     public bool VerifySsl { get; set; } = true;
     public int TimeoutMs { get; set; } = 30_000;
     public bool EncodeUrlAutomatically { get; set; } = true;
+    public bool DisableCookieJar { get; set; }
+    public bool StrictHttpParser { get; set; }
+    public bool UseServerCipherSuite { get; set; }
+    public string DisabledTlsProtocols { get; set; } = "None"; // None | TLS 1.0 | TLS 1.1 | TLS 1.0 + 1.1
     public string HttpVersion { get; set; } = "auto"; // auto | 1.1 | 2 | 3
 }
 

@@ -17,7 +17,15 @@
                         <DataTemplate x:DataType="m:CodeGenTarget"><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Grid.Column="1" Classes="pd primary" MinWidth="58" Content="{Binding CopyLabel}" Command="{Binding CopySnippetCommand}" />
+                <Button Grid.Column="1" Classes="pd primary" Classes.copied="{Binding CopiedSnippet}" MinWidth="68" Command="{Binding CopySnippetCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Panel Width="11" Height="11">
+                            <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" />
+                            <Path Classes="glyph copiedCheck" Data="{StaticResource IconCheck}" />
+                        </Panel>
+                        <TextBlock Text="{Binding CopyLabel}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </Grid>
             <StackPanel Grid.Row="1" Spacing="8">
                 <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_GenerationOptions}" />
@@ -29,9 +37,16 @@
                     <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding IndentOptions}" SelectedItem="{Binding SnippetIndent}" />
                 </Grid>
             </StackPanel>
-            <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                 <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Command}" />
                 <TextBlock Grid.Column="1" Classes="caption" Text="{Binding SnippetSyntax}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="pd quiet icon" Classes.copied="{Binding CopiedSnippet}" Width="24" Height="24"
+                        Command="{Binding CopySnippetCommand}" ToolTip.Tip="{DynamicResource Str_Copy}">
+                    <Panel Width="11" Height="11">
+                        <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" />
+                        <Path Classes="glyph copiedCheck" Data="{StaticResource IconCheck}" />
+                    </Panel>
+                </Button>
             </Grid>
             <Border Grid.Row="3" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True" MinHeight="100">
                 <c:CodeViewer Source="{Binding Snippet}" Syntax="{Binding SnippetSyntax}" ShowLineNumbers="False" />

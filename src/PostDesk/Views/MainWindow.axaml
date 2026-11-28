@@ -5,6 +5,67 @@
         Title="PostDesk" Icon="avares://PostDesk/Assets/Branding/app_icon.png" Width="1440" Height="900" MinWidth="930" MinHeight="610"
         ExtendClientAreaToDecorationsHint="True" WindowDecorations="Full" ExtendClientAreaTitleBarHeightHint="40" UseLayoutRounding="True">
     <Window.Resources>
+        <h:GlassMenuFlyout x:Key="EnvironmentRowMenu" FlyoutPresenterClasses="workspaceMenu" x:DataType="vm:EnvironmentRow">
+            <MenuItem Header="{DynamicResource Str_Rename}" IsEnabled="{Binding CanModify}" InputGesture="Cmd+E" Command="{Binding BeginRenameCommand}" />
+            <MenuItem Header="{DynamicResource Str_Duplicate}" IsEnabled="{Binding CanModify}" InputGesture="Cmd+D" Command="{Binding DuplicateCommand}" />
+            <Separator />
+            <MenuItem Classes="danger" Header="{DynamicResource Str_Delete}" IsEnabled="{Binding CanModify}" InputGesture="Back" Command="{Binding DeleteCommand}" />
+        </h:GlassMenuFlyout>
+        <h:GlassMenuFlyout x:Key="CollectionRowMenu" FlyoutPresenterClasses="workspaceMenu" x:DataType="vm:NavigationRow">
+            <MenuItem Header="{DynamicResource Str_AddRequest}" IsVisible="{Binding IsFolder}" Command="{Binding AddRequestCommand}" />
+            <MenuItem Header="{DynamicResource Str_AddFolder}" IsVisible="{Binding IsFolder}" Command="{Binding AddFolderCommand}" />
+            <MenuItem Header="{DynamicResource Str_RunCollection}" IsVisible="{Binding IsRoot}" InputGesture="Shift+Cmd+R" Command="{Binding RunCollectionCommand}" />
+            <Separator IsVisible="{Binding IsFolder}" />
+            <MenuItem Header="{DynamicResource Str_OpenRequest}" IsVisible="{Binding !IsFolder}" Command="{Binding OpenCommand}" />
+            <MenuItem Header="{DynamicResource Str_CopyAsCurl}" IsVisible="{Binding !IsFolder}" InputGesture="Shift+Cmd+C" Command="{Binding CopyAsCurlCommand}" />
+            <Separator IsVisible="{Binding !IsFolder}" />
+            <MenuItem Header="{DynamicResource Str_Rename}" InputGesture="Cmd+E" Command="{Binding BeginRenameCommand}" />
+            <MenuItem Header="{DynamicResource Str_Duplicate}" InputGesture="Cmd+D" Command="{Binding DuplicateCommand}" />
+            <MenuItem Header="{DynamicResource Str_Sort}" IsVisible="{Binding IsFolder}">
+                <MenuItem Header="{DynamicResource Str_SortAsc}" Command="{Binding SortAscendingCommand}" />
+                <MenuItem Header="{DynamicResource Str_SortDesc}" Command="{Binding SortDescendingCommand}" />
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Str_ExportCollection}" IsVisible="{Binding IsRoot}" InputGesture="Shift+Cmd+E" Command="{Binding ExportCollectionCommand}" />
+            <Separator />
+            <MenuItem Classes="danger" Header="{DynamicResource Str_Delete}" InputGesture="Back" Command="{Binding DeleteCommand}" />
+        </h:GlassMenuFlyout>
+        <DataTemplate x:Key="CollectionNodeTemplate" x:DataType="vm:NavigationRow">
+            <StackPanel IsVisible="{Binding IsRowVisible}">
+                <Grid Classes="navRowHost" ContextFlyout="{StaticResource CollectionRowMenu}" KeyDown="OnNavRowKeyDown">
+                    <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Classes.folderRow="{Binding IsFolder}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding OpenCommand}">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Width="{Binding Indent}" />
+                            <Grid Grid.Column="1" IsVisible="{Binding IsFolder}" ColumnDefinitions="12,14,*" ColumnSpacing="4">
+                                <Path Classes="glyph folderChevron" Classes.expanded="{Binding EffectiveExpanded}" Data="{StaticResource IconDown}" />
+                                <Path Grid.Column="1" Classes="glyph" Data="{StaticResource IconFolder}" />
+                                <TextBlock Grid.Column="2" Classes.root="{Binding IsRoot}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
+                                <TextBox Grid.Column="2" Classes="pd cell" Height="22" Padding="3,0" FontSize="12" Text="{Binding EditTitle}" IsVisible="{Binding IsRenaming}"
+                                         KeyDown="OnNavRenameKeyDown" LostFocus="OnNavRenameLostFocus" PropertyChanged="OnNavRenameBoxPropertyChanged" />
+                            </Grid>
+                            <Grid Grid.Column="1" IsVisible="{Binding !IsFolder}" ColumnDefinitions="33,*" ColumnSpacing="6">
+                                <TextBlock Classes="mono method" Classes.get="{Binding Request?.IsGet}" Classes.post="{Binding Request?.IsPost}"
+                                           Classes.delete="{Binding Request?.IsDelete}" Classes.special="{Binding Request?.IsSpecial}"
+                                           FontSize="10" Text="{Binding Request?.Badge}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
+                                <TextBox Grid.Column="1" Classes="pd cell" Height="22" Padding="3,0" FontSize="12" Text="{Binding EditTitle}" IsVisible="{Binding IsRenaming}"
+                                         KeyDown="OnNavRenameKeyDown" LostFocus="OnNavRenameLostFocus" PropertyChanged="OnNavRenameBoxPropertyChanged" />
+                            </Grid>
+                        </Grid>
+                    </Button>
+                    <StackPanel Classes="navRowActions" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" IsVisible="{Binding !IsRenaming}">
+                        <Button Classes="pd quiet icon navRowAction" Width="20" Height="20" IsVisible="{Binding IsFolder}" Command="{Binding AddRequestCommand}" ToolTip.Tip="{DynamicResource Str_AddRequest}">
+                            <Path Classes="glyph" Data="{StaticResource IconAdd}" Width="8" Height="8" Stretch="Uniform" />
+                        </Button>
+                        <Button Classes="pd quiet icon navRowAction" Width="20" Height="20" Flyout="{StaticResource CollectionRowMenu}" ToolTip.Tip="{DynamicResource Str_MoreActions}">
+                            <Path Classes="glyph" Data="{StaticResource IconMore}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <c:CollapsibleSection IsVisible="{Binding IsFolder}" IsOpen="{Binding EffectiveExpanded}">
+                    <ItemsControl ItemsSource="{Binding Children}" ItemTemplate="{StaticResource CollectionNodeTemplate}" />
+                </c:CollapsibleSection>
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="RequestLink" x:DataType="vm:RequestTabViewModel">
             <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Command="{Binding ActivateCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                 <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
@@ -14,7 +75,15 @@
                 </Grid>
             </Button>
         </DataTemplate>
+        <LinearGradientBrush x:Key="TabNameFadeMask" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#FF000000" Offset="0" />
+            <GradientStop Color="#FF000000" Offset="0.92" />
+            <GradientStop Color="#00000000" Offset="1" />
+        </LinearGradientBrush>
         <h:GlassMenuFlyout x:Key="NewRequestMenu" FlyoutPresenterClasses="workspaceMenu">
+            <MenuItem Header="{DynamicResource Str_NewCollection}" Command="{Binding NewCollectionCommand}" />
+            <MenuItem Header="{DynamicResource Str_NewEnvironment}" Command="{Binding NewEnvironmentCommand}" />
+            <Separator />
             <MenuItem Header="HTTP" Command="{Binding NewProtocolCommand}" CommandParameter="Http" />
             <MenuItem Header="GraphQL" Command="{Binding NewProtocolCommand}" CommandParameter="GraphQL" />
             <MenuItem Header="gRPC" Command="{Binding NewProtocolCommand}" CommandParameter="Grpc" />
@@ -31,6 +100,8 @@
         <KeyBinding Gesture="Meta+W" Command="{Binding CloseActiveCommand}" />
         <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveActiveCommand}" />
         <KeyBinding Gesture="Meta+S" Command="{Binding SaveActiveCommand}" />
+        <KeyBinding Gesture="Shift+Ctrl+S" Command="{Binding SaveActiveAsCommand}" />
+        <KeyBinding Gesture="Shift+Meta+S" Command="{Binding SaveActiveAsCommand}" />
         <KeyBinding Gesture="Ctrl+I" Command="{Binding OpenImportCommand}" />
         <KeyBinding Gesture="Meta+I" Command="{Binding OpenImportCommand}" />
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding SendActiveCommand}" />
@@ -41,7 +112,7 @@
     <Grid RowDefinitions="40,*,25">
         <Border Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
-                <Border Width="78" IsVisible="{Binding ButtonsOnLeft}" />
+                <Border Width="{Binding LeftCaptionInset}" IsVisible="{Binding ButtonsOnLeft}" />
                 <Image Grid.Column="0" IsVisible="{Binding !ButtonsOnLeft}" Margin="12,0,6,0" Width="20" Height="20"
                        Source="avares://PostDesk/Assets/Branding/brand_mark_20.png" IsHitTestVisible="False" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="5" Margin="3,0,8,0"
@@ -56,43 +127,89 @@
                             <Path Grid.Column="2" Classes="glyph" Data="{StaticResource IconUpDown}" />
                         </Grid>
                         <Button.Flyout>
-                            <h:GlassMenuFlyout FlyoutPresenterClasses="workspaceMenu">
-                                <MenuItem Header="{DynamicResource Str_LogisticsWorkspace}" Command="{Binding SelectWorkspaceCommand}" CommandParameter="Logistics" />
-                                <MenuItem Header="{DynamicResource Str_PersonalWorkspace}" Command="{Binding SelectWorkspaceCommand}" CommandParameter="Personal" />
-                            </h:GlassMenuFlyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="pdFlyout">
+                                <StackPanel Width="252" Spacing="3">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="6,2,2,2">
+                                        <TextBlock Classes="caption" Text="{DynamicResource Str_Workspaces}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Classes="pd quiet" Height="22" Padding="6,0" FontSize="11" Command="{Binding OpenWorkspaceManagerCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <Path Classes="glyph" Data="{StaticResource IconAdd}" Width="7" Height="7" Stretch="Uniform" />
+                                                <TextBlock Text="{DynamicResource Str_NewWorkspace}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl ItemsSource="{Binding Workspaces}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:WorkspaceItem">
+                                                    <Button Classes="pd quiet" Classes.active="{Binding IsActive}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                            Height="28" Padding="7,0" Command="{Binding SwitchCommand}">
+                                                        <Grid ColumnDefinitions="13,*,Auto" ColumnSpacing="7">
+                                                            <Path Classes="glyph" Data="{StaticResource IconFolder}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="2" Classes="caption" Text="{Binding SummaryText}" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <Border Classes="hairline" Margin="2,2" />
+                                    <Button Classes="pd quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Height="26" Padding="7,0"
+                                            Command="{Binding OpenWorkspaceManagerCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <Path Classes="glyph" Data="{StaticResource IconGear}" />
+                                            <TextBlock Text="{DynamicResource Str_ManageWorkspaces}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Flyout>
                         </Button.Flyout>
                     </Button>
                 </StackPanel>
                 <Border Grid.Column="2" Background="{DynamicResource Line}" Width="1" Height="18" Margin="7,0,8,0" />
-                <Border Grid.Column="3" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar" />
-                <Grid Grid.Column="3" ColumnDefinitions="*,Auto" MaxWidth="514" HorizontalAlignment="Left"
+                <Border x:Name="TabBarTrack" Grid.Column="3" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar" />
+                <Grid Grid.Column="3" ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="0,0,12,0"
                       chrome:WindowDecorationProperties.ElementRole="User">
                     <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" BringIntoViewOnFocusChange="True" ClipToBounds="True" PointerWheelChanged="ScrollRequestTabs">
                         <Grid VerticalAlignment="Center" LayoutUpdated="LayoutRequestTabHighlight">
                             <Canvas IsHitTestVisible="False">
                                 <c:SelectionHighlight x:Name="SelectedRequestTabHighlight" CornerRadius="6" BorderThickness="1"
-                                                      Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}"
-                                                      SlideDuration="0:0:0.360">
-                                    <c:SelectionHighlight.SlideEasing><SineEaseInOut /></c:SelectionHighlight.SlideEasing>
+                                                      Background="{DynamicResource Selected}" BorderBrush="{DynamicResource TabHoverStroke}"
+                                                      SlideDuration="0:0:0.300">
+                                    <c:SelectionHighlight.SlideEasing><SineEaseOut /></c:SelectionHighlight.SlideEasing>
                                 </c:SelectionHighlight>
                             </Canvas>
                             <ItemsControl x:Name="TitleTabs" ItemsSource="{Binding Tabs}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate x:DataType="vm:MainWindowViewModel"><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:RequestTabViewModel">
-                                        <Border Classes="requestTab focusSurface" Classes.active="{Binding IsActive}" Height="30" Width="155" CornerRadius="6" BorderThickness="1">
-                                            <Grid ColumnDefinitions="*,19" Margin="0,0,3,0">
-                                                <Button Classes="pd quiet tabActivate" Height="28" Padding="7,0,1,0" HorizontalContentAlignment="Stretch" Command="{Binding ActivateCommand}">
-                                                    <Grid ColumnDefinitions="27,*,Auto" ColumnSpacing="4">
-                                                        <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
+                                        <Border Classes="requestTab focusSurface" Classes.active="{Binding IsActive}" Height="30" Width="{Binding #WorkspaceRoot.DataContext.TabWidth}" CornerRadius="6" BorderThickness="1"
+                                                ToolTip.Placement="Bottom" ToolTip.VerticalOffset="6" ToolTip.ShowDelay="300">
+                                            <ToolTip.Tip>
+                                                <StackPanel Spacing="3" MaxWidth="320">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="caption mono" Text="{Binding Url}" TextWrapping="Wrap"
+                                                               IsVisible="{Binding Url, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                </StackPanel>
+                                            </ToolTip.Tip>
+                                            <Panel ClipToBounds="True">
+                                                <Button Classes="pd quiet tabActivate" Height="28" Padding="7,0,6,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ActivateCommand}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5" VerticalAlignment="Center">
+                                                        <TextBlock Classes="mono method tabMethod" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
                                                                    Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" FontSize="10" FontWeight="SemiBold" Text="{Binding Badge}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                        <Ellipse Grid.Column="2" Width="5" Height="5" Fill="{DynamicResource Outline}" IsVisible="{Binding IsDirty}" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" ClipToBounds="True" OpacityMask="{StaticResource TabNameFadeMask}">
+                                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="None" TextWrapping="NoWrap" />
+                                                        </Border>
+                                                        <Ellipse Grid.Column="2" Classes="tabDirtyDot" Width="5" Height="5" Fill="{DynamicResource Post}" IsVisible="{Binding IsDirty}"
+                                                                 VerticalAlignment="Center" Margin="2,0,3,0" IsHitTestVisible="False" />
                                                     </Grid>
                                                 </Button>
-                                                <Button Grid.Column="1" Classes="pd quiet icon tabClose" Width="19" Height="20" Command="{Binding CloseCommand}"
-                                                        ToolTip.Tip="{DynamicResource Str_Close}"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
-                                            </Grid>
+                                                <Button Classes="pd quiet icon tabClose" Width="19" Height="20" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0"
+                                                        Command="{Binding CloseCommand}">
+                                                    <Path Classes="glyph" Data="{StaticResource IconClose}" />
+                                                </Button>
+                                            </Panel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -100,7 +217,8 @@
                         </Grid>
                     </ScrollViewer>
                     <Button Grid.Column="1" Classes="pd quiet icon" VerticalAlignment="Center" Margin="3,0,0,0"
-                            Flyout="{StaticResource NewRequestMenu}" ToolTip.Tip="{DynamicResource Str_NewRequest}">
+                            Command="{Binding NewRequestCommand}" ContextFlyout="{StaticResource NewRequestMenu}"
+                            ToolTip.Tip="{DynamicResource Str_NewRequest}">
                         <Path Classes="glyph" Data="{StaticResource IconAdd}" />
                     </Button>
                 </Grid>
@@ -136,6 +254,39 @@
                     <Button Classes="pd quiet icon" Width="25" Height="26" Command="{Binding ToggleEnvironmentCommand}" ToolTip.Tip="{DynamicResource Str_EnvironmentPreview}">
                         <Path Classes="glyph" Data="{StaticResource IconEye}" />
                     </Button>
+                    <Button Classes="pd updatePill" IsVisible="{Binding HasUpdateAvailable}" ToolTip.Tip="{Binding UpdateBannerTitle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <Path Classes="glyph accent" Data="{StaticResource IconUpdate}" Width="9" Height="10" Stretch="Uniform" />
+                            <TextBlock Text="{Binding UpdateBadgeText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="pdFlyout">
+                                <StackPanel Width="296" Margin="8,6" Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="sectionHeading" Text="{Binding UpdateBannerTitle}" />
+                                            <TextBlock Classes="caption mono" Text="{Binding Preferences.BuildText}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Classes="badge" VerticalAlignment="Top">
+                                            <TextBlock Text="{Binding Preferences.AvailableVersion}" />
+                                        </Border>
+                                    </Grid>
+                                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="9,7" MaxHeight="120">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                            <TextBlock Classes="caption" Text="{Binding Preferences.AvailableReleaseNotes}" TextWrapping="Wrap" />
+                                        </ScrollViewer>
+                                    </Border>
+                                    <ProgressBar IsVisible="{Binding Preferences.IsDownloadingUpdate}" Value="{Binding Preferences.DownloadProgress}" Minimum="0" Maximum="100" Height="5" />
+                                    <TextBlock Classes="caption" Text="{Binding Preferences.UpdateStatus}" TextWrapping="Wrap"
+                                               IsVisible="{Binding Preferences.UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                        <Button Classes="pd quiet" Content="{DynamicResource Str_ReleaseNotes}" Command="{Binding Preferences.OpenReleasePageCommand}" />
+                                        <Button Classes="pd primary" Content="{DynamicResource Str_UpdateAndRestart}" Command="{Binding Preferences.InstallUpdateCommand}" IsEnabled="{Binding Preferences.CanCheckUpdate}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <Button Classes="pd quiet icon" Width="26" Height="26" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="{DynamicResource Str_Settings}">
                         <Path Classes="glyph" Data="{StaticResource IconGear}" />
                     </Button>
@@ -144,7 +295,7 @@
             </Grid>
         </Border>
         <Grid Grid.Row="1" ColumnDefinitions="42,Auto,*,Auto,40">
-            <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+            <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" PointerPressed="DragSidebarEmptySpace">
                 <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,11,0,0" LayoutUpdated="LayoutActivityHighlight">
                     <Canvas IsHitTestVisible="False">
                         <c:SelectionHighlight x:Name="SelectedActivityHighlight" CornerRadius="6" Background="{DynamicResource Selected}" />
@@ -158,9 +309,10 @@
                 </Grid>
             </Border>
             <c:SlidingSidebar x:Name="SidebarPane" Grid.Column="1" IsOpen="{Binding IsSidebarOpen}">
-                <Border Classes="sidebarSurface" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+                <Panel>
+                <Border Classes="sidebarSurface" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" PointerPressed="DragSidebarEmptySpace">
                     <Grid RowDefinitions="43,25,*,36" Margin="7,0">
-                        <Grid Margin="5,0" ColumnDefinitions="*,Auto">
+                        <Grid Margin="5,0" ColumnDefinitions="*,Auto" Background="Transparent">
                             <TextBlock Classes="sectionHeading" Text="{Binding ActivityTitle}" />
                             <Button Grid.Column="1" Classes="pd quiet icon" Width="25" Height="25" VerticalAlignment="Center" Flyout="{StaticResource NewRequestMenu}" ToolTip.Tip="{DynamicResource Str_NewRequest}"><Path Classes="glyph" Data="{StaticResource IconAdd}" /></Button>
                         </Grid>
@@ -169,36 +321,26 @@
                                      BorderBrush="{DynamicResource Line}" />
                             <Path Classes="glyph" Data="{StaticResource IconSearch}" HorizontalAlignment="Left" Margin="8,0,0,0" />
                         </Panel>
-                        <ScrollViewer Grid.Row="2" Padding="0,10,0,0" HorizontalScrollBarVisibility="Disabled">
+                        <ScrollViewer Grid.Row="2" Padding="0,10,0,0" Background="Transparent" HorizontalScrollBarVisibility="Disabled">
                             <Panel>
-                                <ItemsControl IsVisible="{Binding ShowCollections}" ItemsSource="{Binding VisibleNavigation}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:NavigationRow">
-                                            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Command="{Binding OpenCommand}">
-                                                <Grid ColumnDefinitions="Auto,*,Auto">
-                                                    <Border Width="{Binding Indent}" />
-                                                    <Grid Grid.Column="1" IsVisible="{Binding IsFolder}" ColumnDefinitions="12,14,*" ColumnSpacing="4">
-                                                        <Path Classes="glyph" Data="{StaticResource IconDown}" IsVisible="{Binding IsExpanded}" />
-                                                        <Path Classes="glyph" Data="{StaticResource IconDown}" IsVisible="{Binding !IsExpanded}" RenderTransform="rotate(-90deg)" />
-                                                        <Path Grid.Column="1" Classes="glyph" Data="{StaticResource IconFolder}" />
-                                                        <TextBlock Grid.Column="2" Classes.root="{Binding IsRoot}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                    </Grid>
-                                                    <Grid Grid.Column="1" IsVisible="{Binding !IsFolder}" ColumnDefinitions="33,*" ColumnSpacing="6">
-                                                        <TextBlock Classes="mono method" Classes.get="{Binding Request?.IsGet}" Classes.post="{Binding Request?.IsPost}"
-                                                                   Classes.delete="{Binding Request?.IsDelete}" Classes.special="{Binding Request?.IsSpecial}"
-                                                                   FontSize="10" Text="{Binding Request?.Badge}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                    </Grid>
-                                                </Grid>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <ItemsControl IsVisible="{Binding ShowCollections}" ItemsSource="{Binding VisibleNavigation}" ItemTemplate="{StaticResource CollectionNodeTemplate}" />
                                 <ItemsControl IsVisible="{Binding ShowHistory}" ItemsSource="{Binding VisibleHistory}" ItemTemplate="{StaticResource RequestLink}" />
-                                <ItemsControl IsVisible="{Binding ShowEnvironments}" ItemsSource="{Binding VisibleEnvironments}">
-                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="m:VariableEnvironment">
-                                        <Button Classes="pd quiet navRow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding Name}"
-                                                Command="{Binding $parent[v:MainWindow].DataContext.SelectEnvironmentCommand}" CommandParameter="{Binding}" />
+                                <ItemsControl IsVisible="{Binding ShowEnvironments}" ItemsSource="{Binding VisibleEnvironmentRows}">
+                                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:EnvironmentRow">
+                                        <Grid Classes="navRowHost" ContextFlyout="{StaticResource EnvironmentRowMenu}" KeyDown="OnEnvRowKeyDown">
+                                            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding SelectCommand}">
+                                                <Panel Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
+                                                    <TextBox Classes="pd cell" Height="22" Padding="3,0" FontSize="12" Text="{Binding EditName}" IsVisible="{Binding IsRenaming}"
+                                                             KeyDown="OnEnvRenameKeyDown" LostFocus="OnEnvRenameLostFocus" PropertyChanged="OnNavRenameBoxPropertyChanged" />
+                                                </Panel>
+                                            </Button>
+                                            <StackPanel Classes="navRowActions" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" IsVisible="{Binding CanModify}">
+                                                <Button Classes="pd quiet icon navRowAction" Width="20" Height="20" Flyout="{StaticResource EnvironmentRowMenu}" ToolTip.Tip="{DynamicResource Str_MoreActions}">
+                                                    <Path Classes="glyph" Data="{StaticResource IconMore}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
                                     </DataTemplate></ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <StackPanel IsVisible="{Binding ShowProtocols}" Spacing="3">
@@ -223,6 +365,9 @@
                         </Border>
                     </Grid>
                 </Border>
+                <Border x:Name="SidebarResizeGrip" Classes="sidebarResizeGrip" Width="5" HorizontalAlignment="Right" Cursor="SizeWestEast"
+                        PointerPressed="OnSidebarResizePressed" PointerMoved="OnSidebarResizeMoved" PointerReleased="OnSidebarResizeReleased" />
+                </Panel>
             </c:SlidingSidebar>
             <Grid Grid.Column="2" RowDefinitions="*,Auto" ClipToBounds="True" Background="{DynamicResource Canvas}">
                 <Panel>
@@ -281,7 +426,7 @@
             </Border>
         </Grid>
         <Border Grid.Row="2" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="6,0,10,0">
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
                 <Button Classes="pd quiet status" Classes.active="{Binding IsConsoleOpen}" Command="{Binding ToggleConsoleCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="glyph" Data="{StaticResource IconTerminal}" /><TextBlock Text="{Binding ConsoleLabel}" /></StackPanel>
                 </Button>
@@ -291,21 +436,49 @@
                 <Button Grid.Column="2" Classes="pd quiet status" Command="{Binding OpenSettingsCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="glyph" Data="{StaticResource IconGlobe}" /><TextBlock Text="{Binding ProxyLabel}" /></StackPanel>
                 </Button>
-                <Button Grid.Column="4" Classes="pd quiet status" Classes.active="{Binding IsSideBySide}" Command="{Binding ToggleSplitCommand}">
+                <Button Grid.Column="4" Classes="pd quiet status" IsVisible="{Binding HasUpdateAvailable}" Command="{Binding OpenAboutCommand}">
+                    <TextBlock Text="{Binding UpdateBadgeText}" Foreground="{DynamicResource Accent}" FontWeight="Medium" />
+                </Button>
+                <Button Grid.Column="5" Classes="pd quiet status" Classes.active="{Binding IsSideBySide}" Command="{Binding ToggleSplitCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="glyph" Data="{StaticResource IconSplit}" /><TextBlock Text="{DynamicResource Str_Split}" /></StackPanel>
                 </Button>
-                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="7" Margin="8,0,9,0" VerticalAlignment="Center">
+                <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="7" Margin="8,0,9,0" VerticalAlignment="Center">
                     <Ellipse Width="6" Height="6" Fill="{DynamicResource Get}" />
                     <TextBlock Classes="caption" Text="{DynamicResource Str_Local}" />
                 </StackPanel>
             </Grid>
         </Border>
-        <Panel Grid.RowSpan="3" IsVisible="{Binding IsSearchOpen}" Background="#380C1728" ZIndex="20">
-            <Border Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
+        <Border Grid.Row="1" IsVisible="{Binding IsUpdateBannerVisible}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,16,14" Width="336" Padding="14,12" ZIndex="15"
+                Background="{DynamicResource Button}" BorderBrush="{DynamicResource TabHoverStroke}" BorderThickness="1" CornerRadius="10"
+                BoxShadow="0 10 26 0 #30000000">
+            <StackPanel Spacing="9">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                    <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource Selected}" VerticalAlignment="Center">
+                        <Path Classes="glyph accent" Data="{StaticResource IconUpdate}" Width="11" Height="12" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="sectionHeading" Text="{Binding UpdateBannerTitle}" />
+                        <TextBlock Classes="caption" Text="{Binding UpdateBannerSubtitle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="pd quiet icon" Width="22" Height="22" VerticalAlignment="Top" Command="{Binding DismissUpdateBannerCommand}">
+                        <Path Classes="glyph" Data="{StaticResource IconClose}" />
+                    </Button>
+                </Grid>
+                <ProgressBar IsVisible="{Binding Preferences.IsDownloadingUpdate}" Value="{Binding Preferences.DownloadProgress}" Minimum="0" Maximum="100" Height="5" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Classes="pd quiet" Content="{DynamicResource Str_Later}" Command="{Binding DismissUpdateBannerCommand}" />
+                    <Button Classes="pd" Content="{DynamicResource Str_UpdateDetails}" Command="{Binding OpenAboutCommand}" />
+                    <Button Classes="pd primary" Content="{DynamicResource Str_UpdateAndRestart}" Command="{Binding Preferences.InstallUpdateCommand}" IsEnabled="{Binding Preferences.CanCheckUpdate}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Panel x:Name="SearchBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSearchOpen}" Background="#380C1728" ZIndex="20" PointerPressed="SearchBackdropPressed">
+            <Border x:Name="SearchPanel" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
                     Width="540" MaxHeight="490" Margin="0,67,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Padding="12" BoxShadow="0 12 30 0 #33000000">
                 <Grid RowDefinitions="34,*" RowSpacing="8">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBox x:Name="SearchBox" Classes="pd" Text="{Binding SearchText}" PlaceholderText="{DynamicResource Str_SearchRequests}" />
+                        <TextBox x:Name="SearchBox" Classes="pd" Height="34" VerticalContentAlignment="Center" Text="{Binding SearchText}" PlaceholderText="{DynamicResource Str_SearchRequests}" />
                         <Button Grid.Column="1" Classes="pd quiet icon" VerticalAlignment="Center" Command="{Binding CloseSearchCommand}" ToolTip.Tip="{DynamicResource Str_Close}"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
                     </Grid>
                     <ScrollViewer Grid.Row="1"><ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource RequestLink}" /></ScrollViewer>

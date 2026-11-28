@@ -15,8 +15,6 @@ namespace PostDesk.ViewModels;
 
 public sealed partial class MainWindowViewModel : ObservableObject
 {
-    private readonly List<NavigationRow> _logistics = [];
-    private readonly List<NavigationRow> _personal = [];
     private readonly List<RequestTabViewModel> _requests = [];
     private readonly List<ApiCollection> _importedCollections = [];
     private readonly List<KeyValueItem> _globals = [];
@@ -24,7 +22,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly Func<RequestDefinition, Task<HttpResponseSnapshot>>? _sendRequest;
     private readonly RequestExecutionPipeline _pipeline = new();
     private readonly PostDeskStore? _store;
+    private bool _updateBannerDismissed;
 
+    [ObservableProperty] private WorkspaceItem _activeWorkspace = null!;
     [ObservableProperty] private RequestTabViewModel? _activeTab;
     [ObservableProperty] private VariableEnvironment? _selectedEnvironment;
     [ObservableProperty] private bool _isSidebarOpen = true;
@@ -32,7 +32,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private bool _isConsoleOpen;
     [ObservableProperty] private bool _isSearchOpen;
     [ObservableProperty] private bool _isEnvironmentOpen;
-    [ObservableProperty] private bool _isPersonalWorkspace;
+    [ObservableProperty] private bool _isUpdateBannerVisible;
     [ObservableProperty] private bool _copiedSnippet;
     [ObservableProperty] private bool _snippetRedirects = true;
     [ObservableProperty] private bool _snippetLongFlags = true;
@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private string _utility = string.Empty;
     [ObservableProperty] private int _snippetIndent = 2;
+    [ObservableProperty] private double _tabWidth = 172;
     [ObservableProperty] private CodeGenTarget _snippetTarget = CodeGeneratorRegistry.Targets[0];
     [ObservableProperty] private string _snippet = string.Empty;
 
@@ -49,6 +50,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _sendRequest = sendRequest;
         Language = language ?? new UiLocalization();
         Preferences = new SettingsWindowViewModel(this);
+        var defaultWs = new WorkspaceItem(this, "logistics", Language.Text("LogisticsWorkspace", "Logistics Workspace"));
+        var personalWs = new WorkspaceItem(this, "personal", Language.Text("PersonalWorkspace", "Personal Workspace"));
+        Workspaces.Add(defaultWs);
+        Workspaces.Add(personalWs);
+        defaultWs.IsActive = true;
+        _activeWorkspace = defaultWs;
         Activity = ChoiceGroup.From(Language, "Collections", "Environments", "History", "Protocols");
         Activity.Changed += () =>
         {
@@ -81,6 +88,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _store = null;
         }
         AddDemoContent();
+        RefreshEnvironments();
         AddLog("SCRIPT", "Before request  ·  Using cached OAuth token", "14:28:31.008");
         AddLog("HTTP", "POST /instantquote/v1/quotes  →  200 OK  ·  184 ms", "14:28:31.192");
         AddLog("TEST", "2 passed  ·  Status is 200  ·  Quote reference is present", "14:28:31.195");
@@ -89,20 +97,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public UiLocalization Language { get; }
     public SettingsWindowViewModel Preferences { get; }
+    public ObservableCollection<WorkspaceItem> Workspaces { get; } = [];
     public ObservableCollection<RequestTabViewModel> Tabs { get; } = [];
     public ObservableCollection<RequestTabViewModel> SearchResults { get; } = [];
     public ObservableCollection<RequestTabViewModel> History { get; } = [];
     public ObservableCollection<NavigationRow> VisibleNavigation { get; } = [];
     public ObservableCollection<VariableEnvironment> Environments { get; } = [];
+    public ObservableCollection<EnvironmentRow> VisibleEnvironmentRows { get; } = [];
     public ObservableCollection<ConsoleRow> ConsoleRows { get; } = [];
     public ChoiceGroup Activity { get; }
     public ChoiceGroup ConsoleLevels { get; }
     public IReadOnlyList<CodeGenTarget> SnippetTargets => CodeGeneratorRegistry.Targets;
     public int[] IndentOptions { get; } = [2, 4, 8];
     public bool ButtonsOnLeft => DesktopWindowChrome.ButtonsOnLeft;
+    public double LeftCaptionInset => DesktopWindowChrome.LeftCaptionInset;
     public string SearchShortcut => OperatingSystem.IsMacOS() ? "⌘K" : "Ctrl K";
     public string LocalLabel => OperatingSystem.IsMacOS() ? Language.Text("OnThisMac", "On this Mac") : Language.Text("LocalWorkspace", "Local workspace");
-    public string WorkspaceLabel => IsPersonalWorkspace ? Language.Text("PersonalWorkspace", "Personal Workspace") : Language.Text("LogisticsWorkspace", "Logistics Workspace");
+    public string WorkspaceLabel => ActiveWorkspace?.Name ?? Language.Text("LogisticsWorkspace", "Logistics Workspace");
     public string ActivityTitle => Activity.Selected.Label;
     public string SidebarWatermark => ShowCollections ? Language.Text("FilterCollections", "Filter collections") : Language.Text("FilterWorkspace", "Filter workspace");
     public bool ShowCollections => Activity.Value == "Collections";
@@ -130,6 +141,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool Matches(string text) => text.Contains(SidebarFilter, StringComparison.OrdinalIgnoreCase);
 
     public string ProxyLabel => Preferences.ProxyModes.Value == "Off" ? Language.Text("ProxyOff", "Proxy Off") : Language.Text("ProxyOn", "Proxy On");
+    public bool HasUpdateAvailable => Preferences.HasUpdateAvailable;
+    public string UpdateBadgeText => Preferences.UpdatePillText;
+    public string UpdateBannerTitle => Language.IsChinese
+        ? $"发现新版本 {Preferences.AvailableVersion}"
+        : $"Update available: {Preferences.AvailableVersion}";
+    public string UpdateBannerSubtitle => Language.IsChinese
+        ? $"当前版本 v{Preferences.CurrentVersion}，点击即可一键下载并重启更新。"
+        : $"Current v{Preferences.CurrentVersion}. Download and restart to update.";
     public string ConsoleLabel => _logs.Count > 0 ? $"{Language.Text("Console", "Console")} ({_logs.Count})" : Language.Text("Console", "Console");
     public string CopyLabel => CopiedSnippet ? Language.Text("Copied", "Copied") : Language.Text("Copy", "Copy");
     public string SnippetSyntax => SnippetTarget.Language;
@@ -138,6 +157,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         .Select(item => new KeyValueRow(item.Type is "secret" ? DemoRequests.Item(item.Key, "••••••••") : item)).ToArray() ?? [];
     public event Action? SettingsRequested;
     public event Action<ImportViewModel>? ImportRequested;
+    public event Action<SaveRequestViewModel>? SaveRequested;
+    public event Action<WorkspaceManagerViewModel>? WorkspaceManagerRequested;
     public Func<string, Task>? ClipboardWriter { get; set; }
     public Func<Task<string?>>? BinaryFilePicker { get; set; }
     public Func<string, Task>? ExportWriter { get; set; }
@@ -156,7 +177,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var ports = Sample("List port codes", "{{baseUrl}}/referential/v1/ports", "Referential", """{ "ports": ["CNSHA", "NLRTM"] }""");
         NavigationRow Entry(RequestTabViewModel tab, int depth = 2) => new(this, tab.Name, depth, tab);
         NavigationRow Folder(string name, bool open, params NavigationRow[] children) => new(this, name, 1, null, open, children);
-        _logistics.Add(new NavigationRow(this, "CMA CGM APIs", 0, null, true,
+        Workspaces[0].Collections.Add(new NavigationRow(this, "CMA CGM APIs", 0, null, true,
             Folder("OAuth Token", false, Entry(token)),
             Folder("Pricing", true, new NavigationRow(this, "SpotOn · Instant Quote", 2, null, true, Entry(quote, 3), Entry(retrieve, 3))),
             Folder("Booking", false, Entry(booking)), Folder("Shipment Release", false, Entry(release)),
@@ -202,23 +223,59 @@ public sealed partial class MainWindowViewModel : ObservableObject
         else { ActiveTab = null; RefreshCollection(); }
     }
 
+    public void MoveTab(int fromIndex, int toIndex)
+    {
+        if (fromIndex == toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= Tabs.Count || toIndex >= Tabs.Count)
+            return;
+        Tabs.Move(fromIndex, toIndex);
+    }
+
+    public void UpdateTabWidth(double availableWidth)
+    {
+        // 参考 Postman (.requester-tab): 理想宽度 172px，随选项卡增多弹性收缩至最小 76px，超出后再横向滚动
+        const double maxTabWidth = 172;
+        const double minTabWidth = 76;
+        const double tabSpacing = 3;
+        if (Tabs.Count <= 0 || availableWidth <= 0)
+        {
+            TabWidth = maxTabWidth;
+            return;
+        }
+        var ideal = (availableWidth - (Tabs.Count - 1) * tabSpacing) / Tabs.Count;
+        TabWidth = Math.Clamp(Math.Floor(ideal), minTabWidth, maxTabWidth);
+    }
+
     internal void RefreshCollection()
     {
-        VisibleNavigation.Clear();
-        var roots = IsPersonalWorkspace ? _personal : _logistics;
-        foreach (var root in roots) AddVisible(root, false);
+        var roots = ActiveWorkspace.Collections;
+        var hasFilter = SidebarFilter.Length > 0;
 
-        void AddVisible(NavigationRow row, bool parentMatches)
+        bool UpdateVisibility(NavigationRow row, bool parentMatches)
         {
-            var matches = parentMatches || row.Title.Contains(SidebarFilter, StringComparison.OrdinalIgnoreCase);
-            if (!matches && !row.Children.Any(ContainsFilter)) return;
             row.IsActive = row.Request is not null && ReferenceEquals(row.Request, ActiveTab);
-            VisibleNavigation.Add(row);
-            if (row.IsExpanded || SidebarFilter.Length > 0)
-                foreach (var child in row.Children) AddVisible(child, matches);
+            var selfMatches = !hasFilter || parentMatches || row.Title.Contains(SidebarFilter, StringComparison.OrdinalIgnoreCase);
+            var anyChildMatches = false;
+            foreach (var child in row.Children)
+            {
+                if (UpdateVisibility(child, selfMatches))
+                    anyChildMatches = true;
+            }
+            row.ForceExpanded = hasFilter && anyChildMatches;
+            row.IsRowVisible = selfMatches || anyChildMatches;
+            return row.IsRowVisible;
         }
 
-        bool ContainsFilter(NavigationRow row) => row.Title.Contains(SidebarFilter, StringComparison.OrdinalIgnoreCase) || row.Children.Any(ContainsFilter);
+        foreach (var root in roots)
+            UpdateVisibility(root, false);
+
+        // 仅在根节点列表本身发生变化时更新 VisibleNavigation，避免重建树控件打断折叠/展开动画
+        var same = VisibleNavigation.Count == roots.Count
+                   && !roots.Where((r, idx) => !ReferenceEquals(VisibleNavigation[idx], r)).Any();
+        if (!same)
+        {
+            VisibleNavigation.Clear();
+            foreach (var root in roots) VisibleNavigation.Add(root);
+        }
     }
 
     internal void RequestEdited(RequestTabViewModel request)
@@ -262,6 +319,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     internal void NotifyProxy() => OnPropertyChanged(nameof(ProxyLabel));
+    internal void NotifyUpdateAvailable(bool triggerBanner = false)
+    {
+        OnPropertyChanged(nameof(HasUpdateAvailable));
+        OnPropertyChanged(nameof(UpdateBadgeText));
+        OnPropertyChanged(nameof(UpdateBannerTitle));
+        OnPropertyChanged(nameof(UpdateBannerSubtitle));
+        if (triggerBanner && HasUpdateAvailable && !_updateBannerDismissed)
+            IsUpdateBannerVisible = true;
+    }
+
+    internal void NotifyUpdateProgress()
+    {
+        OnPropertyChanged(nameof(UpdateBadgeText));
+    }
+
+    [RelayCommand]
+    private void DismissUpdateBanner()
+    {
+        _updateBannerDismissed = true;
+        IsUpdateBannerVisible = false;
+    }
     internal Task CopyTextAsync(string text) => ClipboardWriter?.Invoke(text) ?? Task.CompletedTask;
     internal Task<string?> PickBinaryFileAsync() => BinaryFilePicker?.Invoke() ?? Task.FromResult<string?>(null);
     internal void OpenFolder(string path) => FolderOpener?.Invoke(path);
@@ -279,7 +357,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var tab = new RequestTabViewModel(this, request, WorkspaceLabel);
         _requests.Add(tab);
-        (IsPersonalWorkspace ? _personal : _logistics).Add(new NavigationRow(this, request.Name, 0, tab));
+        ActiveWorkspace.Collections.Add(new NavigationRow(this, request.Name, 0, tab));
         Activate(tab);
     }
 
@@ -298,7 +376,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         foreach (var collection in _store.LoadCollections())
         {
             _importedCollections.Add(collection);
-            _logistics.Add(BuildCollectionNavigation(collection));
+            Workspaces[0].Collections.Add(BuildCollectionNavigation(collection));
         }
     }
 
@@ -314,7 +392,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _globals.AddRange(imported.Globals);
             _store?.SaveGlobals(_globals);
         }
-        var roots = IsPersonalWorkspace ? _personal : _logistics;
+        var roots = ActiveWorkspace.Collections;
         foreach (var collection in imported.Collections)
         {
             _importedCollections.Add(collection);
@@ -322,12 +400,89 @@ public sealed partial class MainWindowViewModel : ObservableObject
             roots.Add(BuildCollectionNavigation(collection));
         }
         RefreshCollection();
+        RefreshEnvironments();
+    }
+
+    /// <summary>
+    /// 同步侧边栏环境列表（过滤 + 选中态 + 保护内置 No Environment 不可编辑/删除）。
+    /// </summary>
+    internal void RefreshEnvironments()
+    {
+        VisibleEnvironmentRows.Clear();
+        foreach (var env in Environments)
+        {
+            if (SidebarFilter.Length > 0 && !Matches(env.Name)) continue;
+            VisibleEnvironmentRows.Add(new EnvironmentRow(this, env, ReferenceEquals(env, SelectedEnvironment)));
+        }
+    }
+
+    [RelayCommand]
+    private void NewEnvironment()
+    {
+        var name = Language.IsChinese ? "新建环境" : "New Environment";
+        var env = new VariableEnvironment { Name = name };
+        var insertAt = Math.Max(0, Environments.Count - 1);
+        Environments.Insert(insertAt, env);
+        _store?.SaveEnvironment(env);
+        Activity.Set("Environments");
+        IsSidebarOpen = true;
+        SelectedEnvironment = env;
+        RefreshEnvironments();
+        VisibleEnvironmentRows.FirstOrDefault(r => ReferenceEquals(r.Model, env))?.BeginRenameCommand.Execute(null);
+    }
+
+    internal void RenameEnvironment(VariableEnvironment env, string newName)
+    {
+        if (env.Name == "No Environment") return;
+        env.Name = newName;
+        _store?.SaveEnvironment(env);
+        // 触发下拉列表项文本刷新
+        var idx = Environments.IndexOf(env);
+        if (idx >= 0)
+        {
+            Environments.RemoveAt(idx);
+            Environments.Insert(idx, env);
+        }
+        OnPropertyChanged(nameof(EnvironmentName));
+        RefreshEnvironments();
+    }
+
+    internal void DuplicateEnvironment(VariableEnvironment env)
+    {
+        if (env.Name == "No Environment") return;
+        var suffix = Language.IsChinese ? "副本" : "Copy";
+        var copy = new VariableEnvironment
+        {
+            Name = $"{env.Name} {suffix}",
+            Values = env.Values.Select(v => new KeyValueItem
+            {
+                Key = v.Key, Value = v.Value, Description = v.Description, Enabled = v.Enabled, Type = v.Type
+            }).ToList()
+        };
+        var idx = Environments.IndexOf(env);
+        Environments.Insert(idx >= 0 ? idx + 1 : Math.Max(0, Environments.Count - 1), copy);
+        _store?.SaveEnvironment(copy);
+        SelectedEnvironment = copy;
+        RefreshEnvironments();
+    }
+
+    internal void DeleteEnvironment(VariableEnvironment env)
+    {
+        if (env.Name == "No Environment") return;
+        Environments.Remove(env);
+        if (ReferenceEquals(SelectedEnvironment, env))
+            SelectedEnvironment = Environments.FirstOrDefault();
+        RefreshEnvironments();
     }
 
     private NavigationRow BuildCollectionNavigation(ApiCollection collection)
     {
-        return new NavigationRow(this, collection.Name, 0, null, true,
-            Children(collection.Folders, collection.Requests, collection.Name, 1, []));
+        var root = new NavigationRow(this, collection.Name, 0, null, true,
+            Children(collection.Folders, collection.Requests, collection.Name, 1, []))
+        {
+            OwnerCollection = collection
+        };
+        return root;
 
         NavigationRow[] Children(
             IEnumerable<CollectionFolder> folders,
@@ -347,6 +502,386 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     _requests.Add(tab);
                     return new NavigationRow(this, request.Name, depth, tab);
                 })).ToArray();
+    }
+
+    private string BuildBreadcrumbPath(NavigationRow row)
+    {
+        var segments = new Stack<string>();
+        var current = row;
+        while (current is not null)
+        {
+            segments.Push(current.Title);
+            current = current.Parent;
+        }
+        return string.Join("  /  ", segments);
+    }
+
+    private ApiCollection SnapshotCollection(NavigationRow root)
+    {
+        var collection = new ApiCollection
+        {
+            Id = root.OwnerCollection?.Id ?? Guid.NewGuid().ToString("N"),
+            Name = root.Title,
+            Variables = root.OwnerCollection?.Variables ?? [],
+            Auth = root.OwnerCollection?.Auth ?? new AuthConfig(),
+            Scripts = root.OwnerCollection?.Scripts ?? new ScriptBlock()
+        };
+
+        void Collect(NavigationRow node, List<CollectionFolder> folders, List<RequestDefinition> requests)
+        {
+            foreach (var child in node.Children)
+            {
+                if (child.Request is { } tab)
+                {
+                    requests.Add(tab.Snapshot());
+                }
+                else
+                {
+                    var folder = new CollectionFolder { Name = child.Title };
+                    Collect(child, folder.Folders, folder.Requests);
+                    folders.Add(folder);
+                }
+            }
+        }
+
+        Collect(root, collection.Folders, collection.Requests);
+        return collection;
+    }
+
+    private NavigationRow GetRootRow(NavigationRow row)
+    {
+        var current = row;
+        while (current.Parent is not null)
+            current = current.Parent;
+        return current;
+    }
+
+    internal void AddRequestToRow(NavigationRow parent)
+    {
+        if (!parent.IsFolder) return;
+        parent.IsExpanded = true;
+        var definition = DemoRequests.New(Preferences.NewProtocol);
+        definition.Name = Language.IsChinese ? "新建请求" : "New Request";
+        var tab = new RequestTabViewModel(this, definition, BuildBreadcrumbPath(parent));
+        _requests.Add(tab);
+        var child = new NavigationRow(this, tab.Name, parent.Depth + 1, tab) { Parent = parent };
+        parent.Children.Add(child);
+        Activate(tab);
+    }
+
+    internal void AddFolderToRow(NavigationRow parent)
+    {
+        if (!parent.IsFolder) return;
+        parent.IsExpanded = true;
+        var name = Language.IsChinese ? "新建文件夹" : "New Folder";
+        var folder = new NavigationRow(this, name, parent.Depth + 1, null, true) { Parent = parent };
+        parent.Children.Add(folder);
+        RefreshCollection();
+        folder.BeginRenameCommand.Execute(null);
+    }
+
+    internal void RenameRow(NavigationRow row, string newName)
+    {
+        row.Title = newName;
+        var root = GetRootRow(row);
+        if (root.OwnerCollection is not null)
+            _store?.SaveCollection(SnapshotCollection(root));
+        RefreshCollection();
+    }
+
+    internal void DuplicateRow(NavigationRow row)
+    {
+        NavigationRow CloneNode(NavigationRow source, int depth, string nameSuffix)
+        {
+            var clonedName = string.IsNullOrEmpty(nameSuffix) ? source.Title : $"{source.Title} {nameSuffix}";
+            if (source.Request is { } tab)
+            {
+                var snap = tab.Snapshot();
+                snap.Id = Guid.NewGuid().ToString("N");
+                snap.Name = clonedName;
+                var newTab = new RequestTabViewModel(this, snap, tab.Breadcrumb);
+                _requests.Add(newTab);
+                return new NavigationRow(this, newTab.Name, depth, newTab);
+            }
+
+            var clonedChildren = source.Children.Select(c => CloneNode(c, depth + 1, string.Empty)).ToArray();
+            return new NavigationRow(this, clonedName, depth, null, source.IsExpanded, clonedChildren);
+        }
+
+        var suffix = Language.IsChinese ? "副本" : "Copy";
+        var copy = CloneNode(row, row.Depth, suffix);
+        if (row.Parent is { } parent)
+        {
+            copy.Parent = parent;
+            var idx = parent.Children.IndexOf(row);
+            parent.Children.Insert(idx >= 0 ? idx + 1 : parent.Children.Count, copy);
+        }
+        else
+        {
+            var roots = ActiveWorkspace.Collections;
+            var idx = roots.IndexOf(row);
+            roots.Insert(idx >= 0 ? idx + 1 : roots.Count, copy);
+        }
+        RefreshCollection();
+        if (copy.Request is { } duplicatedTab)
+            Activate(duplicatedTab);
+    }
+
+    internal void DeleteRow(NavigationRow row)
+    {
+        void CloseAllTabs(NavigationRow node)
+        {
+            if (node.Request is { } tab)
+            {
+                Close(tab);
+                _requests.Remove(tab);
+                History.Remove(tab);
+            }
+            foreach (var child in node.Children)
+                CloseAllTabs(child);
+        }
+
+        CloseAllTabs(row);
+        if (row.Parent is { } parent)
+        {
+            parent.Children.Remove(row);
+        }
+        else
+        {
+            var roots = ActiveWorkspace.Collections;
+            roots.Remove(row);
+            if (row.OwnerCollection is { } col)
+                _importedCollections.Remove(col);
+        }
+        RefreshCollection();
+    }
+
+    internal async Task RunCollectionRowAsync(NavigationRow row)
+    {
+        var root = GetRootRow(row);
+        var collection = SnapshotCollection(root);
+        IsConsoleOpen = true;
+        AddLog("RUNNER", $"Starting Collection Runner · {collection.Name}");
+        var runner = new CollectionRunner();
+        var progress = new Progress<RunnerStepResult>(step =>
+            AddLog(step.Succeeded ? "TEST" : "ERROR",
+                $"[#{step.Iteration}] {step.Method} {step.RequestName} → {step.StatusCode} ({step.DurationMs:0} ms) · {step.TestsPassed} passed, {step.TestsFailed} failed"));
+        var report = await runner.RunAsync(
+            collection,
+            SelectedEnvironment?.Name == "No Environment" ? null : SelectedEnvironment,
+            _globals,
+            progress: progress);
+        AddLog("RUNNER", $"Completed {report.CollectionName}: {report.PassedRequests}/{report.TotalRequests} passed ({report.TotalDurationMs:0} ms)");
+    }
+
+    internal Task ExportCollectionRowAsync(NavigationRow row)
+    {
+        var collection = SnapshotCollection(GetRootRow(row));
+        return ExportWriter?.Invoke(PostmanExporter.ExportCollectionV21(collection)) ?? Task.CompletedTask;
+    }
+
+    internal async Task CopyRowAsCurlAsync(NavigationRow row)
+    {
+        if (row.Request is not { } tab) return;
+        var request = tab.Snapshot();
+        var scope = VariableScope.FromSources(
+            globals: _globals,
+            collection: tab.OwnerCollection?.Variables,
+            environment: SelectedEnvironment?.Values.Where(item => item.Type != "secret"));
+        var resolved = ResolvedHttpRequest.Build(request, scope, new AuthConfig { Type = AuthType.NoAuth }, !SnippetPlaceholders);
+        var curl = CodeGeneratorRegistry.Generate("curl", resolved,
+            new CodeGenOptions(IndentCount: SnippetIndent, FollowRedirects: SnippetRedirects, LongFormFlags: SnippetLongFlags,
+                ResolveVariables: !SnippetPlaceholders));
+        await CopyTextAsync(curl);
+    }
+
+    internal IReadOnlyList<NavigationRow> GetRootCollections() => ActiveWorkspace.Collections;
+
+    /// <summary>
+    /// 从当前工作区集合与历史记录中收集匹配的 URL 候选，用于地址栏输入联想。
+    /// </summary>
+    internal IReadOnlyList<UrlSuggestionItem> SuggestUrls(string? query)
+    {
+        var q = (query ?? string.Empty).Trim();
+        if (q.Length == 0 || CurlImporter.LooksLikeCurl(q)) return [];
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var results = new List<UrlSuggestionItem>();
+
+        void Consider(RequestTabViewModel tab)
+        {
+            if (string.IsNullOrWhiteSpace(tab.Url)) return;
+            if (!tab.Url.Contains(q, StringComparison.OrdinalIgnoreCase)
+                && !tab.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
+                return;
+            var key = $"{tab.Method}|{tab.Url}";
+            if (!seen.Add(key)) return;
+            results.Add(new UrlSuggestionItem(tab.Method, tab.Url, tab.Name));
+        }
+
+        void Walk(NavigationRow row)
+        {
+            if (row.Request is { } tab) Consider(tab);
+            foreach (var child in row.Children) Walk(child);
+        }
+
+        foreach (var root in ActiveWorkspace.Collections) Walk(root);
+        foreach (var tab in History) Consider(tab);
+        return results.Take(8).ToList();
+    }
+
+    private NavigationRow? FindNavigationRow(RequestTabViewModel tab)
+    {
+        NavigationRow? Search(IEnumerable<NavigationRow> nodes)
+        {
+            foreach (var node in nodes)
+            {
+                if (ReferenceEquals(node.Request, tab)) return node;
+                if (Search(node.Children) is { } found) return found;
+            }
+            return null;
+        }
+        foreach (var ws in Workspaces)
+        {
+            if (Search(ws.Collections) is { } found) return found;
+        }
+        return null;
+    }
+
+    internal void SwitchWorkspace(WorkspaceItem target)
+    {
+        if (ReferenceEquals(ActiveWorkspace, target)) return;
+        foreach (var ws in Workspaces)
+            ws.IsActive = ReferenceEquals(ws, target);
+        ActiveWorkspace = target;
+        OnPropertyChanged(nameof(WorkspaceLabel));
+        RefreshCollection();
+    }
+
+    internal WorkspaceItem CreateWorkspace(string name, string description, bool switchToNew = true)
+    {
+        var ws = new WorkspaceItem(this, Guid.NewGuid().ToString("N"), name, description);
+        Workspaces.Add(ws);
+        if (switchToNew)
+            SwitchWorkspace(ws);
+        foreach (var item in Workspaces)
+            item.NotifyMetadata();
+        return ws;
+    }
+
+    internal void RenameWorkspace(WorkspaceItem ws, string name, string description)
+    {
+        ws.Name = name;
+        ws.Description = description;
+        if (ReferenceEquals(ws, ActiveWorkspace))
+            OnPropertyChanged(nameof(WorkspaceLabel));
+        ws.NotifyMetadata();
+    }
+
+    internal void DeleteWorkspace(WorkspaceItem ws)
+    {
+        if (Workspaces.Count <= 1) return;
+        // 关闭仅属于被删工作区的请求标签，避免残留无效引用
+        foreach (var root in ws.Collections.ToList())
+            DeleteRow(root);
+
+        var idx = Workspaces.IndexOf(ws);
+        Workspaces.Remove(ws);
+        if (ReferenceEquals(ActiveWorkspace, ws))
+            SwitchWorkspace(Workspaces[Math.Clamp(idx, 0, Workspaces.Count - 1)]);
+        foreach (var item in Workspaces)
+            item.NotifyMetadata();
+    }
+
+    internal void RequestSave(RequestTabViewModel tab)
+    {
+        if (FindNavigationRow(tab) is { } existing)
+        {
+            tab.IsDirty = false;
+            var root = GetRootRow(existing);
+            if (root.OwnerCollection is not null)
+                _store?.SaveCollection(SnapshotCollection(root));
+            return;
+        }
+        SaveRequested?.Invoke(new SaveRequestViewModel(this, tab, saveAsCopy: false));
+    }
+
+    internal void RequestSaveAs(RequestTabViewModel tab)
+    {
+        SaveRequested?.Invoke(new SaveRequestViewModel(this, tab, saveAsCopy: FindNavigationRow(tab) is not null));
+    }
+
+    internal NavigationRow CreateCollectionForSave(string name)
+    {
+        var collection = new ApiCollection { Name = name };
+        _importedCollections.Add(collection);
+        var row = new NavigationRow(this, name, 0, null, true) { OwnerCollection = collection };
+        ActiveWorkspace.Collections.Add(row);
+        _store?.SaveCollection(collection);
+        RefreshCollection();
+        ActiveWorkspace.NotifyMetadata();
+        return row;
+    }
+
+    internal NavigationRow CreateFolderForSave(NavigationRow parent, string name)
+    {
+        parent.IsExpanded = true;
+        var folder = new NavigationRow(this, name, parent.Depth + 1, null, true) { Parent = parent };
+        parent.Children.Add(folder);
+        var root = GetRootRow(parent);
+        if (root.OwnerCollection is not null)
+            _store?.SaveCollection(SnapshotCollection(root));
+        RefreshCollection();
+        return folder;
+    }
+
+    internal void SaveTabToFolder(RequestTabViewModel tab, string newName, NavigationRow targetFolder, bool saveAsCopy)
+    {
+        targetFolder.IsExpanded = true;
+        var breadcrumb = BuildBreadcrumbPath(targetFolder);
+        var root = GetRootRow(targetFolder);
+
+        if (saveAsCopy)
+        {
+            var snap = tab.Snapshot();
+            snap.Id = Guid.NewGuid().ToString("N");
+            snap.Name = newName;
+            var copyTab = new RequestTabViewModel(this, snap, breadcrumb, ownerCollection: root.OwnerCollection);
+            _requests.Add(copyTab);
+            var copyRow = new NavigationRow(this, copyTab.Name, targetFolder.Depth + 1, copyTab) { Parent = targetFolder };
+            targetFolder.Children.Add(copyRow);
+            copyTab.IsDirty = false;
+            Activate(copyTab);
+        }
+        else
+        {
+            tab.Name = newName;
+            tab.Breadcrumb = breadcrumb;
+            tab.OwnerCollection = root.OwnerCollection;
+            var row = new NavigationRow(this, tab.Name, targetFolder.Depth + 1, tab) { Parent = targetFolder };
+            targetFolder.Children.Add(row);
+            tab.IsDirty = false;
+            RefreshCollection();
+        }
+
+        if (root.OwnerCollection is not null)
+            _store?.SaveCollection(SnapshotCollection(root));
+    }
+
+    [RelayCommand]
+    private void NewCollection()
+    {
+        var name = Language.IsChinese ? "新建集合" : "New Collection";
+        var collection = new ApiCollection { Name = name };
+        _importedCollections.Add(collection);
+        var row = new NavigationRow(this, name, 0, null, true) { OwnerCollection = collection };
+        ActiveWorkspace.Collections.Add(row);
+        _store?.SaveCollection(collection);
+        Activity.Set("Collections");
+        IsSidebarOpen = true;
+        RefreshCollection();
+        ActiveWorkspace.NotifyMetadata();
+        row.BeginRenameCommand.Execute(null);
     }
 
     private void UpdateSnippet()
@@ -392,6 +927,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnSidebarFilterChanged(string value)
     {
         RefreshCollection();
+        RefreshEnvironments();
         foreach (var property in new[] { nameof(VisibleHistory), nameof(VisibleEnvironments),
                      nameof(ShowHttpProtocol), nameof(ShowGraphQLProtocol), nameof(ShowGrpcProtocol),
                      nameof(ShowWsProtocol), nameof(ShowSocketIOProtocol), nameof(ShowSseProtocol),
@@ -409,8 +945,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(EnvironmentValues));
         OnPropertyChanged(nameof(EnvironmentName));
+        foreach (var row in VisibleEnvironmentRows)
+            row.IsActive = ReferenceEquals(row.Model, value);
         UpdateSnippet();
     }
+    partial void OnIsSearchOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
+    partial void OnIsEnvironmentOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
     partial void OnIsSideBySideChanged(bool value) => Preferences.Layout.Set(value ? "Side by side" : "Stacked");
     partial void OnCopiedSnippetChanged(bool value) => OnPropertyChanged(nameof(CopyLabel));
     partial void OnSnippetIndentChanged(int value) => UpdateSnippet();
@@ -429,17 +969,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void ClearConsole() { _logs.Clear(); RefreshConsole(); }
     [RelayCommand] private void ToggleEnvironment() => IsEnvironmentOpen = !IsEnvironmentOpen;
     [RelayCommand] private void ToggleUtility(string? drawer) => Utility = drawer == Utility ? string.Empty : drawer ?? string.Empty;
-    [RelayCommand] private void SelectWorkspace(string id) { IsPersonalWorkspace = id == "Personal"; OnPropertyChanged(nameof(WorkspaceLabel)); RefreshCollection(); }
+    [RelayCommand] private void OpenWorkspaceManager() => WorkspaceManagerRequested?.Invoke(new WorkspaceManagerViewModel(this));
     [RelayCommand] private void SelectActivity(string id) { Activity.Set(id); SidebarFilter = string.Empty; IsSidebarOpen = true; OnPropertyChanged(nameof(SidebarWatermark)); }
     [RelayCommand] private void SetEnvironment(VariableEnvironment environment) => SelectedEnvironment = environment;
     [RelayCommand] private void SelectEnvironment(VariableEnvironment environment) { SelectedEnvironment = environment; IsEnvironmentOpen = true; }
     [RelayCommand] private void OpenSettings() => SettingsRequested?.Invoke();
+    [RelayCommand] private void OpenAbout() { Preferences.Sections.Set("About PostDesk"); SettingsRequested?.Invoke(); }
+    [RelayCommand] private Task CheckForUpdatesAsync() { OpenAbout(); return Preferences.CheckForUpdatesAsync(); }
+    [RelayCommand] private Task CopyActiveResponseAsync() => ActiveTab?.CopyResponseCommand.ExecuteAsync(null) ?? Task.CompletedTask;
+    [RelayCommand] private void ToggleActiveResponseSearch() => ActiveTab?.ToggleResponseSearchCommand.Execute(null);
     [RelayCommand] private void OpenImport() => ImportRequested?.Invoke(new ImportViewModel(this));
     [RelayCommand] private void OpenSearch() { IsSearchOpen = true; SearchText = string.Empty; OnSearchTextChanged(string.Empty); }
     [RelayCommand] private void CloseSearch() => IsSearchOpen = false;
     [RelayCommand] private void OpenCookies() => ActiveTab?.ResponseTabs.Set("Cookies");
     [RelayCommand] private void CloseActive() { if (ActiveTab is { } tab) Close(tab); }
     [RelayCommand] private void SaveActive() => ActiveTab?.SaveCommand.Execute(null);
+    [RelayCommand] private void SaveActiveAs() => ActiveTab?.SaveAsCommand.Execute(null);
     [RelayCommand] private Task SendActiveAsync() => ActiveTab?.SendCommand.ExecuteAsync(null) ?? Task.CompletedTask;
 
     [RelayCommand]
@@ -475,13 +1020,99 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Activate(tab);
     }
 
+    private CancellationTokenSource? _snippetCopyCts;
+
     [RelayCommand]
     private async Task CopySnippetAsync()
     {
         if (string.IsNullOrEmpty(Snippet)) return;
         await CopyTextAsync(Snippet);
+        _snippetCopyCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _snippetCopyCts = cts;
         CopiedSnippet = true;
+        try
+        {
+            await Task.Delay(1400, cts.Token);
+            CopiedSnippet = false;
+        }
+        catch (TaskCanceledException) { }
     }
 }
 
 public sealed record ConsoleRow(string Time, string Level, string Message);
+
+/// <summary>
+/// 侧边栏环境行视图模型：支持选中预览、行内重命名、复制副本与删除（内置 No Environment 受保护）。
+/// </summary>
+public sealed partial class EnvironmentRow : ObservableObject
+{
+    private readonly MainWindowViewModel _workspace;
+
+    [ObservableProperty] private bool _isActive;
+    [ObservableProperty] private bool _isRenaming;
+    [ObservableProperty] private string _editName = string.Empty;
+
+    internal EnvironmentRow(MainWindowViewModel workspace, VariableEnvironment model, bool isActive)
+    {
+        _workspace = workspace;
+        Model = model;
+        _isActive = isActive;
+    }
+
+    public VariableEnvironment Model { get; }
+    public string Name => Model.Name == "No Environment"
+        ? _workspace.Language.Text("NoEnvironment", "No Environment")
+        : Model.Name;
+    public bool CanModify => Model.Name != "No Environment";
+
+    [RelayCommand]
+    private void Select()
+    {
+        if (IsRenaming) return;
+        _workspace.SelectEnvironmentCommand.Execute(Model);
+    }
+
+    [RelayCommand]
+    private void BeginRename()
+    {
+        if (!CanModify) return;
+        EditName = Model.Name;
+        IsRenaming = true;
+    }
+
+    [RelayCommand]
+    private void CommitRename()
+    {
+        if (!IsRenaming) return;
+        IsRenaming = false;
+        var next = EditName.Trim();
+        if (!string.IsNullOrEmpty(next) && !string.Equals(next, Model.Name, StringComparison.Ordinal))
+            _workspace.RenameEnvironment(Model, next);
+    }
+
+    [RelayCommand]
+    private void CancelRename() => IsRenaming = false;
+
+    [RelayCommand]
+    private void Duplicate() => _workspace.DuplicateEnvironment(Model);
+
+    [RelayCommand]
+    private void Delete() => _workspace.DeleteEnvironment(Model);
+}
+
+/// <summary>
+/// 地址栏联想下拉候选项，支持鼠标点击与上下方向键高亮切换。
+/// </summary>
+public sealed partial class UrlSuggestionItem(string method, string url, string name) : ObservableObject
+{
+    [ObservableProperty] private bool _isHighlighted;
+
+    public string Method { get; } = method;
+    public string Url { get; } = url;
+    public string Name { get; } = name;
+    public bool IsGet => Method is "GET" or "HEAD" or "OPTIONS";
+    public bool IsPost => Method == "POST";
+    public bool IsDelete => Method == "DELETE";
+    public bool IsSpecial => !IsGet && !IsPost && !IsDelete;
+}

@@ -43,6 +43,155 @@
                 <Setter Property="Opacity" Value="0.45" />
             </Style>
         </ControlTheme>
+        <ControlTheme x:Key="PdCheckBoxTheme" TargetType="CheckBox" x:DataType="CheckBox">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="8,0,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate x:DataType="CheckBox">
+                    <Grid x:Name="PdCheckRoot" Background="Transparent" ColumnDefinitions="Auto,*">
+                        <Border x:Name="PdCheckBox"
+                                Width="14"
+                                Height="14"
+                                CornerRadius="3.5"
+                                BorderThickness="1"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                            <Panel>
+                                <Path x:Name="PdTick"
+                                      IsHitTestVisible="False"
+                                      Fill="{x:Null}"
+                                      Stroke="White"
+                                      StrokeThickness="1.4"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      Width="8"
+                                      Height="6"
+                                      Stretch="Uniform"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Data="M0.5,3.2 L2.8,5.5 L7.5,0.5" />
+                                <Path x:Name="PdDash"
+                                      IsHitTestVisible="False"
+                                      Fill="{x:Null}"
+                                      Stroke="White"
+                                      StrokeThickness="1.4"
+                                      StrokeLineCap="Round"
+                                      Width="7"
+                                      Height="2"
+                                      Stretch="Uniform"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Data="M0,1 L7,1" />
+                            </Panel>
+                        </Border>
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Grid.Column="1"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          RecognizesAccessKey="True"
+                                          IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Border#PdCheckBox">
+                <Setter Property="Background" Value="{DynamicResource Input}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+            </Style>
+            <Style Selector="^ /template/ Path#PdTick, ^ /template/ Path#PdDash">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#PdCheckBox">
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#PdCheckBox, ^:indeterminate /template/ Border#PdCheckBox">
+                <Setter Property="Background" Value="{DynamicResource Accent}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Style>
+            <Style Selector="^:checked:pointerover /template/ Border#PdCheckBox, ^:indeterminate:pointerover /template/ Border#PdCheckBox">
+                <Setter Property="Opacity" Value="0.88" />
+            </Style>
+            <Style Selector="^:checked /template/ Path#PdTick">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:indeterminate /template/ Path#PdDash">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:focus-visible /template/ Border#PdCheckBox">
+                <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+        <!-- 独立开关主题：去掉 Fluent2 内置的 OnContent/OffContent 占位列与模糊缩放，确保在左对齐和右对齐场景都严格贴边 -->
+        <ControlTheme x:Key="PdToggleSwitchTheme" TargetType="ToggleSwitch" x:DataType="ToggleSwitch">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="MinWidth" Value="34" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate x:DataType="ToggleSwitch">
+                    <Border x:Name="PdSwitchTrack"
+                            Width="34"
+                            Height="18"
+                            CornerRadius="9"
+                            BorderThickness="1"
+                            Padding="2,0">
+                        <Canvas x:Name="PART_SwitchKnobBounds" Width="28" Height="12" VerticalAlignment="Center">
+                            <Panel x:Name="PART_MovingKnobs" Width="12" Height="12">
+                                <Border x:Name="PdSwitchThumb"
+                                        Width="12"
+                                        Height="12"
+                                        CornerRadius="6" />
+                            </Panel>
+                        </Canvas>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Border#PdSwitchTrack">
+                <Setter Property="Background" Value="{DynamicResource Panel}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PdSwitchThumb">
+                <Setter Property="Background" Value="{DynamicResource Muted}" />
+            </Style>
+            <Style Selector="^ /template/ Panel#PART_MovingKnobs">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <DoubleTransition Property="Canvas.Left" Duration="0:0:0.16" Easing="CubicEaseOut" />
+                    </Transitions>
+                </Setter>
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#PdSwitchTrack">
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#PdSwitchTrack">
+                <Setter Property="Background" Value="{DynamicResource Accent}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#PdSwitchThumb">
+                <Setter Property="Background" Value="White" />
+            </Style>
+            <Style Selector="^:checked:pointerover /template/ Border#PdSwitchTrack">
+                <Setter Property="Opacity" Value="0.88" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
     </Styles.Resources>
     <Style Selector="Window">
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
@@ -213,6 +362,9 @@
         <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Ink}" />
         <Setter Property="PlaceholderForeground" Value="{DynamicResource Muted}" />
     </Style>
+    <Style Selector="TextBox.pd:not(.editor)">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
     <Style Selector="TextBox.pd:pointerover, TextBox.pd:focus">
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     </Style>
@@ -237,10 +389,109 @@
         <Setter Property="Background" Value="{DynamicResource Input}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <Style Selector="ComboBox.pd, NumericUpDown.pd">
+    <Style Selector="NumericUpDown.pd">
         <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="8,0,4,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template">
+            <ControlTemplate x:DataType="NumericUpDown">
+                <Border x:Name="NumericFrame"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ClipToBounds="True">
+                    <ButtonSpinner x:Name="PART_Spinner"
+                                   Background="Transparent"
+                                   BorderThickness="0"
+                                   Padding="0"
+                                   MinHeight="0"
+                                   HorizontalContentAlignment="Stretch"
+                                   VerticalContentAlignment="Stretch"
+                                   AllowSpin="{TemplateBinding AllowSpin}"
+                                   ShowButtonSpinner="{TemplateBinding ShowButtonSpinner}"
+                                   ButtonSpinnerLocation="{TemplateBinding ButtonSpinnerLocation}">
+                        <ButtonSpinner.Template>
+                            <ControlTemplate x:DataType="ButtonSpinner">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <ContentPresenter Grid.Column="0"
+                                                      Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      HorizontalContentAlignment="Stretch"
+                                                      VerticalContentAlignment="Center" />
+                                    <Border Grid.Column="1"
+                                            IsVisible="{TemplateBinding ShowButtonSpinner}"
+                                            Width="20"
+                                            Background="{DynamicResource Panel}"
+                                            BorderBrush="{DynamicResource Line}"
+                                            BorderThickness="1,0,0,0">
+                                        <Grid RowDefinitions="*,1,*">
+                                            <RepeatButton x:Name="PART_IncreaseButton"
+                                                          Grid.Row="0"
+                                                          Classes="pd quiet spinnerBtn"
+                                                          Height="12"
+                                                          Padding="0"
+                                                          CornerRadius="0"
+                                                          Focusable="False"
+                                                          VerticalAlignment="Stretch"
+                                                          HorizontalAlignment="Stretch">
+                                                <Path Classes="glyph" Data="M0,3.5 L3,0.5 L6,3.5" Width="6" Height="4" />
+                                            </RepeatButton>
+                                            <Border Grid.Row="1" Background="{DynamicResource Line}" />
+                                            <RepeatButton x:Name="PART_DecreaseButton"
+                                                          Grid.Row="2"
+                                                          Classes="pd quiet spinnerBtn"
+                                                          Height="12"
+                                                          Padding="0"
+                                                          CornerRadius="0"
+                                                          Focusable="False"
+                                                          VerticalAlignment="Stretch"
+                                                          HorizontalAlignment="Stretch">
+                                                <Path Classes="glyph" Data="M0,0.5 L3,3.5 L6,0.5" Width="6" Height="4" />
+                                            </RepeatButton>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </ControlTemplate>
+                        </ButtonSpinner.Template>
+                        <TextBox x:Name="PART_TextBox"
+                                 Classes="pd embedded"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 Padding="{TemplateBinding Padding}"
+                                 FontSize="{TemplateBinding FontSize}"
+                                 FontFamily="{TemplateBinding FontFamily}"
+                                 Foreground="{TemplateBinding Foreground}"
+                                 HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                 VerticalContentAlignment="Center"
+                                 Text="{TemplateBinding Text}"
+                                 PlaceholderText="{TemplateBinding PlaceholderText}"
+                                 IsReadOnly="{TemplateBinding IsReadOnly}"
+                                 AcceptsReturn="False"
+                                 TextWrapping="NoWrap" />
+                    </ButtonSpinner>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="NumericUpDown.pd:focus-within:not(:error) /template/ Border#NumericFrame">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
+    </Style>
+    <Style Selector="RepeatButton.spinnerBtn">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="RepeatButton.spinnerBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Selected}" />
     </Style>
     <Style Selector="ComboBox.pd">
+        <Setter Property="Height" Value="26" />
         <Setter Property="Background" Value="{DynamicResource Button}" />
         <Setter Property="ItemContainerTheme" Value="{StaticResource PickerOptionTheme}" />
     </Style>
@@ -276,30 +527,75 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
     </Style>
-    <Style Selector="CheckBox.pd, ToggleSwitch.pd">
+    <Style Selector="TextBox.pd.syntaxOverlay, TextBox.pd.syntaxOverlay:pointerover, TextBox.pd.syntaxOverlay:focus">
+        <Setter Property="Foreground" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleSwitch.pd">
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="CheckBox.pd:not(.gridCheck)">
-        <Setter Property="Padding" Value="8,0,0,0" />
+    <Style Selector="CheckBox.pd">
+        <Setter Property="Theme" Value="{StaticResource PdCheckBoxTheme}" />
     </Style>
-    <Style Selector="CheckBox.gridCheck">
-        <Setter Property="RenderTransform" Value="scale(0.8)" />
+    <Style Selector="CheckBox.pd.gridCheck">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
     <Style Selector="ToggleSwitch.settingsToggle">
-        <Setter Property="RenderTransform" Value="scale(0.72)" />
-        <Setter Property="OnContent" Value="" />
-        <Setter Property="OffContent" Value="" />
+        <Setter Property="Theme" Value="{StaticResource PdToggleSwitchTheme}" />
     </Style>
     <Style Selector="MenuFlyoutPresenter.glass, ContextMenu.glass">
         <Setter Property="Background" Value="{DynamicResource MenuGlass}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
+    <!-- 统一非菜单 Flyout 的玻璃外观与 12px 紧凑字号（Popup 不继承 Window.FontSize），避免内外双层套框 -->
+    <Style Selector="FlyoutPresenter.pdFlyout">
+        <Setter Property="Background" Value="{DynamicResource MenuGlass}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
     <Style Selector="MenuItem">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="26" />
+    </Style>
+    <Style Selector="MenuItem.danger">
+        <Setter Property="Foreground" Value="{DynamicResource Error}" />
+    </Style>
+    <Style Selector="Button.pd.navRow">
+        <Setter Property="Padding" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="Grid.navRowHost:pointerover Button.pd.navRow">
+        <Setter Property="Padding" Value="0,0,28,0" />
+    </Style>
+    <Style Selector="Grid.navRowHost:pointerover Button.pd.navRow.folderRow">
+        <Setter Property="Padding" Value="0,0,50,0" />
+    </Style>
+    <Style Selector="StackPanel.navRowActions">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.navRowHost:pointerover StackPanel.navRowActions">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
+    <Style Selector="Grid.navRowHost:pointerover Button.pd.navRow /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Selected}" />
+    </Style>
+    <Style Selector="Button.pd.navRowAction /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.pd.navRowAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Canvas}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
     </Style>
     <Style Selector="Path.glyph">
         <Setter Property="Stroke" Value="{DynamicResource Muted}" />
@@ -310,10 +606,50 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
+    <Style Selector="Path.glyph.folderChevron">
+        <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Path.glyph.folderChevron.expanded">
+        <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
     <Style Selector="Button.active Path.glyph, Path.glyph.accent">
         <Setter Property="Stroke" Value="{DynamicResource Link}" />
     </Style>
     <Style Selector="Button.primary Path.glyph">
+        <Setter Property="Stroke" Value="White" />
+    </Style>
+    <!-- 复制成功反馈动画：原复制图标与绿色对钩平滑交叉淡入淡出 -->
+    <Style Selector="Path.copyIcon">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.copied Path.copyIcon">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Path.copiedCheck">
+        <Setter Property="Stroke" Value="{DynamicResource Get}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.copied Path.copiedCheck">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.primary.copied Path.copiedCheck">
         <Setter Property="Stroke" Value="White" />
     </Style>
     <Style Selector="controls|ChoiceStrip.tabs Border.segmentTrack">
@@ -332,16 +668,49 @@
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="Border.requestTab:pointerover:not(.active)">
-        <Setter Property="Background" Value="{DynamicResource Selected}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource TabHoverStroke}" />
+        <Setter Property="Background" Value="{DynamicResource Canvas}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
     </Style>
     <Style Selector="Border.requestTab.active:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource TabHoverStroke}" />
     </Style>
     <Style Selector="TextBlock.root"><Setter Property="FontWeight" Value="SemiBold" /></Style>
     <Style Selector="Button.pd.status"><Setter Property="Height" Value="23" /><Setter Property="FontSize" Value="11" /></Style>
-    <Style Selector="Button.pd.tabClose"><Setter Property="Opacity" Value="0" /></Style>
-    <Style Selector="Border.requestTab.active Button.tabClose, Border.requestTab:pointerover Button.tabClose, Button.tabClose:focus-visible"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.pd.updatePill">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource Selected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TabHoverStroke}" />
+        <Setter Property="Foreground" Value="{DynamicResource Link}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.pd.updatePill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.pd.updatePill:pointerover">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.pd.updatePill:pointerover Path.glyph">
+        <Setter Property="Stroke" Value="White" />
+    </Style>
+    <Style Selector="Button.pd.tabClose"><Setter Property="Opacity" Value="0" /><Setter Property="IsHitTestVisible" Value="False" /></Style>
+    <Style Selector="Border.requestTab:pointerover Button.tabClose, Button.tabClose:focus-visible">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
+    <Style Selector="Border.requestTab:pointerover Ellipse.tabDirtyDot">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource Button}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
     <Style Selector="Button.pd.tabActivate, Button.pd.tabClose">
         <Setter Property="FocusAdorner" Value="{StaticResource RequestTabFocusAdorner}" />
     </Style>
@@ -349,6 +718,20 @@
                      Button.pd.tabClose:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.requestTab.active Button.pd.tabClose:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Selected}" />
+    </Style>
+    <Style Selector="Border.requestTab:pointerover:not(.active) Button.pd.tabClose:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Canvas}" />
+    </Style>
+    <Style Selector="Border.requestTab:pointerover:not(.active) Button.pd.tabClose:pointerover:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+    </Style>
+    <Style Selector="Border.requestTab.active Button.pd.tabClose:pointerover:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Canvas}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TabHoverStroke}" />
     </Style>
     <Style Selector="Button.pd.tabClose:pointerover Path.glyph">
         <Setter Property="Stroke" Value="{DynamicResource Ink}" />
@@ -358,4 +741,11 @@
     </Style>
     <Style Selector="Border.sidebarSurface"><Setter Property="Background" Value="{DynamicResource Sidebar}" /></Style>
     <Style Selector="Window.nativeSidebar Border.sidebarSurface"><Setter Property="Background" Value="{DynamicResource VibrantSidebar}" /></Style>
+    <Style Selector="Border.sidebarResizeGrip">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.sidebarResizeGrip:pointerover">
+        <Setter Property="Background" Value="{DynamicResource FocusStroke}" />
+        <Setter Property="Opacity" Value="0.35" />
+    </Style>
 </Styles>

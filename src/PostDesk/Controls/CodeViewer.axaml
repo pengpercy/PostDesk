@@ -2,16 +2,16 @@
              xmlns:local="using:PostDesk.Controls" x:Class="PostDesk.Controls.CodeViewer" x:DataType="local:CodeViewer"
              x:Name="Viewer">
     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
-        <Grid ColumnDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*" MinHeight="{Binding #Viewer.Bounds.Height}">
             <Border IsVisible="{Binding #Viewer.ShowLineNumbers}" Background="{DynamicResource Panel}"
                     BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" MinWidth="31" Padding="4,4,5,4">
                 <TextBlock Classes="mono caption" TextAlignment="Right" Text="{Binding #Viewer.LineNumbers}"
                            FontFamily="{Binding #Viewer.EditorFont}" FontSize="{Binding #Viewer.EditorSize}" LineHeight="{Binding #Viewer.RowHeight}" />
             </Border>
-            <local:SyntaxText Grid.Column="1" Classes="mono" Margin="9,4,9,4" Source="{Binding #Viewer.Source}"
-                              Syntax="{Binding #Viewer.Syntax}" Search="{Binding #Viewer.Search}"
-                              FontFamily="{Binding #Viewer.EditorFont}" FontSize="{Binding #Viewer.EditorSize}"
-                              LineHeight="{Binding #Viewer.RowHeight}" TextWrapping="NoWrap" />
+            <local:VirtualizedCodeSurface Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                          Source="{Binding #Viewer.Source}" Syntax="{Binding #Viewer.Syntax}" Search="{Binding #Viewer.Search}"
+                                          EditorFont="{Binding #Viewer.EditorFont}" EditorSize="{Binding #Viewer.EditorSize}"
+                                          RowHeight="{Binding #Viewer.RowHeight}" />
         </Grid>
     </ScrollViewer>
 </UserControl>

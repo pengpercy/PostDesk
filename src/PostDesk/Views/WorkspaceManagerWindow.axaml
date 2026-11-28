@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PostDesk.ViewModels"
+        x:Class="PostDesk.Views.WorkspaceManagerWindow" x:DataType="vm:WorkspaceManagerViewModel"
+        Width="540" Height="470" CanResize="False" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    </Window.KeyBindings>
+    <Border CornerRadius="10" Background="{DynamicResource ImportSurface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" ClipToBounds="True">
+        <Grid RowDefinitions="46,1,Auto,*,1,56">
+            <Grid ColumnDefinitions="*,Auto" Margin="20,0,11,0">
+                <TextBlock Classes="heading" Text="{DynamicResource Str_ManageWorkspaces}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="pd quiet icon" VerticalAlignment="Center" Command="{Binding CloseCommand}">
+                    <Path Classes="glyph" Data="{StaticResource IconClose}" />
+                </Button>
+            </Grid>
+            <Border Grid.Row="1" Classes="hairline" />
+            <Border Grid.Row="2" Margin="20,14,20,10" Padding="12" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_NewWorkspace}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="NewNameBox" Classes="pd" Height="28" Text="{Binding NewName}"
+                                 PlaceholderText="{DynamicResource Str_NewWorkspacePlaceholder}" KeyDown="OnNewNameKeyDown" />
+                        <Button Grid.Column="1" Classes="pd primary" MinWidth="78" Height="28" IsEnabled="{Binding CanCreate}"
+                                Content="{DynamicResource Str_Create}" Command="{Binding CreateCommand}" />
+                    </Grid>
+                    <TextBox Classes="pd" Height="26" Text="{Binding NewDescription}"
+                             PlaceholderText="{DynamicResource Str_WorkspaceDescriptionPlaceholder}" KeyDown="OnNewNameKeyDown" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="3" Margin="20,0,20,14" Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Workspaces}" Margin="4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkspaceItem">
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,8">
+                                    <Panel>
+                                        <Grid IsVisible="{Binding !IsEditing}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                            <Path Classes="glyph" Data="{StaticResource IconFolder}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    <Border Classes="badge" IsVisible="{Binding IsActive}" Padding="6,1">
+                                                        <TextBlock Text="{DynamicResource Str_CurrentWorkspace}" FontSize="10" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Classes="caption" Text="{Binding SummaryText}" />
+                                                    <TextBlock Classes="caption" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                                               IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <Button Classes="pd quiet" Height="24" Padding="8,0" IsVisible="{Binding !IsActive}"
+                                                        Content="{DynamicResource Str_Switch}" Command="{Binding SwitchCommand}" />
+                                                <Button Classes="pd quiet" Height="24" Padding="8,0"
+                                                        Content="{DynamicResource Str_Edit}" Command="{Binding BeginEditCommand}" />
+                                                <Button Classes="pd quiet" Height="24" Padding="8,0" Foreground="{DynamicResource Error}"
+                                                        IsEnabled="{Binding CanDelete}" Content="{DynamicResource Str_Delete}" Command="{Binding DeleteCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid IsVisible="{Binding IsEditing}" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+                                            <TextBox Classes="pd" Height="26" Text="{Binding EditName}" KeyDown="OnEditKeyDown" PropertyChanged="OnEditBoxPropertyChanged" />
+                                            <Button Grid.Column="1" Classes="pd primary" Height="26" Padding="10,0" Content="{DynamicResource Str_Save}" Command="{Binding CommitEditCommand}" />
+                                            <Button Grid.Column="2" Classes="pd quiet" Height="26" Padding="8,0" Content="{DynamicResource Str_Cancel}" Command="{Binding CancelEditCommand}" />
+                                            <TextBox Grid.Row="1" Grid.ColumnSpan="3" Classes="pd" Height="26" Text="{Binding EditDescription}"
+                                                     PlaceholderText="{DynamicResource Str_WorkspaceDescriptionPlaceholder}" KeyDown="OnEditKeyDown" />
+                                        </Grid>
+                                    </Panel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Row="4" Classes="hairline" />
+            <Button Grid.Row="5" Classes="pd" MinWidth="84" Height="28" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0"
+                    Content="{DynamicResource Str_Close}" Command="{Binding CloseCommand}" />
+        </Grid>
+    </Border>
+</Window>

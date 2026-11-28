@@ -14,11 +14,30 @@ public sealed class SlidingSidebar : Decorator
             validate: width => double.IsFinite(width) && width >= 0);
 
     private readonly SlideAnimation _motion;
+    private bool _suppressAnimation;
 
     public SlidingSidebar()
     {
         _motion = new SlideAnimation(this, 240);
         ClipToBounds = true;
+    }
+
+    public void ResizeImmediate(double width)
+    {
+        var clamped = Math.Clamp(width, 170, 480);
+        _motion.Stop();
+        _suppressAnimation = true;
+        try
+        {
+            ExpandedWidth = clamped;
+            if (IsOpen)
+                SetWidth(clamped);
+        }
+        finally
+        {
+            _suppressAnimation = false;
+        }
+        InvalidateMeasure();
     }
 
     public bool IsOpen
@@ -42,6 +61,7 @@ public sealed class SlidingSidebar : Decorator
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (_suppressAnimation) return;
         if (change.Property != IsOpenProperty && change.Property != ExpandedWidthProperty) return;
 
         var target = IsOpen ? ExpandedWidth : 0;

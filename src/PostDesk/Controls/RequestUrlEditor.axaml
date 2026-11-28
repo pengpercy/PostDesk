@@ -1,13 +1,39 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:PostDesk.Controls" x:Class="PostDesk.Controls.RequestUrlEditor" x:DataType="local:RequestUrlEditor"
+             xmlns:local="using:PostDesk.Controls" xmlns:vm="using:PostDesk.ViewModels"
+             x:Class="PostDesk.Controls.RequestUrlEditor" x:DataType="local:RequestUrlEditor"
              x:Name="UrlEditor">
     <Panel>
         <TextBox x:Name="Input" Classes="pd embedded mono" FontSize="13" Text="{Binding #UrlEditor.Url, Mode=TwoWay}"
-                 Padding="8,0" VerticalContentAlignment="Center" PlaceholderText="https://" GotFocus="InputGotFocus" LostFocus="InputLostFocus" />
+                 Padding="8,0" VerticalContentAlignment="Center" PlaceholderText="{DynamicResource Str_UrlPlaceholder}"
+                 GotFocus="InputGotFocus" LostFocus="InputLostFocus" PastingFromClipboard="InputPasting" />
         <Border x:Name="Display" Background="{DynamicResource Input}" Padding="8,0" PointerPressed="DisplayPressed"
                 Cursor="Ibeam" IsVisible="False" ClipToBounds="True">
             <local:SyntaxText Classes="mono" FontSize="13" Source="{Binding #UrlEditor.Url}" Syntax="URL"
                               TextWrapping="NoWrap" VerticalAlignment="Center" IsHitTestVisible="False" />
         </Border>
+        <Popup x:Name="SuggestionPopup" PlacementTarget="{Binding #Input}" Placement="BottomEdgeAlignedLeft" VerticalOffset="4"
+               IsLightDismissEnabled="False">
+            <Border Width="{Binding #Input.Bounds.Width}" MaxHeight="240" Padding="4"
+                    Background="{DynamicResource MenuGlass}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8"
+                    BoxShadow="0 8 24 0 #30000000">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="SuggestionList" ItemsSource="{Binding #UrlEditor.Suggestions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:UrlSuggestionItem">
+                                <Button Classes="pd quiet" Classes.active="{Binding IsHighlighted}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Height="28" Padding="8,0" Click="SuggestionClicked">
+                                    <Grid ColumnDefinitions="42,*" ColumnSpacing="8">
+                                        <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
+                                                   Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}"
+                                                   FontSize="10" FontWeight="SemiBold" Text="{Binding Method}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Url}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+        </Popup>
     </Panel>
 </UserControl>

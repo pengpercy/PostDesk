@@ -43,7 +43,12 @@
                         <TextBox Grid.Column="2" Classes="pd" IsVisible="{Binding IsResponseSearchOpen}" Text="{Binding ResponseSearchText}" Height="24" PlaceholderText="{DynamicResource Str_SearchResponse}" />
                         <StackPanel Grid.Column="3" Orientation="Horizontal">
                             <Button Classes="pd quiet icon" Height="24" Command="{Binding ToggleResponseSearchCommand}" ToolTip.Tip="{DynamicResource Str_SearchResponse}"><Path Classes="glyph" Data="{StaticResource IconSearch}" /></Button>
-                            <Button Classes="pd quiet icon" Height="24" Command="{Binding CopyResponseCommand}" ToolTip.Tip="{DynamicResource Str_CopyResponse}"><Path Classes="glyph" Data="{StaticResource IconCopy}" /></Button>
+                            <Button Classes="pd quiet icon" Classes.copied="{Binding IsResponseCopied}" Height="24" Command="{Binding CopyResponseCommand}" ToolTip.Tip="{DynamicResource Str_CopyResponse}">
+                                <Panel Width="11" Height="11">
+                                    <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" />
+                                    <Path Classes="glyph copiedCheck" Data="{StaticResource IconCheck}" />
+                                </Panel>
+                            </Button>
                         </StackPanel>
                     </Grid>
                     <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,4,0,0">
@@ -51,9 +56,16 @@
                             <c:CodeViewer IsVisible="{Binding PrettyResponse}" Source="{Binding ResponseText}" Syntax="{Binding ResponseFormat}" Search="{Binding ResponseSearchText}"
                                           EditorSize="{Binding Preferences.EditorFontSize}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
                             <TextBox IsVisible="{Binding RawResponse}" Classes="pd editor" IsReadOnly="True" Text="{Binding ResponseRawText, Mode=OneWay}" BorderThickness="0" Background="Transparent" />
-                            <ScrollViewer IsVisible="{Binding PreviewResponse}">
-                                <SelectableTextBlock Text="{Binding ResponseText}" TextWrapping="Wrap" Padding="10" />
-                            </ScrollViewer>
+                            <Panel IsVisible="{Binding PreviewResponse}">
+                                <c:NativeHtmlPreview x:Name="HtmlPreview" IsVisible="{Binding ShowHtmlWebPreview}"
+                                                     Html="{Binding ResponseText}" BaseUrl="{Binding Url}" />
+                                <ScrollViewer IsVisible="{Binding ShowPlainPreview}">
+                                    <SelectableTextBlock Text="{Binding ResponseText}" TextWrapping="Wrap" Padding="10" />
+                                </ScrollViewer>
+                                <ScrollViewer IsVisible="{Binding !#HtmlPreview.IsSupported}">
+                                    <SelectableTextBlock IsVisible="{Binding ShowHtmlWebPreview}" Text="{Binding ResponseText}" TextWrapping="Wrap" Padding="10" />
+                                </ScrollViewer>
+                            </Panel>
                         </Panel>
                     </Border>
                     <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">

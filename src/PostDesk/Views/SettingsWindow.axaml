@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls" xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="PostDesk.Views.SettingsWindow" x:DataType="vm:SettingsWindowViewModel" x:Name="SettingsRoot"
-        Title="{DynamicResource Str_Settings}" Width="800" Height="480" CanResize="False" WindowStartupLocation="CenterOwner"
+        Title="{DynamicResource Str_Settings}" Width="800" Height="480" CanResize="False" CanMaximize="False" WindowStartupLocation="CenterOwner"
         ExtendClientAreaToDecorationsHint="True" WindowDecorations="Full" ExtendClientAreaTitleBarHeightHint="40"
         Icon="avares://PostDesk/Assets/Branding/app_icon.png">
     <Window.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" /></Window.KeyBindings>
@@ -36,9 +36,9 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <StackPanel VerticalAlignment="Center" Spacing="4"><TextBlock Text="{DynamicResource Str_AppLanguage}" VerticalAlignment="Center" /><TextBlock Classes="caption" Text="{DynamicResource Str_ChangeTheInterfaceLanguageImmediately}" /></StackPanel>
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="166" ItemsSource="{Binding Languages.Options}" SelectedItem="{Binding Languages.Selected}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="166" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding Languages.Options}" SelectedItem="{Binding Languages.Selected}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,13,0,7">
@@ -47,13 +47,13 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_ReopenLastWorkspace}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ToggleSwitch Classes="pd settingsToggle" IsChecked="{Binding ReopenWorkspace}" /></Border>
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding ReopenWorkspace}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_RestoreRequestTabs}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ToggleSwitch Classes="pd settingsToggle" IsChecked="{Binding RestoreTabs}" /></Border>
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding RestoreTabs}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,13,0,7">
@@ -62,15 +62,15 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_DefaultProtocol}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="112" ItemsSource="{Binding DefaultProtocol.Options}" SelectedItem="{Binding DefaultProtocol.Selected}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="112" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding DefaultProtocol.Options}" SelectedItem="{Binding DefaultProtocol.Selected}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_RequestAndResponseLayout}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><c:ChoiceStrip DataContext="{Binding Layout}" /></Border>
+                            <c:ChoiceStrip Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" DataContext="{Binding Layout}" />
                         </Grid>
                     </Border>
                 </StackPanel>
@@ -79,19 +79,21 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_Theme}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><c:ChoiceStrip DataContext="{Binding Themes}" /></Border>
+                            <c:ChoiceStrip Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" DataContext="{Binding Themes}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_AccentColor}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="166" ItemsSource="{Binding AccentOptions}" SelectedItem="{Binding AccentPreference}" /></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="166" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding Accents.Options}" SelectedItem="{Binding Accents.Selected}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_Density}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><c:ChoiceStrip DataContext="{Binding Density}" /></Border>
+                            <c:ChoiceStrip Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" DataContext="{Binding Density}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,13,0,7">
@@ -100,21 +102,21 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_EditorFont}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="112" ItemsSource="{Binding EditorFonts}" SelectedItem="{Binding EditorFont}" /></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="112" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding EditorFonts}" SelectedItem="{Binding EditorFont}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_FontSize}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="68" ItemsSource="{Binding EditorSizes}" SelectedItem="{Binding EditorFontSize}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0} pt'}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="80" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding EditorSizes}" SelectedItem="{Binding EditorFontSize}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0} pt'}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_ShowLineNumbers}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ToggleSwitch Classes="pd settingsToggle" IsChecked="{Binding ShowLineNumbers}" /></Border>
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding ShowLineNumbers}" />
                         </Grid>
                     </Border>
                 </StackPanel>
@@ -126,15 +128,15 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_ProxyMode}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="174" ItemsSource="{Binding ProxyModes.Options}" SelectedItem="{Binding ProxyModes.Selected}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="174" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding ProxyModes.Options}" SelectedItem="{Binding ProxyModes.Selected}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6" IsVisible="{Binding ShowCustomProxy}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_Proxy}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><TextBox Classes="pd mono" Text="{Binding ProxyUrl}" Width="245" PlaceholderText="http://127.0.0.1:8080" /></Border>
+                            <TextBox Grid.Column="1" Classes="pd mono" HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding ProxyUrl}" Width="245" PlaceholderText="http://127.0.0.1:8080" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,13,0,7">
@@ -143,21 +145,21 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_VerifyTLSCertificates}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ToggleSwitch Classes="pd settingsToggle" IsChecked="{Binding VerifySsl}" /></Border>
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding VerifySsl}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_RequestTimeout}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="112" ItemsSource="{Binding Timeouts}" SelectedItem="{Binding TimeoutSeconds}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} s'}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="112" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding Timeouts}" SelectedItem="{Binding TimeoutSeconds}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} s'}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_ClientCertificates}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><Button Classes="pd" MinWidth="88" Content="{DynamicResource Str_Manage}" Command="{Binding ToggleCertificatesCommand}" /></Border>
+                            <Button Grid.Column="1" Classes="pd" MinWidth="88" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{DynamicResource Str_Manage}" Command="{Binding ToggleCertificatesCommand}" />
                         </Grid>
                     </Border>
                     <TextBlock IsVisible="{Binding ShowCertificates}" Classes="caption" Margin="0,9" Text="{DynamicResource Str_NoClientCertificates}" />
@@ -170,7 +172,7 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_WorkspaceLocation}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><Button Classes="pd" Content="{Binding OpenFolderLabel}" Command="{Binding ShowWorkspaceCommand}" ToolTip.Tip="{Binding WorkspaceLocation}" /></Border>
+                            <Button Grid.Column="1" Classes="pd" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{Binding OpenFolderLabel}" Command="{Binding ShowWorkspaceCommand}" ToolTip.Tip="{Binding WorkspaceLocation}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,13,0,7">
@@ -179,13 +181,13 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_ImportPostmanOrCurl}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><Button Classes="pd" MinWidth="88" Content="{DynamicResource Str_Import}" Command="{Binding OpenImportCommand}" /></Border>
+                            <Button Grid.Column="1" Classes="pd" MinWidth="88" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{DynamicResource Str_Import}" Command="{Binding OpenImportCommand}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_ExportCollections}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><Button Classes="pd" MinWidth="88" Content="{DynamicResource Str_Export}" Command="{Binding ExportCommand}" /></Border>
+                            <Button Grid.Column="1" Classes="pd" MinWidth="88" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{DynamicResource Str_Export}" Command="{Binding ExportCommand}" />
                         </Grid>
                     </Border>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,13,0,7">
@@ -194,15 +196,37 @@
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{DynamicResource Str_RetentionPeriod}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" VerticalAlignment="Center"><ComboBox Classes="pd" Width="112" ItemsSource="{Binding RetentionOptions}" SelectedItem="{Binding RetentionDays}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} d'}" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox></Border>
+                            <ComboBox Grid.Column="1" Classes="pd" Width="112" HorizontalAlignment="Right" VerticalAlignment="Center" ItemsSource="{Binding RetentionOptions}" SelectedItem="{Binding RetentionDays}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} d'}" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </Border>
                 </StackPanel>
                 <StackPanel IsVisible="{Binding ShowAbout}">
                     <TextBlock Classes="heading" Margin="0,0,0,18" Text="{DynamicResource Str_AboutPostDesk}" />
-                    <StackPanel Orientation="Horizontal" Spacing="14"><Image Width="64" Height="64" Source="avares://PostDesk/Assets/Branding/app_icon.png" /><StackPanel VerticalAlignment="Center" Spacing="5"><TextBlock Classes="sectionHeading" Text="PostDesk" /><TextBlock Classes="caption mono" Text="{Binding BuildText}" /></StackPanel></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
+                        <Image Width="64" Height="64" Source="avares://PostDesk/Assets/Branding/app_icon.png" />
+                        <StackPanel VerticalAlignment="Center" Spacing="5">
+                            <TextBlock Classes="sectionHeading" Text="PostDesk" />
+                            <TextBlock Classes="caption mono" Text="{Binding BuildText}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,1" MinHeight="41" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{Binding AutoCheckUpdatesLabel}" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding AutoCheckUpdates}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Spacing="10" Margin="0,14,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="pd" Content="{Binding UpdateButtonLabel}" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding CanCheckUpdate}" />
+                            <Button Classes="pd primary" Content="{Binding InstallUpdateLabel}" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding HasUpdateAvailable}" IsEnabled="{Binding CanCheckUpdate}" />
+                            <Button Classes="pd quiet" Content="{Binding OpenReleasePageLabel}" Command="{Binding OpenReleasePageCommand}" />
+                        </StackPanel>
+                        <ProgressBar IsVisible="{Binding IsDownloadingUpdate}" Value="{Binding DownloadProgress}" Minimum="0" Maximum="100" Height="6" />
+                        <TextBlock Classes="caption" Text="{Binding UpdateStatus}" TextWrapping="Wrap"
+                                   IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                 </StackPanel>
             </Panel>
         </ScrollViewer>
