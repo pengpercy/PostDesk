@@ -92,7 +92,7 @@ public sealed class RoundedSelectionOverlay : Control
 
     private void RefreshBrush()
     {
-        _selectionBrush = Application.Current?.TryGetResource("Selected", ActualThemeVariant, out var value) == true
+        _selectionBrush = Application.Current?.TryGetResource("CodeSelection", ActualThemeVariant, out var value) == true
             ? value as IBrush
             : null;
     }

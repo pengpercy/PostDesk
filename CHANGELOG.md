@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.5
+
+### 中文
+
+- **代码选区**：浅色模式下使用更清晰的蓝色选区背景，选中文字时保留原有的语法高亮和文字颜色。
+- **弹出菜单**：另存为、发送并下载及复用同一主题的菜单和子菜单改用更细、更淡的描边。
+- **macOS 标题栏**：双击标签栏旁或工具栏上方的留白可切换最大化和还原，恢复窗口原来的大小和位置。
+
+---
+
+### English
+
+- **Code selection**: Improved selection visibility in the light theme and preserved syntax highlighting and text colors in selected code.
+- **Popup menus**: Thinned and softened the outlines on Save As, Send and Download, and other menus and submenus that share the theme.
+- **macOS title bar**: Double-clicking empty space next to the tabs or above the toolbar now toggles maximization and restores the original window size and position.
+
 ## 0.2.4
 
 ### 中文

@@ -336,14 +336,12 @@ public partial class MainWindow : Window
 
     private void DragTitleBar(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        // ElementRole="TitleBar" already handles native double-click zoom/maximize on macOS/Windows.
-        // Only start move-drag on single click so double-clicking does not immediately restore.
-        if (e.ClickCount == 1)
-        {
-            BeginMoveDrag(e);
-            e.Handled = true;
-        }
+        // The macOS backend handles both drag and double-click on TitleBar elements.
+        if (OperatingSystem.IsMacOS() || e.ClickCount != 1
+            || e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed) return;
+
+        BeginMoveDrag(e);
+        e.Handled = true;
     }
 
     private void DragSidebarEmptySpace(object? sender, PointerPressedEventArgs e)

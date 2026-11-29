@@ -1,9 +1,11 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <FontFamily x:Key="UiFont">.AppleSystemUIFont, SF Pro Text, PingFang SC, Segoe UI, fonts:Inter#Inter</FontFamily>
     <FontFamily x:Key="MonoFont">SF Mono, Menlo, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+    <Thickness x:Key="MenuFlyoutPresenterThemeBorderThickness">0.5</Thickness>
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="MenuGlass" Color="#D9FDFEFF" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#30000000" />
             <SolidColorBrush x:Key="Canvas" Color="#FFFFFF" />
             <SolidColorBrush x:Key="Chrome" Color="#F4F5F7" />
             <SolidColorBrush x:Key="Rail" Color="#E9EDF2" />
@@ -21,6 +23,7 @@
             <SolidColorBrush x:Key="FocusOutline" Color="#779ED5" />
             <SolidColorBrush x:Key="Link" Color="#195CBD" />
             <SolidColorBrush x:Key="Selected" Color="#E1ECFC" />
+            <SolidColorBrush x:Key="CodeSelection" Color="#BBDDFF" />
             <SolidColorBrush x:Key="TabHoverStroke" Color="#B8CEF0" />
             <SolidColorBrush x:Key="SuccessTile" Color="#E4F3E9" />
             <SolidColorBrush x:Key="Post" Color="#835011" />
@@ -44,6 +47,7 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="MenuGlass" Color="#D930343C" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#26FFFFFF" />
             <SolidColorBrush x:Key="Canvas" Color="#1E1E1E" />
             <SolidColorBrush x:Key="Chrome" Color="#27292E" />
             <SolidColorBrush x:Key="Rail" Color="#20242B" />
@@ -61,6 +65,7 @@
             <SolidColorBrush x:Key="FocusOutline" Color="#6387BF" />
             <SolidColorBrush x:Key="Link" Color="#8DBAFF" />
             <SolidColorBrush x:Key="Selected" Color="#293D60" />
+            <SolidColorBrush x:Key="CodeSelection" Color="#293D60" />
             <SolidColorBrush x:Key="TabHoverStroke" Color="#46628D" />
             <SolidColorBrush x:Key="SuccessTile" Color="#21372D" />
             <SolidColorBrush x:Key="Post" Color="#EAB76F" />

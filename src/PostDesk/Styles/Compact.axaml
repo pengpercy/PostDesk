@@ -522,6 +522,8 @@
     <Style Selector="TextBox.pd.editor">
         <Setter Property="Padding" Value="9,4" />
         <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource CodeSelection}" />
+        <Setter Property="SelectionForegroundBrush" Value="{x:Null}" />
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="AcceptsTab" Value="True" />
         <Setter Property="TextWrapping" Value="NoWrap" />
@@ -547,14 +549,13 @@
     </Style>
     <Style Selector="MenuFlyoutPresenter.glass, ContextMenu.glass">
         <Setter Property="Background" Value="{DynamicResource MenuGlass}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
     <!-- 统一非菜单 Flyout 的玻璃外观与 12px 紧凑字号（Popup 不继承 Window.FontSize），避免内外双层套框 -->
     <Style Selector="FlyoutPresenter.pdFlyout">
         <Setter Property="Background" Value="{DynamicResource MenuGlass}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MenuFlyoutPresenterBorderBrush}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource MenuFlyoutPresenterThemeBorderThickness}" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="6" />
         <Setter Property="MinWidth" Value="0" />

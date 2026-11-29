@@ -454,7 +454,7 @@ public sealed partial class VirtualizedCodeSurface : Control
     private void RefreshBrushes()
     {
         _inkBrush = ResolveBrush("Ink");
-        _selectionBrush = ResolveBrush("Selected");
+        _selectionBrush = ResolveBrush("CodeSelection");
         _keyBrush = ResolveBrush("JsonKey");
         _stringBrush = ResolveBrush("JsonString");
         _numberBrush = ResolveBrush("JsonNumber");

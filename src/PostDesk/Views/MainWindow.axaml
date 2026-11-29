@@ -117,7 +117,8 @@
         <KeyBinding Gesture="Escape" Command="{Binding CloseSearchCommand}" />
     </Window.KeyBindings>
     <Grid RowDefinitions="40,*,25">
-        <Border Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+        <Border Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+                chrome:WindowDecorationProperties.ElementRole="TitleBar">
             <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
                 <Border Width="{Binding LeftCaptionInset}" IsVisible="{Binding ButtonsOnLeft}" />
                 <Image Grid.Column="0" IsVisible="{Binding !ButtonsOnLeft}" Margin="12,0,6,0" Width="20" Height="20"
@@ -174,7 +175,7 @@
                         </Button.Flyout>
                     </Button>
                 </StackPanel>
-                <Border Grid.Column="2" Background="{DynamicResource Line}" Width="1" Height="18" Margin="7,0,8,0" />
+                <Border Grid.Column="2" Background="{DynamicResource Line}" Width="1" Height="18" Margin="7,0,8,0" IsHitTestVisible="False" />
                 <Border x:Name="TabBarTrack" Grid.Column="3" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar" />
                 <Grid Grid.Column="3" ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="0,0,12,0"
                       chrome:WindowDecorationProperties.ElementRole="User">
