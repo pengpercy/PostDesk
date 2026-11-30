@@ -90,7 +90,7 @@ public sealed partial class NavigationRow : ObservableObject
     private void Open()
     {
         if (IsRenaming) return;
-        if (Request is { } tab) _workspace.Activate(tab);
+        if (Request is { } tab) _workspace.OpenCollectionRequest(tab);
         else IsExpanded = !IsExpanded;
     }
 

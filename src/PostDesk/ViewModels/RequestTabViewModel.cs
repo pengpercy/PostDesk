@@ -118,6 +118,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
         BodyModes = new(_language, ("None", "None"), ("FormData", "Form Data"), ("UrlEncoded", "x-www-form-urlencoded"),
             ("Raw", "Raw"), ("Binary", "Binary"), ("GraphQL", "GraphQL"));
         BodyModes.Set(definition.Body.Mode.ToString());
+        SelectDefaultRequestPane();
         AuthTypes = new(_language, ("Inherit", "Inherit auth from parent"), ("NoAuth", "No authentication"),
             ("ApiKey", "API Key"), ("Bearer", "Bearer Token"), ("Basic", "Basic Auth"), ("OAuth2", "OAuth 2.0"),
             ("Digest", "Digest Auth"), ("OAuth1", "OAuth 1.0"), ("AwsSigV4", "AWS Signature"), ("Hawk", "Hawk"),
@@ -137,6 +138,17 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public IReadOnlyList<CollectionFolder>? FolderChain { get; }
     public RequestProtocol Kind => _definition.Protocol;
     public bool IsHttp => Kind is RequestProtocol.Http or RequestProtocol.GraphQL or RequestProtocol.Soap;
+
+    internal void SelectDefaultRequestPane()
+    {
+        if (!IsHttp) return;
+        RequestTabs.Set(Method.Trim().ToUpperInvariant() switch
+        {
+            "POST" or "PUT" or "PATCH" => "Body",
+            "GET" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT" => "Params",
+            _ => BodyModes.Value == "None" ? "Params" : "Body"
+        });
+    }
     public string Badge => Kind switch
     {
         RequestProtocol.Grpc => "gRPC",

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using PostDesk.Core.Models;
 using PostDesk.Core.Storage;
 using Xunit;
@@ -39,6 +41,53 @@ public sealed class PostDeskStoreTests : IDisposable
 
         var reopened = new PostDeskStore(_dbPath);
         Assert.Empty(reopened.LoadEnvironments());
+    }
+
+    [Fact]
+    public void DeleteWorkspace_RemovesOnlyItsCollectionsAndDoesNotRecreateWorkspace()
+    {
+        var store = new PostDeskStore(_dbPath);
+        store.SaveWorkspace("logistics", "Logistics", "");
+        store.SaveWorkspace("personal", "Personal", "");
+        store.SaveWorkspace("team", "Team", "Shared API");
+        var keep = new ApiCollection { Name = "Keep" };
+        var remove = new ApiCollection { Name = "Remove" };
+        store.SaveCollection(keep, "team");
+        store.SaveCollection(remove, "logistics");
+        keep.Name = "Updated";
+        store.SaveCollection(keep);
+
+        store.DeleteWorkspace("logistics");
+
+        var reopened = new PostDeskStore(_dbPath);
+        Assert.Equal(new[] { "personal", "team" }, reopened.LoadWorkspaces().Select(workspace => workspace.Id));
+        Assert.Contains(("team", "Team", "Shared API"), reopened.LoadWorkspaces());
+        Assert.Equal(keep.Id, Assert.Single(reopened.LoadCollections("team")).Id);
+        Assert.Equal("Updated", Assert.Single(reopened.LoadCollections()).Name);
+        Assert.Empty(reopened.LoadCollections("logistics"));
+    }
+
+    [Fact]
+    public void ExistingDatabase_AssignsLegacyCollectionsToLogistics()
+    {
+        var collection = new ApiCollection { Name = "Legacy API" };
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _dbPath }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE collections (id TEXT PRIMARY KEY, name TEXT NOT NULL, payload TEXT NOT NULL, updated_at TEXT NOT NULL);
+                INSERT INTO collections VALUES ($id, $name, $payload, '');
+                """;
+            command.Parameters.AddWithValue("$id", collection.Id);
+            command.Parameters.AddWithValue("$name", collection.Name);
+            command.Parameters.AddWithValue("$payload", JsonSerializer.Serialize(collection, PostDeskJsonContext.Default.ApiCollection));
+            command.ExecuteNonQuery();
+        }
+
+        var migrated = new PostDeskStore(_dbPath);
+        Assert.Equal(collection.Id, Assert.Single(migrated.LoadCollections("logistics")).Id);
+        Assert.Empty(migrated.LoadCollections("personal"));
     }
 
     [Fact]

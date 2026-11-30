@@ -25,13 +25,21 @@ public sealed class PostDeskStore
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
+        using var transaction = conn.BeginTransaction();
         using var cmd = conn.CreateCommand();
+        cmd.Transaction = transaction;
         cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS workspaces (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS collections (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 payload TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                workspace_id TEXT NOT NULL DEFAULT 'logistics'
             );
             CREATE TABLE IF NOT EXISTS environments (
                 id TEXT PRIMARY KEY,
@@ -51,33 +59,89 @@ public sealed class PostDeskStore
             CREATE INDEX IF NOT EXISTS idx_history_executed_at ON history(executed_at DESC);
             """;
         cmd.ExecuteNonQuery();
+
+        // Collections in older databases were all loaded into the Logistics workspace.
+        cmd.CommandText = "SELECT 1 FROM pragma_table_info('collections') WHERE name = 'workspace_id';";
+        if (cmd.ExecuteScalar() is null)
+        {
+            cmd.CommandText = "ALTER TABLE collections ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'logistics';";
+            cmd.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
-    public void SaveCollection(ApiCollection collection)
+    public void SaveWorkspace(string id, string name, string description)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO workspaces (id, name, description) VALUES ($id, $name, $description)
+            ON CONFLICT(id) DO UPDATE SET name = excluded.name, description = excluded.description;
+            """;
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$name", name);
+        cmd.Parameters.AddWithValue("$description", description);
+        cmd.ExecuteNonQuery();
+    }
+
+    public List<(string Id, string Name, string Description)> LoadWorkspaces()
+    {
+        var workspaces = new List<(string, string, string)>();
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT id, name, description FROM workspaces ORDER BY rowid;";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            workspaces.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+        return workspaces;
+    }
+
+    public void DeleteWorkspace(string id)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var transaction = conn.BeginTransaction();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            DELETE FROM collections WHERE workspace_id = $id;
+            DELETE FROM workspaces WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+        transaction.Commit();
+    }
+
+    public void SaveCollection(ApiCollection collection, string? workspaceId = null)
     {
         var json = JsonSerializer.Serialize(collection, PostDeskJsonContext.Default.ApiCollection);
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO collections (id, name, payload, updated_at)
-            VALUES ($id, $name, $payload, $updated)
-            ON CONFLICT(id) DO UPDATE SET name = excluded.name, payload = excluded.payload, updated_at = excluded.updated_at;
+            INSERT INTO collections (id, name, payload, updated_at, workspace_id)
+            VALUES ($id, $name, $payload, $updated, COALESCE($workspace, 'logistics'))
+            ON CONFLICT(id) DO UPDATE SET name = excluded.name, payload = excluded.payload,
+                updated_at = excluded.updated_at, workspace_id = COALESCE($workspace, collections.workspace_id);
             """;
         cmd.Parameters.AddWithValue("$id", collection.Id);
         cmd.Parameters.AddWithValue("$name", collection.Name);
         cmd.Parameters.AddWithValue("$payload", json);
         cmd.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
+        cmd.Parameters.AddWithValue("$workspace", (object?)workspaceId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
-    public List<ApiCollection> LoadCollections()
+    public List<ApiCollection> LoadCollections(string? workspaceId = null)
     {
         var list = new List<ApiCollection>();
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT payload FROM collections ORDER BY name COLLATE NOCASE;";
+        cmd.CommandText = "SELECT payload FROM collections WHERE $workspace IS NULL OR workspace_id = $workspace ORDER BY name COLLATE NOCASE;";
+        cmd.Parameters.AddWithValue("$workspace", (object?)workspaceId ?? DBNull.Value);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {

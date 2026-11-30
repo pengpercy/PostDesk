@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.6
+
+### 中文
+
+- **工作区与环境持久化修复**：删除工作区或环境后重启应用不再恢复。同名环境分别保存、分别删除；导入包含相同环境 ID 的文件时更新原环境而不是重复添加。工作区名称、描述与当前活动工作区持久化到 SQLite，旧数据库中的集合自动迁移到 Logistics 工作区。
+- **请求标签页与集合恢复**：重启后按所属集合恢复已打开的请求，集合已删除的标签不再复活；删除集合或工作区时同步关闭其请求标签页并清理保存的会话，避免残留无效引用。
+- **按方法选择默认页签**：从集合打开请求时，`POST`、`PUT`、`PATCH` 定位到 **Body**，`GET`、`HEAD`、`OPTIONS`、`TRACE`、`CONNECT` 定位到 **Params**；`DELETE` 与自定义方法按是否有请求体选择 Body 或 Params。已打开的请求保留用户手动选中的页签。
+
+---
+
+### English
+
+- **Workspace & Environment Persistence Fixes**: Deleted workspaces and environments no longer reappear after restarting the app. Environments with the same name are saved and deleted independently, and re-importing a file with an existing environment ID updates that environment instead of adding a duplicate. Workspace names, descriptions, and the active workspace are persisted to SQLite, and collections in older databases migrate automatically to the Logistics workspace.
+- **Request Tab & Collection Restoration**: Open requests are restored under their owning collection after restart, and tabs whose collection was deleted no longer come back. Deleting a collection or workspace closes its request tabs and prunes the saved session, so no invalid references remain.
+- **Method-Aware Default Tab**: Opening a request from a collection now lands on **Body** for `POST`, `PUT`, and `PATCH`, and on **Params** for `GET`, `HEAD`, `OPTIONS`, `TRACE`, and `CONNECT`. `DELETE` and custom methods choose Body or Params depending on whether a request body is present. Already-open requests keep the tab the user selected manually.
+
 ## 0.2.5
 
 ### 中文
