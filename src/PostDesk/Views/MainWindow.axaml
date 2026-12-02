@@ -82,6 +82,17 @@
             <Separator />
             <MenuItem Header="{DynamicResource Str_Clear}" Command="{Binding ClearAllCommand}" x:DataType="vm:HistoryRow" />
         </h:GlassMenuFlyout>
+        <!-- 对齐 Postman buildTabMenu：标题栏选项卡右键菜单 -->
+        <h:GlassMenuFlyout x:Key="RequestTabMenu" x:DataType="vm:RequestTabViewModel">
+            <MenuItem Header="{DynamicResource Str_NewRequest}" InputGesture="Cmd+T" Command="{Binding NewRequestCommand}" />
+            <MenuItem Header="{DynamicResource Str_DuplicateTab}" Command="{Binding DuplicateTabCommand}" />
+            <Separator />
+            <MenuItem Header="{DynamicResource Str_CloseTab}" InputGesture="Cmd+W" Command="{Binding CloseCommand}" />
+            <MenuItem Header="{DynamicResource Str_ForceCloseTab}" InputGesture="Alt+Cmd+W" Command="{Binding ForceCloseCommand}" />
+            <MenuItem Header="{DynamicResource Str_CloseOtherTabs}" Command="{Binding CloseOtherTabsCommand}" />
+            <MenuItem Header="{DynamicResource Str_CloseAllTabs}" Command="{Binding CloseAllTabsCommand}" />
+            <MenuItem Classes="danger" Header="{DynamicResource Str_ForceCloseAllTabs}" Command="{Binding ForceCloseAllTabsCommand}" />
+        </h:GlassMenuFlyout>
         <LinearGradientBrush x:Key="TabNameFadeMask" StartPoint="0%,0%" EndPoint="100%,0%">
             <GradientStop Color="#FF000000" Offset="0" />
             <GradientStop Color="#FF000000" Offset="0.92" />
@@ -193,6 +204,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:RequestTabViewModel">
                                         <Border Classes="requestTab focusSurface" Classes.active="{Binding IsActive}" Height="30" Width="{Binding #WorkspaceRoot.((vm:MainWindowViewModel)DataContext).TabWidth}" CornerRadius="6" BorderThickness="1"
+                                                ContextFlyout="{StaticResource RequestTabMenu}"
                                                 ToolTip.Placement="Bottom" ToolTip.VerticalOffset="6" ToolTip.ShowDelay="300">
                                             <ToolTip.Tip>
                                                 <StackPanel Spacing="3" MaxWidth="320">

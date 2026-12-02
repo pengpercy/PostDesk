@@ -50,6 +50,17 @@
             <local:CodeInput Text="{Binding BulkText}" MinHeight="84" />
             <TextBlock Grid.Row="1" Classes="caption" Text="{DynamicResource Str_OneItemPerLineKeyValueDisablesTheRow}" />
         </Grid>
+        <!-- 超长 Value 聚焦时向下延伸的悬浮多行输入框（顶部与原单元格齐平） -->
+        <Popup x:Name="ExpandedValuePopup" Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="False">
+            <Border x:Name="ExpandedValueFrame" Background="{DynamicResource Input}" BorderBrush="{DynamicResource FocusStroke}"
+                    BorderThickness="1" CornerRadius="6" BoxShadow="0 8 22 0 #38000000"
+                    TextElement.FontFamily="{StaticResource MonoFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}">
+                <TextBox x:Name="ExpandedValueBox" Classes="pd embedded mono" AcceptsReturn="False" TextWrapping="Wrap"
+                         MinHeight="56" MaxHeight="180" Padding="6,5" VerticalContentAlignment="Top"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         TextChanged="OnExpandedValueTextChanged" LostFocus="OnExpandedValueLostFocus" />
+            </Border>
+        </Popup>
         <!-- Header Key / Value 共享智能联想弹层（支持方向键、Tab/Enter 填入与鼠标点击） -->
         <Popup x:Name="SuggestionPopup" Placement="BottomEdgeAlignedLeft" VerticalOffset="2" IsLightDismissEnabled="False">
             <Border x:Name="SuggestionFrame" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}"

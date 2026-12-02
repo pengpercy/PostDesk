@@ -164,6 +164,15 @@
     <x:String x:Key="Str_TrimRequestBodyDesc">去除可能影响服务端解析的多余首尾空白与换行。</x:String>
     <x:String x:Key="Str_ResetDefaults">重置</x:String>
     <x:String x:Key="Str_Back">返回</x:String>
+    <x:String x:Key="Str_DuplicateTab">复制标签页</x:String>
+    <x:String x:Key="Str_CloseTab">关闭标签页</x:String>
+    <x:String x:Key="Str_ForceCloseTab">强制关闭标签页</x:String>
+    <x:String x:Key="Str_CloseOtherTabs">关闭其他标签页</x:String>
+    <x:String x:Key="Str_CloseAllTabs">关闭全部标签页</x:String>
+    <x:String x:Key="Str_ForceCloseAllTabs">强制关闭全部标签页</x:String>
+    <x:String x:Key="Str_Beautify">格式化</x:String>
+    <x:String x:Key="Str_SendingRequest">正在发送请求...</x:String>
+    <x:String x:Key="Str_CancelRequest">取消请求</x:String>
     <x:String x:Key="Str_Command">命令</x:String>
     <x:String x:Key="Str_AuthorizationValuesAreMaskedInThePreview">预览已隐藏鉴权值</x:String>
     <x:String x:Key="Str_Close">关闭</x:String>

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.7
+
+### 中文
+
+- **请求标签页菜单**　右键可新建请求、复制标签页、关闭当前或其他标签页，也可关闭全部标签页。支持强制关闭当前或全部标签页。
+- **请求体编辑**　Raw 编辑器新增格式化按钮，支持 JSON 和 XML，以及符合 XML 语法的 HTML。`POST`、`PUT`、`PATCH` 在未配置请求体时默认打开 **Body → Raw → JSON**，已配置的格式会保留。
+- **长请求头值**　长值在聚焦或输入超出列宽时，从原输入框顶部向下展开成可滚动的悬浮编辑器，并自动换行显示。
+- **发送请求反馈**　发送期间显示响应区进度动画和实时计时，并可从发送按钮或响应区取消请求。取消「发送并下载」时不会下载上一次响应。
+
+---
+
+### English
+
+- **Request tab menu** Right-click a request tab to create or duplicate a tab, close the current tab, close other tabs, or close all tabs. Force-close actions are available for the current tab and all tabs.
+- **Request body editing** Added Beautify for JSON, XML, and XML-compatible HTML. Bodyless `POST`, `PUT`, and `PATCH` requests default to **Body → Raw → JSON**. Configured body formats are preserved.
+- **Long header values** Values that exceed the column width expand into a scrollable, wrapped editor anchored to the original field's top edge.
+- **Sending feedback** The response pane shows animated progress and elapsed time. Cancel from the Send button or response pane. Cancelling Send and Download skips the download.
+
 ## 0.2.6
 
 ### 中文

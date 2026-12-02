@@ -93,21 +93,29 @@
                                         SuggestionSelectedCommand="{Binding ApplyUrlSuggestionCommand}" />
                 </Grid>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource Accent}" CornerRadius="6" ClipToBounds="True">
-                <Grid ColumnDefinitions="74,1,28">
-                    <Button Classes="pd primary" Height="34" HorizontalAlignment="Stretch" CornerRadius="6,0,0,6" Content="{DynamicResource Str_Send}"
-                            Command="{Binding SendCommand}" />
-                    <Border Grid.Column="1" Background="#50FFFFFF" Height="24" />
-                    <Button Grid.Column="2" Classes="pd primary icon" Height="34" CornerRadius="0,6,6,0" ToolTip.Tip="{DynamicResource Str_Options}">
-                        <Path Classes="glyph" Data="{StaticResource IconDown}" />
-                        <Button.Flyout>
-                            <h:GlassMenuFlyout>
-                                <MenuItem Header="{DynamicResource Str_SendAndDownload}" Command="{Binding SendAndDownloadCommand}" />
-                            </h:GlassMenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                </Grid>
-            </Border>
+            <Panel Grid.Column="2">
+                <Border IsVisible="{Binding !IsSending}" Background="{DynamicResource Accent}" CornerRadius="6" ClipToBounds="True">
+                    <Grid ColumnDefinitions="74,1,28">
+                        <Button Classes="pd primary" Height="34" HorizontalAlignment="Stretch" CornerRadius="6,0,0,6" Content="{DynamicResource Str_Send}"
+                                Command="{Binding SendCommand}" />
+                        <Border Grid.Column="1" Background="#50FFFFFF" Height="24" />
+                        <Button Grid.Column="2" Classes="pd primary icon" Height="34" CornerRadius="0,6,6,0" ToolTip.Tip="{DynamicResource Str_Options}">
+                            <Path Classes="glyph" Data="{StaticResource IconDown}" />
+                            <Button.Flyout>
+                                <h:GlassMenuFlyout>
+                                    <MenuItem Header="{DynamicResource Str_SendAndDownload}" Command="{Binding SendAndDownloadCommand}" />
+                                </h:GlassMenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Button IsVisible="{Binding IsSending}" Classes="pd" Width="103" Height="34" CornerRadius="6" Command="{Binding CancelSendCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Classes="sendingDot" Width="6" Height="6" Fill="{DynamicResource Accent}" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Str_Cancel}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Panel>
         </Grid>
         <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="6,0,0,0">
             <StackPanel Orientation="Horizontal">
@@ -305,10 +313,12 @@
                     </StackPanel>
             </ScrollViewer>
             <Grid IsVisible="{Binding ShowBody}" RowDefinitions="Auto,*" RowSpacing="8" Margin="14,10,14,5">
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
                     <c:ChoiceStrip DataContext="{Binding BodyModes}" VerticalAlignment="Center" />
-                    <ComboBox Classes="pd" IsVisible="{Binding ShowRaw}" ItemsSource="{Binding RawLanguages}" SelectedItem="{Binding RawLanguage}" VerticalAlignment="Center" />
-                </StackPanel>
+                    <ComboBox Grid.Column="1" Classes="pd" IsVisible="{Binding ShowRaw}" ItemsSource="{Binding RawLanguages}" SelectedItem="{Binding RawLanguage}" VerticalAlignment="Center" />
+                    <Button Grid.Column="3" Classes="pd quiet" Height="24" Padding="8,0" VerticalAlignment="Center"
+                            IsVisible="{Binding ShowBeautifyBody}" Content="{DynamicResource Str_Beautify}" Command="{Binding BeautifyBodyCommand}" />
+                </Grid>
                 <Panel Grid.Row="1" ClipToBounds="True">
                     <c:CodeInput x:Name="RawBodyEditor" IsVisible="{Binding ShowRaw}" Syntax="{Binding RawSyntax}" Text="{Binding RawBody}" EditorFont="{Binding Preferences.CodeFont}"
                                  EditorSize="{Binding Preferences.EditorFontSize}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />

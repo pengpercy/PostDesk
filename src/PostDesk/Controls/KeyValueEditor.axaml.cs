@@ -1,9 +1,10 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.VisualTree;
+using Avalonia.Threading;
 using PostDesk.ViewModels;
 
 namespace PostDesk.Controls;
@@ -19,12 +20,19 @@ public partial class KeyValueEditor : UserControl
     private IReadOnlyList<string> _suggestions = [];
     private int _highlightIndex = -1;
     private bool _suppressUpdate;
+    private bool _isExpandingValue;
 
     public KeyValueEditor()
     {
         InitializeComponent();
         // 使用 Tunnel 阶段监听键盘事件，确保 Tab / Enter / 方向键在 TextBox 默认焦点导航之前被拦截
         AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+        ExpandedValueBox.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+        DetachedFromVisualTree += (_, _) =>
+        {
+            CloseExpandedValue();
+            CloseSuggestions();
+        };
     }
 
     private void OnCellGotFocus(object? sender, FocusChangedEventArgs e)
@@ -33,47 +41,161 @@ public partial class KeyValueEditor : UserControl
         _activeBox = tb;
         _activeRow = row;
         _activeIsKey = string.Equals(tb.Tag as string, "Key", StringComparison.Ordinal);
+
+        // Value 单元格内容超长时，聚焦自动切换为顶部齐平、向下延伸的悬浮多行输入框
+        if (!_activeIsKey && ShouldExpandValue(tb, tb.Text ?? string.Empty))
+        {
+            OpenExpandedValue(tb, row);
+            return;
+        }
+
+        CloseExpandedValue();
         RefreshSuggestions();
     }
 
     private void OnCellLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(sender, _activeBox))
+        if (_isExpandingValue) return;
+        if (ReferenceEquals(sender, _activeBox) && !ExpandedValuePopup.IsOpen)
             CloseSuggestions();
     }
 
     private void OnCellTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (_suppressUpdate || !ReferenceEquals(sender, _activeBox)) return;
+        if (_suppressUpdate || _activeBox is null || !ReferenceEquals(sender, _activeBox)) return;
+        var text = _activeBox.Text ?? string.Empty;
+        if (!_activeIsKey && !ExpandedValuePopup.IsOpen && ShouldExpandValue(_activeBox, text))
+        {
+            if (_activeRow is not null)
+                OpenExpandedValue(_activeBox, _activeRow);
+            return;
+        }
         RefreshSuggestions();
+    }
+
+    private bool ShouldExpandValue(TextBox box, string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        if (text.Contains('\n') || text.Contains('\r')) return true;
+        var available = box.Bounds.Width - 14;
+        if (available <= 20) return text.Length > 36;
+        // 通过 FormattedText 精确测量文本像素宽度，兼顾中英文与不同列宽
+        var ft = new FormattedText(
+            text,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(box.FontFamily, box.FontStyle, box.FontWeight),
+            box.FontSize > 0 ? box.FontSize : 12,
+            Brushes.Transparent);
+        return ft.Width > available;
+    }
+
+    private void OpenExpandedValue(TextBox sourceBox, KeyValueRow row)
+    {
+        var caret = sourceBox.CaretIndex;
+        var width = Math.Max(220, sourceBox.Bounds.Width);
+        var height = Math.Max(22, sourceBox.Bounds.Height);
+
+        _isExpandingValue = true;
+        _suppressUpdate = true;
+        try
+        {
+            ExpandedValueFrame.Width = width;
+            ExpandedValuePopup.PlacementTarget = sourceBox;
+            // 底部对齐后再上移一格高度，使悬浮多行框顶部与原单行框顶部严格重合、向下延伸
+            ExpandedValuePopup.VerticalOffset = -height;
+            ExpandedValueBox.Text = row.Value ?? string.Empty;
+            ExpandedValuePopup.IsOpen = true;
+            ExpandedValueBox.Focus();
+            ExpandedValueBox.CaretIndex = Math.Clamp(caret, 0, ExpandedValueBox.Text.Length);
+        }
+        finally
+        {
+            _suppressUpdate = false;
+            _isExpandingValue = false;
+        }
+        RefreshSuggestions();
+    }
+
+    private void CloseExpandedValue()
+    {
+        if (!ExpandedValuePopup.IsOpen) return;
+        ExpandedValuePopup.IsOpen = false;
+    }
+
+    private void OnExpandedValueTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_suppressUpdate || _activeRow is null) return;
+        var text = ExpandedValueBox.Text ?? string.Empty;
+        _suppressUpdate = true;
+        try
+        {
+            _activeRow.Value = text;
+            if (_activeBox is not null) _activeBox.Text = text;
+        }
+        finally
+        {
+            _suppressUpdate = false;
+        }
+        RefreshSuggestions();
+    }
+
+    private void OnExpandedValueLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (_isExpandingValue) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ExpandedValueBox.IsFocused)
+            {
+                CloseExpandedValue();
+                if (_activeBox?.IsFocused != true)
+                    CloseSuggestions();
+            }
+        }, DispatcherPriority.Background);
     }
 
     private void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!SuggestionPopup.IsOpen || _suggestions.Count == 0 || _activeBox is null) return;
-
-        switch (e.Key)
+        if (SuggestionPopup.IsOpen && _suggestions.Count > 0 && _activeBox is not null)
         {
-            case Key.Down:
-                SetHighlight((_highlightIndex + 1) % _suggestions.Count);
-                e.Handled = true;
-                break;
-            case Key.Up:
-                SetHighlight(_highlightIndex <= 0 ? _suggestions.Count - 1 : _highlightIndex - 1);
-                e.Handled = true;
-                break;
-            case Key.Enter:
-                ApplySuggestion(_highlightIndex >= 0 ? _highlightIndex : 0, moveToValueOnKey: false);
-                e.Handled = true;
-                break;
-            case Key.Tab when e.KeyModifiers == KeyModifiers.None:
-                ApplySuggestion(_highlightIndex >= 0 ? _highlightIndex : 0, moveToValueOnKey: _activeIsKey);
-                e.Handled = true;
-                break;
-            case Key.Escape:
+            switch (e.Key)
+            {
+                case Key.Down:
+                    SetHighlight((_highlightIndex + 1) % _suggestions.Count);
+                    e.Handled = true;
+                    return;
+                case Key.Up:
+                    SetHighlight(_highlightIndex <= 0 ? _suggestions.Count - 1 : _highlightIndex - 1);
+                    e.Handled = true;
+                    return;
+                case Key.Enter:
+                    ApplySuggestion(_highlightIndex >= 0 ? _highlightIndex : 0, moveToValueOnKey: false);
+                    e.Handled = true;
+                    return;
+                case Key.Tab when e.KeyModifiers == KeyModifiers.None:
+                    ApplySuggestion(_highlightIndex >= 0 ? _highlightIndex : 0, moveToValueOnKey: _activeIsKey);
+                    e.Handled = true;
+                    return;
+                case Key.Escape:
+                    CloseSuggestions();
+                    e.Handled = true;
+                    return;
+            }
+        }
+
+        if (ExpandedValuePopup.IsOpen && ReferenceEquals(sender, ExpandedValueBox))
+        {
+            if (e.Key is Key.Escape or Key.Enter && e.KeyModifiers == KeyModifiers.None)
+            {
+                CloseExpandedValue();
                 CloseSuggestions();
                 e.Handled = true;
-                break;
+            }
+            else if (e.Key == Key.Tab)
+            {
+                CloseExpandedValue();
+                CloseSuggestions();
+            }
         }
     }
 
@@ -85,7 +207,7 @@ public partial class KeyValueEditor : UserControl
             return;
         }
 
-        var text = _activeBox.Text ?? string.Empty;
+        var text = ExpandedValuePopup.IsOpen ? (ExpandedValueBox.Text ?? string.Empty) : (_activeBox.Text ?? string.Empty);
         IReadOnlyList<string> items = _activeIsKey
             ? (vm.KeySuggester?.Invoke(text) ?? [])
             : (vm.ValueSuggester?.Invoke(_activeRow.Key, text) ?? []);
@@ -101,8 +223,9 @@ public partial class KeyValueEditor : UserControl
         _highlightIndex = 0;
         RebuildSuggestionItems();
 
-        SuggestionPopup.PlacementTarget = _activeBox;
-        SuggestionFrame.MinWidth = Math.Max(260, _activeBox.Bounds.Width);
+        Control anchor = ExpandedValuePopup.IsOpen ? ExpandedValueFrame : _activeBox;
+        SuggestionPopup.PlacementTarget = anchor;
+        SuggestionFrame.MinWidth = Math.Max(260, anchor.Bounds.Width);
         SuggestionPopup.IsOpen = true;
     }
 
@@ -175,6 +298,11 @@ public partial class KeyValueEditor : UserControl
             else row.Value = chosen;
             box.Text = chosen;
             box.CaretIndex = chosen.Length;
+            if (ExpandedValuePopup.IsOpen)
+            {
+                ExpandedValueBox.Text = chosen;
+                ExpandedValueBox.CaretIndex = chosen.Length;
+            }
         }
         finally
         {

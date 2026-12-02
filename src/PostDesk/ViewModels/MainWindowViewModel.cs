@@ -353,6 +353,55 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SaveSession();
     }
 
+    internal void DuplicateTab(RequestTabViewModel source)
+    {
+        var snap = source.Snapshot();
+        var json = System.Text.Json.JsonSerializer.Serialize(snap, PostDeskJsonContext.Default.RequestDefinition);
+        var clone = System.Text.Json.JsonSerializer.Deserialize(json, PostDeskJsonContext.Default.RequestDefinition) ?? new RequestDefinition();
+        clone.Id = Guid.NewGuid().ToString("N");
+        var suffix = Language.IsChinese ? "副本" : "Copy";
+        clone.Name = string.IsNullOrWhiteSpace(clone.Name) ? $"Untitled Request {suffix}" : $"{clone.Name} {suffix}";
+
+        var duplicated = new RequestTabViewModel(this, clone, WorkspaceLabel);
+        duplicated.IsDirty = true;
+        _requests.Add(duplicated);
+        var insertAt = Tabs.IndexOf(source);
+        if (insertAt >= 0 && insertAt + 1 <= Tabs.Count)
+            Tabs.Insert(insertAt + 1, duplicated);
+        Activate(duplicated);
+    }
+
+    internal void CloseOtherTabs(RequestTabViewModel keep)
+    {
+        var others = Tabs.Where(t => !ReferenceEquals(t, keep)).ToList();
+        foreach (var tab in others)
+        {
+            if (tab.IsDirty)
+            {
+                Activate(tab);
+                PendingCloseTab = tab;
+                return;
+            }
+            Close(tab, force: true);
+        }
+        Activate(keep);
+    }
+
+    internal void CloseAllTabs(bool force)
+    {
+        var all = Tabs.ToList();
+        foreach (var tab in all)
+        {
+            if (!force && tab.IsDirty)
+            {
+                Activate(tab);
+                PendingCloseTab = tab;
+                return;
+            }
+            Close(tab, force: true);
+        }
+    }
+
     public void MoveTab(int fromIndex, int toIndex)
     {
         if (fromIndex == toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= Tabs.Count || toIndex >= Tabs.Count)
@@ -536,8 +585,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     internal async Task SendAndDownloadAsync(RequestTabViewModel request)
     {
-        await SendAsync(request);
-        await SaveResponseAsync(request);
+        if (await SendAsync(request))
+            await SaveResponseAsync(request);
     }
 
     internal async Task SaveResponseAsync(RequestTabViewModel request)
@@ -599,10 +648,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return $"response{ext}";
     }
 
-    internal async Task SendAsync(RequestTabViewModel request)
+    internal async Task<bool> SendAsync(RequestTabViewModel request)
     {
-        if (request.IsSending || string.IsNullOrWhiteSpace(request.Url)) return;
-        request.IsSending = true;
+        if (request.IsSending || string.IsNullOrWhiteSpace(request.Url)) return false;
+        var token = request.BeginSend();
         var environment = ActiveEnvironment;
         try
         {
@@ -614,7 +663,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     request.OwnerCollection,
                     request.FolderChain,
                     environment,
-                    _globals);
+                    _globals,
+                    cancellationToken: token);
+
+            if (token.IsCancellationRequested)
+            {
+                AddLog("HTTP", $"{definition.Method} {definition.Url}  →  Cancelled");
+                return false;
+            }
 
             request.Response = response;
             OnPropertyChanged(nameof(EnvironmentValues));
@@ -630,8 +686,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             if (environment is not null && Environments.Contains(environment))
                 _store?.SaveEnvironment(environment);
             _store?.SaveGlobals(_globals);
+            return true;
         }
-        finally { request.IsSending = false; }
+        catch (OperationCanceledException)
+        {
+            AddLog("HTTP", $"{request.Method} {request.Url}  →  Cancelled");
+            return false;
+        }
+        finally { request.EndSend(); }
     }
 
     internal void NotifyProxy() => OnPropertyChanged(nameof(ProxyLabel));

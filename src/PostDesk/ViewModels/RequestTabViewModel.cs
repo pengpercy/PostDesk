@@ -57,8 +57,12 @@ public sealed partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private string _responseSearchText = string.Empty;
     [ObservableProperty] private bool _isResponseSearchOpen;
     [ObservableProperty] private bool _isSending;
+    [ObservableProperty] private string _sendingElapsedText = "0.0 s";
     [ObservableProperty] private bool _isResponseCopied;
     private CancellationTokenSource? _copyFeedbackCts;
+    private CancellationTokenSource? _sendCts;
+    private Avalonia.Threading.DispatcherTimer? _sendingTimer;
+    private DateTimeOffset _sendStartedAt;
 
     public RequestTabViewModel(MainWindowViewModel workspace, RequestDefinition definition, string breadcrumb,
         HttpResponseSnapshot? response = null, ApiCollection? ownerCollection = null, IReadOnlyList<CollectionFolder>? folderChain = null)
@@ -142,12 +146,22 @@ public sealed partial class RequestTabViewModel : ObservableObject
     internal void SelectDefaultRequestPane()
     {
         if (!IsHttp) return;
-        RequestTabs.Set(Method.Trim().ToUpperInvariant() switch
+        var method = Method.Trim().ToUpperInvariant();
+        var preferBody = method switch
         {
-            "POST" or "PUT" or "PATCH" => "Body",
-            "GET" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT" => "Params",
-            _ => BodyModes.Value == "None" ? "Params" : "Body"
-        });
+            "POST" or "PUT" or "PATCH" => true,
+            "GET" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT" => false,
+            _ => BodyModes.Value != "None"
+        };
+        RequestTabs.Set(preferBody ? "Body" : "Params");
+        // 默认进入 Body 且未指定其他类型时，定位到 Raw + JSON（符合常用 REST POST/PUT/PATCH 习惯）
+        if (preferBody && BodyModes.Value == "None")
+        {
+            var wasDirty = IsDirty;
+            BodyModes.Set("Raw");
+            RawLanguage = RawBodyLanguage.Json;
+            IsDirty = wasDirty;
+        }
     }
     public string Badge => Kind switch
     {
@@ -195,6 +209,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public bool ShowFormData => BodyModes.Value == "FormData";
     public bool ShowUrlEncoded => BodyModes.Value == "UrlEncoded";
     public bool ShowRaw => BodyModes.Value == "Raw";
+    public bool ShowBeautifyBody => ShowRaw && RawLanguage is RawBodyLanguage.Json or RawBodyLanguage.Xml or RawBodyLanguage.Html;
     public bool ShowBinary => BodyModes.Value == "Binary";
     public bool ShowGraphQL => BodyModes.Value == "GraphQL";
     public bool ShowBefore => ScriptStages.Value == "Before request";
@@ -285,7 +300,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public bool ShowPrettyCode => PrettyResponse && !IsBinaryResponse && !IsImageResponse;
     public bool ShowImagePreview => IsImageResponse && ResponseImage is not null && !RawResponse;
     public bool ShowBinaryCard => IsBinaryResponse && !RawResponse;
-    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !IsBinaryResponse && !IsImageResponse && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.IsSnippetSettingsOpen && !_workspace.HasPendingCloseTab;
+    public bool ShowHtmlWebPreview => PreviewResponse && IsHtmlResponse && !IsBinaryResponse && !IsImageResponse && !IsSending && !_workspace.IsSearchOpen && !_workspace.IsEnvironmentOpen && !_workspace.IsSnippetSettingsOpen && !_workspace.HasPendingCloseTab;
     public bool ShowPlainPreview => PreviewResponse && !IsHtmlResponse && !IsBinaryResponse && !IsImageResponse;
     // 虚拟化代码视图对齐 25 MB 渲染上限；WebView 预览直接传完整未截断的 ResponseHtml
     private const int MaxPrettyDisplayChars = 25 * 1024 * 1024;
@@ -689,7 +704,82 @@ public sealed partial class RequestTabViewModel : ObservableObject
     partial void OnRawLanguageChanged(RawBodyLanguage value)
     {
         OnPropertyChanged(nameof(RawSyntax));
+        OnPropertyChanged(nameof(ShowBeautifyBody));
         Touch();
+    }
+
+    partial void OnIsSendingChanged(bool value) => OnPropertyChanged(nameof(ShowHtmlWebPreview));
+
+    internal CancellationToken BeginSend()
+    {
+        _sendCts?.Cancel();
+        _sendCts?.Dispose();
+        _sendCts = new CancellationTokenSource();
+        _sendStartedAt = DateTimeOffset.UtcNow;
+        SendingElapsedText = "0.0 s";
+        IsSending = true;
+
+        _sendingTimer ??= new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _sendingTimer.Tick -= OnSendingTimerTick;
+        _sendingTimer.Tick += OnSendingTimerTick;
+        _sendingTimer.Start();
+        return _sendCts.Token;
+    }
+
+    private void OnSendingTimerTick(object? sender, EventArgs e)
+    {
+        var elapsed = Math.Max(0, (DateTimeOffset.UtcNow - _sendStartedAt).TotalSeconds);
+        SendingElapsedText = $"{elapsed:0.0} s";
+    }
+
+    internal void EndSend()
+    {
+        _sendingTimer?.Stop();
+        IsSending = false;
+        _sendCts?.Dispose();
+        _sendCts = null;
+    }
+
+    [RelayCommand]
+    private void CancelSend()
+    {
+        try { _sendCts?.Cancel(); } catch { }
+    }
+
+    [RelayCommand]
+    private void BeautifyBody()
+    {
+        if (string.IsNullOrWhiteSpace(RawBody)) return;
+        try
+        {
+            if (RawLanguage == RawBodyLanguage.Json)
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(RawBody, new System.Text.Json.JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = System.Text.Json.JsonCommentHandling.Skip
+                });
+                using var ms = new MemoryStream();
+                using (var writer = new System.Text.Json.Utf8JsonWriter(ms, new System.Text.Json.JsonWriterOptions
+                {
+                    Indented = true,
+                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                }))
+                {
+                    doc.WriteTo(writer);
+                }
+                RawBody = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            }
+            else if (RawLanguage is RawBodyLanguage.Xml or RawBodyLanguage.Html)
+            {
+                var doc = System.Xml.Linq.XDocument.Parse(RawBody);
+                RawBody = doc.ToString(System.Xml.Linq.SaveOptions.None);
+            }
+        }
+        catch
+        {
+            // 格式非法时保留原文，避免误清空用户输入
+        }
     }
     partial void OnRawBodyChanged(string value) => Touch();
     partial void OnGraphQLQueryChanged(string value) => Touch();
@@ -759,7 +849,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     private void NotifyPanes()
     {
         foreach (var property in new[] { nameof(ShowParams), nameof(ShowAuth), nameof(ShowHeaders), nameof(ShowBody), nameof(ShowScripts),
-                     nameof(ShowSettings), nameof(ShowNoBody), nameof(ShowFormData), nameof(ShowUrlEncoded), nameof(ShowRaw), nameof(ShowBinary),
+                     nameof(ShowSettings), nameof(ShowNoBody), nameof(ShowFormData), nameof(ShowUrlEncoded), nameof(ShowRaw), nameof(ShowBeautifyBody), nameof(ShowBinary),
                      nameof(ShowGraphQL), nameof(ShowAuthInheritance), nameof(ShowNoAuth), nameof(ShowBefore), nameof(ShowAfter), nameof(ShowAuthToken), nameof(ShowAuthCredentials), nameof(ShowApiKey), nameof(ShowAdvancedAuth),
                      nameof(ShowResponseBody), nameof(ShowCookies), nameof(ShowResponseHeaders), nameof(ShowTests), nameof(PrettyResponse),
                      nameof(ShowPrettyCode), nameof(ShowImagePreview), nameof(ShowBinaryCard),
@@ -779,7 +869,13 @@ public sealed partial class RequestTabViewModel : ObservableObject
     [RelayCommand] private void OpenSnippet() => _workspace.ToggleUtilityCommand.Execute("Code");
     [RelayCommand] private void OpenProtocol(string protocol) => _workspace.NewProtocolCommand.Execute(protocol);
     [RelayCommand] private void Activate() => _workspace.Activate(this);
+    [RelayCommand] private void NewRequest() => _workspace.NewRequestCommand.Execute(null);
+    [RelayCommand] private void DuplicateTab() => _workspace.DuplicateTab(this);
     [RelayCommand] private void Close() => _workspace.Close(this);
+    [RelayCommand] private void ForceClose() => _workspace.Close(this, force: true);
+    [RelayCommand] private void CloseOtherTabs() => _workspace.CloseOtherTabs(this);
+    [RelayCommand] private void CloseAllTabs() => _workspace.CloseAllTabs(force: false);
+    [RelayCommand] private void ForceCloseAllTabs() => _workspace.CloseAllTabs(force: true);
     [RelayCommand] private void Save() => _workspace.RequestSave(this);
     [RelayCommand] private void SaveAs() => _workspace.RequestSaveAs(this);
     [RelayCommand] private Task SendAsync() => _workspace.SendAsync(this);

@@ -304,6 +304,29 @@
                     </ItemsControl>
                 </ScrollViewer>
             </Panel>
+            <!-- 请求发送中的流畅动画反馈：顶部流动进度条 + 磨砂浮层旋转环 + 实时计时与取消按钮 -->
+            <ProgressBar IsVisible="{Binding IsSending}" IsIndeterminate="True" VerticalAlignment="Top" Height="2" MinHeight="2"
+                         Foreground="{DynamicResource Accent}" Background="Transparent" BorderThickness="0" CornerRadius="0" ZIndex="10" />
+            <Border IsVisible="{Binding IsSending}" Background="{DynamicResource Canvas}" Opacity="0.86" ZIndex="8" />
+            <Border IsVisible="{Binding IsSending}" HorizontalAlignment="Center" VerticalAlignment="Center" ZIndex="9"
+                    Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="12"
+                    Padding="28,20" MinWidth="216" BoxShadow="0 12 28 0 #2A000000">
+                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                    <Panel Width="32" Height="32" HorizontalAlignment="Center">
+                        <Ellipse Width="30" Height="30" Stroke="{DynamicResource Line}" StrokeThickness="2.5" />
+                        <Path Classes="sendingSpinner" Width="30" Height="30" RenderTransformOrigin="50%,50%"
+                              Data="M 15,1.25 A 13.75,13.75 0 0 1 28.75,15"
+                              Stroke="{DynamicResource Accent}" StrokeThickness="2.5" StrokeLineCap="Round" />
+                    </Panel>
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Ink}"
+                                   Text="{DynamicResource Str_SendingRequest}" HorizontalAlignment="Center" />
+                        <TextBlock Classes="caption mono" Text="{Binding SendingElapsedText}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <Button Classes="pd" Height="26" Padding="14,0" Margin="0,2,0,0" HorizontalAlignment="Center"
+                            Content="{DynamicResource Str_CancelRequest}" Command="{Binding CancelSendCommand}" />
+                </StackPanel>
+            </Border>
         </Panel>
     </Grid>
 </UserControl>

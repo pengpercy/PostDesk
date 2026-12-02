@@ -164,6 +164,15 @@
     <x:String x:Key="Str_TrimRequestBodyDesc">Remove leading/trailing whitespace that may affect the server response.</x:String>
     <x:String x:Key="Str_ResetDefaults">Reset</x:String>
     <x:String x:Key="Str_Back">Back</x:String>
+    <x:String x:Key="Str_DuplicateTab">Duplicate Tab</x:String>
+    <x:String x:Key="Str_CloseTab">Close Tab</x:String>
+    <x:String x:Key="Str_ForceCloseTab">Force Close Tab</x:String>
+    <x:String x:Key="Str_CloseOtherTabs">Close Other Tabs</x:String>
+    <x:String x:Key="Str_CloseAllTabs">Close All Tabs</x:String>
+    <x:String x:Key="Str_ForceCloseAllTabs">Force Close All Tabs</x:String>
+    <x:String x:Key="Str_Beautify">Beautify</x:String>
+    <x:String x:Key="Str_SendingRequest">Sending request...</x:String>
+    <x:String x:Key="Str_CancelRequest">Cancel Request</x:String>
     <x:String x:Key="Str_Command">Command</x:String>
     <x:String x:Key="Str_AuthorizationValuesAreMaskedInThePreview">Authorization values are masked in the preview</x:String>
     <x:String x:Key="Str_Close">Close</x:String>
