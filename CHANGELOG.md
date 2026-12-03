@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.9
+
+### 中文
+
+- **请求代码编辑器**　获得焦点时去掉高亮描边，保留原边框。
+- **标题栏搜索**　支持用 `↑` / `↓` 选择结果、`Enter` 打开请求。结果列表会自动滚动到选中项。`Tab` 在弹框内切换焦点，`Esc` 关闭弹框并将焦点移回标题栏。
+- **右侧边栏**　展开和收起时增加滑动动画。切换代码片段、文档和信息时，选中背景滑向对应图标，面板内容轻微滑入淡显。
+
+---
+
+### English
+
+- **Request code editors** Removed the highlighted focus outline and kept the standard border.
+- **Title bar search** Use `↑` / `↓` to select a result and `Enter` to open it. The list scrolls to the selected result. `Tab` moves focus within the dialog, and `Esc` closes it and returns focus to the title bar.
+- **Right sidebar** The sidebar slides open and closed. When switching between Code, Docs, and Info, the selection highlight slides to the active icon and the panel content slides in and fades into view.
+
 ## 0.2.8
 
 ### 中文

@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using PostDesk.Controls;
 using PostDesk.Helpers;
 using PostDesk.ViewModels;
 
@@ -33,10 +34,16 @@ public partial class MainWindow : Window
     private IPointer? _utilityResizePointer;
     private double _utilityResizeStartX;
     private double _utilityResizeStartWidth;
+    private readonly SlideAnimation _utilityPageMotion;
+    private readonly TranslateTransform _utilityPageOffset = new();
+    private Control? _visibleUtilityPage;
 
     public MainWindow()
     {
         InitializeComponent();
+        _utilityPageMotion = new SlideAnimation(UtilityPages, 200);
+        UtilityPages.RenderTransform = _utilityPageOffset;
+        SearchBackdrop.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
         MacTitleBarInsets.AttachTrafficLightsCentering(this, titleBarHeight: 40);
         TitleTabs.AddHandler(PointerPressedEvent, OnTitleTabPointerPressed, RoutingStrategies.Tunnel);
         TitleTabs.AddHandler(PointerMovedEvent, OnTitleTabPointerMoved, RoutingStrategies.Tunnel);
@@ -122,6 +129,7 @@ public partial class MainWindow : Window
         _workspace.Language.Changed += UpdateNativeMenuHeaders;
         _workspace.Tabs.CollectionChanged += TabsCollectionChanged;
         UpdateUtilityDrawerWidth();
+        SyncUtilityPage(animate: false);
         RecalculateTabWidth();
     }
 
@@ -143,8 +151,10 @@ public partial class MainWindow : Window
     {
         if (change.PropertyName == nameof(MainWindowViewModel.IsSideBySide))
             UpdateUtilityDrawerWidth();
-        if (change.PropertyName == nameof(MainWindowViewModel.IsSearchOpen) && _workspace?.IsSearchOpen == true)
-            Dispatcher.UIThread.Post(() => SearchBox.Focus(), DispatcherPriority.Input);
+        if (change.PropertyName == nameof(MainWindowViewModel.IsSearchOpen))
+            Dispatcher.UIThread.Post(UpdateSearchFocus, DispatcherPriority.Input);
+        if (change.PropertyName == nameof(MainWindowViewModel.Utility))
+            SyncUtilityPage(animate: UtilityDrawer.IsOpen);
         if (change.PropertyName == nameof(MainWindowViewModel.ActiveTab))
         {
             SyncRequestTabHighlight();
@@ -171,6 +181,44 @@ public partial class MainWindow : Window
         var activity = _workspace?.Activity.Value;
         var selected = ActivityButtons.Children.OfType<Button>().FirstOrDefault(button => Equals(button.CommandParameter, activity));
         SelectedActivityHighlight.MoveTo(selected);
+    }
+
+    private void LayoutUtilityHighlight(object? sender, EventArgs e)
+    {
+        var utility = _workspace?.Utility;
+        var selected = UtilityButtons.Children.OfType<Button>().FirstOrDefault(button => Equals(button.CommandParameter, utility));
+        SelectedUtilityHighlight.MoveTo(selected);
+    }
+
+    private void SyncUtilityPage(bool animate)
+    {
+        var next = _workspace?.Utility switch
+        {
+            "Code" => (Control)UtilityCodePage,
+            "Docs" => UtilityDocsPage,
+            "Info" => UtilityInfoPage,
+            _ => null
+        };
+        if (ReferenceEquals(next, _visibleUtilityPage)) return;
+
+        _utilityPageMotion.Stop();
+        _utilityPageOffset.Y = 0;
+        UtilityPages.Opacity = 1;
+        // Keep the current page visible while the drawer slides closed.
+        if (next is null) return;
+
+        if (_visibleUtilityPage is not null) _visibleUtilityPage.IsVisible = false;
+        _visibleUtilityPage = next;
+        next.IsVisible = true;
+        if (!animate || !UtilityPages.IsAttachedToVisualTree()) return;
+
+        void Apply(double progress)
+        {
+            _utilityPageOffset.Y = 10 * (1 - progress);
+            UtilityPages.Opacity = 0.65 + 0.35 * progress;
+        }
+        Apply(0);
+        _utilityPageMotion.Start(Apply);
     }
 
     private void ShowSettings()
@@ -373,6 +421,47 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void UpdateSearchFocus()
+    {
+        if (_workspace?.IsSearchOpen == true)
+            SearchBox.Focus();
+        else if (FocusManager?.GetFocusedElement() is not Visual focused || SearchBackdrop.IsVisualAncestorOf(focused))
+            SearchTrigger.Focus();
+    }
+
+    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_workspace?.IsSearchOpen != true || e.KeyModifiers != KeyModifiers.None) return;
+
+        switch (e.Key)
+        {
+            case Key.Down:
+            case Key.Up:
+                if (SearchResultList.ItemCount > 0)
+                {
+                    var offset = e.Key == Key.Down ? 1 : -1;
+                    SearchResultList.SelectedIndex = Math.Clamp(SearchResultList.SelectedIndex + offset, 0, SearchResultList.ItemCount - 1);
+                }
+                break;
+            case Key.Enter when e.Source is not Button:
+                if (SearchResultList.SelectedItem is RequestTabViewModel request)
+                    request.ActivateCommand.Execute(null);
+                break;
+            case Key.Escape:
+                _workspace.CloseSearchCommand.Execute(null);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    private void OnSearchResultTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual visual && visual.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is RequestTabViewModel request)
+            request.ActivateCommand.Execute(null);
+    }
+
     private void SnippetSettingsBackdropPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.Source is Visual visual && (ReferenceEquals(visual, SnippetSettingsPanel) || visual.GetVisualAncestors().Contains(SnippetSettingsPanel)))
@@ -504,7 +593,7 @@ public partial class MainWindow : Window
             return;
         }
         var delta = e.GetPosition(this).X - _sidebarResizeStartX;
-        SidebarPane.ResizeImmediate(_sidebarResizeStartWidth + delta);
+        SidebarPane.ResizeImmediate(Math.Clamp(_sidebarResizeStartWidth + delta, 170, 480));
         e.Handled = true;
     }
 
@@ -521,7 +610,9 @@ public partial class MainWindow : Window
         var available = WorkspacePanes.Bounds.Width;
         if (available <= 0 || _utilityResizePointer is not null) return;
         var preferred = _workspace?.UtilityDrawerWidth ?? Math.Clamp(available - 700, 290, 384);
-        UtilityDrawer.Width = ClampUtilityDrawerWidth(preferred);
+        var width = ClampUtilityDrawerWidth(preferred);
+        if (UtilityDrawer.ExpandedWidth != width)
+            UtilityDrawer.ResizeImmediate(width);
     }
 
     private double ClampUtilityDrawerWidth(double width)
@@ -546,7 +637,7 @@ public partial class MainWindow : Window
         {
             _utilityResizePointer = e.Pointer;
             _utilityResizeStartX = e.GetPosition(this).X;
-            _utilityResizeStartWidth = UtilityDrawer.Width;
+            _utilityResizeStartWidth = UtilityDrawer.ExpandedWidth;
             e.Pointer.Capture(UtilityResizeGrip);
         }
         e.Handled = true;
@@ -555,7 +646,7 @@ public partial class MainWindow : Window
     private void OnUtilityResizeMoved(object? sender, PointerEventArgs e)
     {
         if (!ReferenceEquals(_utilityResizePointer, e.Pointer)) return;
-        UtilityDrawer.Width = ClampUtilityDrawerWidth(_utilityResizeStartWidth + _utilityResizeStartX - e.GetPosition(this).X);
+        UtilityDrawer.ResizeImmediate(ClampUtilityDrawerWidth(_utilityResizeStartWidth + _utilityResizeStartX - e.GetPosition(this).X));
         e.Handled = true;
     }
 
@@ -575,8 +666,8 @@ public partial class MainWindow : Window
     private void FinishUtilityResize()
     {
         _utilityResizePointer = null;
-        if (UtilityDrawer.Width != _utilityResizeStartWidth)
-            _workspace?.SaveUtilityDrawerWidth(UtilityDrawer.Width);
+        if (UtilityDrawer.ExpandedWidth != _utilityResizeStartWidth)
+            _workspace?.SaveUtilityDrawerWidth(UtilityDrawer.ExpandedWidth);
         UpdateUtilityDrawerWidth();
     }
 

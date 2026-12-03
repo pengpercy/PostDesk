@@ -1755,7 +1755,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private Task CopyActiveResponseAsync() => ActiveTab?.CopyResponseCommand.ExecuteAsync(null) ?? Task.CompletedTask;
     [RelayCommand] private void ToggleActiveResponseSearch() => ActiveTab?.ToggleResponseSearchCommand.Execute(null);
     [RelayCommand] private void OpenImport() => ImportRequested?.Invoke(new ImportViewModel(this));
-    [RelayCommand] private void OpenSearch() { IsSearchOpen = true; SearchText = string.Empty; OnSearchTextChanged(string.Empty); }
+    [RelayCommand]
+    private void OpenSearch()
+    {
+        if (SearchText.Length == 0)
+            OnSearchTextChanged(string.Empty);
+        else
+            SearchText = string.Empty;
+        IsSearchOpen = true;
+    }
     [RelayCommand] private void CloseSearch() { IsSearchOpen = false; IsSnippetSettingsOpen = false; PendingCloseTab = null; }
     [RelayCommand]
     private void ConfirmCloseDiscard()

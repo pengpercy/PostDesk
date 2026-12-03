@@ -68,14 +68,12 @@
                 </c:CollapsibleSection>
             </StackPanel>
         </DataTemplate>
-        <DataTemplate x:Key="RequestLink" x:DataType="vm:RequestTabViewModel">
-            <Button Classes="pd quiet navRow" Classes.active="{Binding IsActive}" Command="{Binding ActivateCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
-                    <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
-                               Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" FontSize="10" Text="{Binding Badge}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                </Grid>
-            </Button>
+        <DataTemplate x:Key="SearchResultRow" x:DataType="vm:RequestTabViewModel">
+            <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
+                <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
+                           Classes.delete="{Binding IsDelete}" Classes.special="{Binding IsSpecial}" FontSize="10" Text="{Binding Badge}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </Grid>
         </DataTemplate>
         <h:GlassMenuFlyout x:Key="HistoryRowMenu">
             <MenuItem Header="{DynamicResource Str_Delete}" Command="{Binding DeleteCommand}" x:DataType="vm:HistoryRow" />
@@ -244,7 +242,7 @@
                 </Grid>
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Spacing="7" Margin="12,0,5,0"
                             chrome:WindowDecorationProperties.ElementRole="User">
-                    <Button Classes="pd search" Width="157" Command="{Binding OpenSearchCommand}" HorizontalContentAlignment="Stretch">
+                    <Button x:Name="SearchTrigger" Classes="pd search" Width="157" Command="{Binding OpenSearchCommand}" HorizontalContentAlignment="Stretch">
                         <Grid ColumnDefinitions="13,*,Auto" ColumnSpacing="8">
                             <Path Classes="glyph" Data="{StaticResource IconSearch}" />
                             <TextBlock Grid.Column="1" Classes="caption" Text="{DynamicResource Str_Search}" />
@@ -448,29 +446,38 @@
                     </Grid>
                 </Border>
             </Grid>
-            <Border Grid.Column="3" x:Name="UtilityDrawer" Width="384" IsVisible="{Binding HasUtility}" Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Outline}" BorderThickness="1,0,0,0">
-                <Panel>
-                    <v:CodeSnippetView IsVisible="{Binding ShowSnippet}" />
-                    <StackPanel Margin="14,12" Spacing="10" IsVisible="{Binding ShowDocs}">
-                        <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Docs}" />
-                        <TextBlock Text="{Binding ActiveTab?.Breadcrumb}" TextWrapping="Wrap" />
-                        <TextBlock Classes="mono" Text="{Binding ActiveTab?.Url}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Margin="14,12" Spacing="10" IsVisible="{Binding ShowInfo}">
-                        <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Info}" />
-                        <TextBlock Text="{Binding WorkspaceLabel}" /><TextBlock Text="{Binding ActiveTab?.Name}" /><TextBlock Text="{Binding ActiveTab?.ResponseStatus}" />
-                    </StackPanel>
-                    <Border x:Name="UtilityResizeGrip" Classes="sidebarResizeGrip" Width="5" HorizontalAlignment="Left" Cursor="SizeWestEast"
-                            PointerPressed="OnUtilityResizePressed" PointerMoved="OnUtilityResizeMoved" PointerReleased="OnUtilityResizeReleased"
-                            PointerCaptureLost="OnUtilityResizeCaptureLost" />
-                </Panel>
-            </Border>
+            <c:SlidingSidebar Grid.Column="3" x:Name="UtilityDrawer" OpensFromRight="True" ExpandedWidth="384" IsOpen="{Binding HasUtility}">
+                <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Outline}" BorderThickness="1,0,0,0">
+                    <Panel>
+                        <Panel x:Name="UtilityPages" ClipToBounds="True">
+                            <v:CodeSnippetView x:Name="UtilityCodePage" IsVisible="False" />
+                            <StackPanel x:Name="UtilityDocsPage" Margin="14,12" Spacing="10" IsVisible="False">
+                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Docs}" />
+                                <TextBlock Text="{Binding ActiveTab?.Breadcrumb}" TextWrapping="Wrap" />
+                                <TextBlock Classes="mono" Text="{Binding ActiveTab?.Url}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel x:Name="UtilityInfoPage" Margin="14,12" Spacing="10" IsVisible="False">
+                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Info}" />
+                                <TextBlock Text="{Binding WorkspaceLabel}" /><TextBlock Text="{Binding ActiveTab?.Name}" /><TextBlock Text="{Binding ActiveTab?.ResponseStatus}" />
+                            </StackPanel>
+                        </Panel>
+                        <Border x:Name="UtilityResizeGrip" Classes="sidebarResizeGrip" Width="5" HorizontalAlignment="Left" Cursor="SizeWestEast"
+                                PointerPressed="OnUtilityResizePressed" PointerMoved="OnUtilityResizeMoved" PointerReleased="OnUtilityResizeReleased"
+                                PointerCaptureLost="OnUtilityResizeCaptureLost" />
+                    </Panel>
+                </Border>
+            </c:SlidingSidebar>
             <Border Grid.Column="4" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
-                <StackPanel HorizontalAlignment="Center" Margin="0,12,0,0" Spacing="7">
-                    <Button Classes="pd quiet icon" Classes.active="{Binding ShowSnippet}" Command="{Binding ToggleUtilityCommand}" CommandParameter="Code" ToolTip.Tip="{DynamicResource Str_CodeSnippet}"><Path Classes="glyph" Data="{StaticResource IconCode}" /></Button>
-                    <Button Classes="pd quiet icon" Classes.active="{Binding ShowDocs}" Command="{Binding ToggleUtilityCommand}" CommandParameter="Docs" ToolTip.Tip="{DynamicResource Str_Docs}"><Path Classes="glyph" Data="{StaticResource IconDocument}" /></Button>
-                    <Button Classes="pd quiet icon" Classes.active="{Binding ShowInfo}" Command="{Binding ToggleUtilityCommand}" CommandParameter="Info" ToolTip.Tip="{DynamicResource Str_Info}"><Path Classes="glyph" Data="{StaticResource IconInfo}" /></Button>
-                </StackPanel>
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0" LayoutUpdated="LayoutUtilityHighlight">
+                    <Canvas IsHitTestVisible="False">
+                        <c:SelectionHighlight x:Name="SelectedUtilityHighlight" CornerRadius="6" Background="{DynamicResource Selected}" />
+                    </Canvas>
+                    <StackPanel x:Name="UtilityButtons" Spacing="7">
+                        <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowSnippet}" Command="{Binding ToggleUtilityCommand}" CommandParameter="Code" ToolTip.Tip="{DynamicResource Str_CodeSnippet}"><Path Classes="glyph" Data="{StaticResource IconCode}" /></Button>
+                        <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowDocs}" Command="{Binding ToggleUtilityCommand}" CommandParameter="Docs" ToolTip.Tip="{DynamicResource Str_Docs}"><Path Classes="glyph" Data="{StaticResource IconDocument}" /></Button>
+                        <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowInfo}" Command="{Binding ToggleUtilityCommand}" CommandParameter="Info" ToolTip.Tip="{DynamicResource Str_Info}"><Path Classes="glyph" Data="{StaticResource IconInfo}" /></Button>
+                    </StackPanel>
+                </Grid>
             </Border>
         </Grid>
         <Border Grid.Row="2" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="6,0,10,0">
@@ -526,13 +533,27 @@
         </Border>
         <Panel x:Name="SearchBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSearchOpen}" Background="#380C1728" ZIndex="20" PointerPressed="SearchBackdropPressed">
             <Border x:Name="SearchPanel" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
-                    Width="540" MaxHeight="490" Margin="0,67,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Padding="12" BoxShadow="0 12 30 0 #33000000">
+                    KeyboardNavigation.TabNavigation="Cycle" Width="540" MaxHeight="490" Margin="0,67,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Padding="12" BoxShadow="0 12 30 0 #33000000">
                 <Grid RowDefinitions="34,*" RowSpacing="8">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBox x:Name="SearchBox" Classes="pd" Height="34" VerticalContentAlignment="Center" Text="{Binding SearchText}" PlaceholderText="{DynamicResource Str_SearchRequests}" />
                         <Button Grid.Column="1" Classes="pd quiet icon" VerticalAlignment="Center" Command="{Binding CloseSearchCommand}" ToolTip.Tip="{DynamicResource Str_Close}"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
                     </Grid>
-                    <ScrollViewer Grid.Row="1"><ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource RequestLink}" /></ScrollViewer>
+                    <ListBox x:Name="SearchResultList" Grid.Row="1" ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource SearchResultRow}" SelectionMode="AlwaysSelected"
+                             Background="Transparent" BorderThickness="0" Padding="0" AutoScrollToSelectedItem="True"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" Tapped="OnSearchResultTapped">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="10,5" />
+                                <Setter Property="MinHeight" Value="27" />
+                                <Setter Property="CornerRadius" Value="6" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                            <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="{DynamicResource Selected}" />
+                            </Style>
+                        </ListBox.Styles>
+                    </ListBox>
                 </Grid>
             </Border>
         </Panel>

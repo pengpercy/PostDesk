@@ -24,14 +24,12 @@ public sealed class SlidingSidebar : Decorator
 
     public void ResizeImmediate(double width)
     {
-        var clamped = Math.Clamp(width, 170, 480);
         _motion.Stop();
         _suppressAnimation = true;
         try
         {
-            ExpandedWidth = clamped;
-            if (IsOpen)
-                SetWidth(clamped);
+            ExpandedWidth = width;
+            SetWidth(IsOpen ? width : 0);
         }
         finally
         {
@@ -39,6 +37,8 @@ public sealed class SlidingSidebar : Decorator
         }
         InvalidateMeasure();
     }
+
+    public bool OpensFromRight { get; set; }
 
     public bool IsOpen
     {
@@ -92,7 +92,7 @@ public sealed class SlidingSidebar : Decorator
     protected override Size ArrangeOverride(Size finalSize)
     {
         // Slide the full-size sidebar behind the clip while the workspace follows its edge.
-        Child?.Arrange(new Rect(finalSize.Width - ExpandedWidth, 0, ExpandedWidth, finalSize.Height));
+        Child?.Arrange(new Rect(OpensFromRight ? 0 : finalSize.Width - ExpandedWidth, 0, ExpandedWidth, finalSize.Height));
         return finalSize;
     }
 

@@ -1,6 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls" xmlns:h="using:PostDesk.Helpers"
              x:Class="PostDesk.Views.HttpRequestView" x:Name="RequestRoot" x:DataType="vm:RequestTabViewModel">
+    <UserControl.Styles>
+        <Style Selector="c|CodeInput Border.fieldSurface:focus-within">
+            <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+        </Style>
+        <Style Selector="c|CodeInput TextBox.pd.editor">
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+        </Style>
+    </UserControl.Styles>
     <Grid RowDefinitions="54,34,11,31,1,*" Background="{DynamicResource Canvas}">
         <Grid ColumnDefinitions="*,Auto" Margin="14,5,14,0">
             <StackPanel VerticalAlignment="Top" Margin="0,3,12,0">
