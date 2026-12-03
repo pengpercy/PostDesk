@@ -219,8 +219,8 @@
         <Panel Grid.Row="2">
             <TextBlock IsVisible="{Binding !HasResponse}" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted" Text="{DynamicResource Str_NoResponseYet}" />
             <Panel IsVisible="{Binding HasResponse}">
-                <Grid IsVisible="{Binding ShowResponseBody}" RowDefinitions="40,*,25" Margin="14,0">
-                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                <Grid IsVisible="{Binding ShowResponseBody}" RowDefinitions="40,*,25" Margin="7,0">
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" VerticalAlignment="Center" Margin="7,0">
                         <c:ChoiceStrip DataContext="{Binding ResponseModes}" />
                         <Border Grid.Column="1" Height="24" Padding="8,0" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="6">
                             <TextBlock Text="{Binding ResponseFormat}" VerticalAlignment="Center" />
@@ -242,7 +242,7 @@
                             <c:CodeViewer IsVisible="{Binding ShowPrettyCode}" Source="{Binding ResponseText}" Syntax="{Binding ResponseFormat}" Search="{Binding ResponseSearchText}"
                                           EditorSize="{Binding Preferences.EditorFontSize}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
                             <TextBox IsVisible="{Binding RawResponse}" Classes="pd editor" IsReadOnly="True" Text="{Binding ResponseRawText, Mode=OneWay}" BorderThickness="0" Background="Transparent" />
-                            <ScrollViewer IsVisible="{Binding ShowImagePreview}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer IsVisible="{Binding ShowImagePreview}" Margin="7,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                 <Image Source="{Binding ResponseImage}" Stretch="None" Margin="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </ScrollViewer>
                             <Border IsVisible="{Binding ShowBinaryCard}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -256,7 +256,7 @@
                                             Content="{DynamicResource Str_SaveToFile}" Command="{Binding SaveResponseToFileCommand}" />
                                 </StackPanel>
                             </Border>
-                            <Panel IsVisible="{Binding PreviewResponse}">
+                            <Panel IsVisible="{Binding PreviewResponse}" Margin="7,0">
                                 <c:NativeHtmlPreview x:Name="HtmlPreview" IsVisible="{Binding ShowHtmlWebPreview}"
                                                      Html="{Binding ResponseHtml}" BaseUrl="{Binding Url}" />
                                 <ScrollViewer IsVisible="{Binding ShowPlainPreview}">
@@ -268,7 +268,7 @@
                             </Panel>
                         </Panel>
                     </Border>
-                    <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+                    <Border Grid.Row="2" Margin="7,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="caption mono" Text="Ln 1, Col 1  ·  UTF-8" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Classes="caption mono" Text="{Binding ResponseVersion}" VerticalAlignment="Center" />

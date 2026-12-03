@@ -312,8 +312,8 @@
                         </Border>
                     </StackPanel>
             </ScrollViewer>
-            <Grid IsVisible="{Binding ShowBody}" RowDefinitions="Auto,*" RowSpacing="8" Margin="14,10,14,5">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+            <Grid IsVisible="{Binding ShowBody}" RowDefinitions="Auto,*" RowSpacing="8" Margin="7,10,7,5">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="7,0">
                     <c:ChoiceStrip DataContext="{Binding BodyModes}" VerticalAlignment="Center" />
                     <ComboBox Grid.Column="1" Classes="pd" IsVisible="{Binding ShowRaw}" ItemsSource="{Binding RawLanguages}" SelectedItem="{Binding RawLanguage}" VerticalAlignment="Center" />
                     <Button Grid.Column="3" Classes="pd quiet" Height="24" Padding="8,0" VerticalAlignment="Center"
@@ -322,10 +322,10 @@
                 <Panel Grid.Row="1" ClipToBounds="True">
                     <c:CodeInput x:Name="RawBodyEditor" IsVisible="{Binding ShowRaw}" Syntax="{Binding RawSyntax}" Text="{Binding RawBody}" EditorFont="{Binding Preferences.CodeFont}"
                                  EditorSize="{Binding Preferences.EditorFontSize}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
-                    <TextBlock IsVisible="{Binding ShowNoBody}" Classes="muted" Text="{DynamicResource Str_NoRequestBody}" Margin="0,10" />
-                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowFormData}" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
-                    <c:KeyValueEditor IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Top" IsVisible="{Binding ShowBinary}">
+                    <TextBlock IsVisible="{Binding ShowNoBody}" Classes="muted" Text="{DynamicResource Str_NoRequestBody}" Margin="7,10" />
+                    <c:KeyValueEditor Margin="7,0" IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowFormData}" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding FormData}" />
+                    <c:KeyValueEditor Margin="7,0" IsVisible="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).ShowUrlEncoded}" RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding UrlEncoded}" />
+                    <Grid Margin="7,0" ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Top" IsVisible="{Binding ShowBinary}">
                         <Button Classes="pd" Content="{DynamicResource Str_ChooseFile}" Command="{Binding ChooseBinaryFileCommand}" />
                         <TextBox Grid.Column="1" Classes="pd mono" Text="{Binding BinaryFilePath}" />
                     </Grid>

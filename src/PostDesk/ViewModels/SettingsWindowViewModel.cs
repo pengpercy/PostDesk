@@ -1,9 +1,11 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PostDesk.Core.Models;
+using PostDesk.Core.Storage;
 using PostDesk.Services;
 
 namespace PostDesk.ViewModels;
@@ -11,6 +13,7 @@ namespace PostDesk.ViewModels;
 public sealed partial class SettingsWindowViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _workspace;
+    private readonly PostDeskStore? _store;
     private readonly UpdateService _updateService = new();
     private ReleaseInfo? _availableRelease;
 
@@ -35,9 +38,10 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [ObservableProperty] private int _retentionDays = 30;
     [ObservableProperty] private string _proxyUrl = string.Empty;
 
-    internal SettingsWindowViewModel(MainWindowViewModel workspace)
+    internal SettingsWindowViewModel(MainWindowViewModel workspace, PostDeskStore? store)
     {
         _workspace = workspace;
+        _store = store;
         var language = workspace.Language;
         Sections = ChoiceGroup.From(language, "General", "Appearance", "Network", "Data", "About PostDesk");
         Languages = new(language, ("System", "Match System"), ("English", "English"), ("Chinese", "简体中文"));
@@ -47,14 +51,36 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         Layout = ChoiceGroup.From(language, "Stacked", "Side by side");
         DefaultProtocol = new(language, ("Http", "HTTP"), ("Grpc", "gRPC"), ("WebSocket", "WebSocket"), ("Mqtt", "MQTT"));
         ProxyModes = new(language, ("Off", "Off"), ("System", "Use System Proxy"), ("Custom", "Custom Proxy"));
+        BindChoice(nameof(Languages), Languages);
+        BindChoice(nameof(Themes), Themes);
+        BindChoice(nameof(Accents), Accents);
+        BindChoice(nameof(Density), Density);
+        BindChoice(nameof(Layout), Layout);
+        BindChoice(nameof(DefaultProtocol), DefaultProtocol);
+        BindChoice(nameof(ProxyModes), ProxyModes);
+        BindSetting(nameof(ReopenWorkspace), () => ReopenWorkspace, value => ReopenWorkspace = value);
+        BindSetting(nameof(RestoreTabs), () => RestoreTabs, value => RestoreTabs = value);
+        BindSetting(nameof(VerifySsl), () => VerifySsl, value => VerifySsl = value);
+        BindSetting(nameof(ShowLineNumbers), () => ShowLineNumbers, value => ShowLineNumbers = value);
+        BindSetting(nameof(AutoCheckUpdates), () => AutoCheckUpdates, value => AutoCheckUpdates = value);
+        BindTextSetting(nameof(EditorFont), () => EditorFont, value => { if (EditorFonts.Contains(value)) EditorFont = value; });
+        BindSetting(nameof(EditorFontSize), () => EditorFontSize, value => { if (EditorSizes.Contains(value)) EditorFontSize = value; });
+        BindSetting(nameof(TimeoutSeconds), () => TimeoutSeconds, value => TimeoutSeconds = Math.Clamp(value, 0, 3600));
+        BindSetting(nameof(MaxResponseSizeMb), () => MaxResponseSizeMb, value => MaxResponseSizeMb = Math.Clamp(value, 0, 2048));
+        BindSetting(nameof(SendNoCacheHeader), () => SendNoCacheHeader, value => SendNoCacheHeader = value);
+        BindSetting(nameof(FollowRedirects), () => FollowRedirects, value => FollowRedirects = value);
+        BindSetting(nameof(MaxRedirects), () => MaxRedirects, value => MaxRedirects = Math.Clamp(value, 0, 100));
+        BindSetting(nameof(RetentionDays), () => RetentionDays, value => { if (RetentionOptions.Contains(value)) RetentionDays = value; });
+        BindTextSetting(nameof(ProxyUrl), () => ProxyUrl, value => ProxyUrl = value);
+
         Sections.Changed += NotifySection;
-        Languages.Changed += () => language.Apply(Languages.Value switch
+        void ApplyLanguage() => language.Apply(Languages.Value switch
         {
             "Chinese" => true,
             "English" => false,
             _ => Helpers.UiLocalization.DetectSystemIsChinese()
         });
-        Themes.Changed += () =>
+        void ApplyTheme()
         {
             if (Avalonia.Application.Current is { } app)
                 app.RequestedThemeVariant = Themes.Value switch
@@ -63,13 +89,44 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
                     "Dark" => ThemeVariant.Dark,
                     _ => ThemeVariant.Default
                 };
-        };
+        }
+        Languages.Changed += ApplyLanguage;
+        Themes.Changed += ApplyTheme;
+        ApplyLanguage();
+        ApplyTheme();
         Density.Changed += () => OnPropertyChanged(nameof(TableRowHeight));
         Layout.Changed += () => workspace.IsSideBySide = Layout.Value == "Side by side";
         ProxyModes.Changed += () =>
         {
             OnPropertyChanged(nameof(ShowCustomProxy));
             workspace.NotifyProxy();
+        };
+    }
+
+    private void BindChoice(string property, ChoiceGroup choices)
+    {
+        var key = $"preferences.{property}";
+        if (_store?.GetSetting(key) is { } saved)
+            choices.Set(saved);
+        choices.Changed += () => _store?.SetSetting(key, choices.Value);
+    }
+
+    private void BindSetting<T>(string property, Func<T> get, Action<T> restore) where T : IParsable<T> =>
+        BindTextSetting(property, () => Convert.ToString(get(), CultureInfo.InvariantCulture) ?? string.Empty, saved =>
+        {
+            if (T.TryParse(saved, CultureInfo.InvariantCulture, out var value))
+                restore(value);
+        });
+
+    private void BindTextSetting(string property, Func<string> get, Action<string> restore)
+    {
+        var key = $"preferences.{property}";
+        if (_store?.GetSetting(key) is { } saved)
+            restore(saved);
+        PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == property)
+                _store?.SetSetting(key, get());
         };
     }
 

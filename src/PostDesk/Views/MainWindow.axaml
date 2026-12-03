@@ -314,7 +314,7 @@
                 <Border Grid.Column="5" Width="138" IsVisible="{Binding !ButtonsOnLeft}" />
             </Grid>
         </Border>
-        <Grid Grid.Row="1" ColumnDefinitions="42,Auto,*,Auto,40">
+        <Grid Grid.Row="1" x:Name="WorkspacePanes" ColumnDefinitions="42,Auto,*,Auto,40">
             <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" PointerPressed="DragSidebarEmptySpace">
                 <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,11,0,0" LayoutUpdated="LayoutActivityHighlight">
                     <Canvas IsHitTestVisible="False">
@@ -460,6 +460,9 @@
                         <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_Info}" />
                         <TextBlock Text="{Binding WorkspaceLabel}" /><TextBlock Text="{Binding ActiveTab?.Name}" /><TextBlock Text="{Binding ActiveTab?.ResponseStatus}" />
                     </StackPanel>
+                    <Border x:Name="UtilityResizeGrip" Classes="sidebarResizeGrip" Width="5" HorizontalAlignment="Left" Cursor="SizeWestEast"
+                            PointerPressed="OnUtilityResizePressed" PointerMoved="OnUtilityResizeMoved" PointerReleased="OnUtilityResizeReleased"
+                            PointerCaptureLost="OnUtilityResizeCaptureLost" />
                 </Panel>
             </Border>
             <Border Grid.Column="4" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">

@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PostDesk.Core.CodeGen;
@@ -39,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private RequestTabViewModel? _closeAfterSaveTab;
     private bool _loadingEnvironmentEditor;
     private bool _isRestoringSession;
+    private const string SnippetTargetSetting = "preferences.snippet_target";
     private readonly Dictionary<string, CodeGenOptions> _snippetOptionsByTarget = new(StringComparer.Ordinal);
     private bool _loadingSnippetOptions;
     [ObservableProperty] private bool _copiedSnippet;
@@ -74,7 +77,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _sendRequest = sendRequest;
         _store = store;
         Language = language ?? new UiLocalization();
-        Preferences = new SettingsWindowViewModel(this);
+        Preferences = new SettingsWindowViewModel(this, _store);
+        _isSideBySide = Preferences.Layout.Value == "Side by side";
+        if (double.TryParse(_store?.GetSetting("utility_drawer_width"), CultureInfo.InvariantCulture, out var drawerWidth)
+            && double.IsFinite(drawerWidth) && drawerWidth > 0)
+            UtilityDrawerWidth = drawerWidth;
+        var savedSnippetTarget = _store?.GetSetting(SnippetTargetSetting);
+        _snippetTarget = SnippetTargets.FirstOrDefault(target => target.Id == savedSnippetTarget) ?? _snippetTarget;
+        LoadSnippetOptionsForTarget(SnippetTarget.Id);
         foreach (var workspace in _store?.LoadWorkspaces() ?? [])
             Workspaces.Add(new WorkspaceItem(this, workspace.Id, workspace.Name, workspace.Description));
         if (Workspaces.Count == 0)
@@ -162,6 +172,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public UiLocalization Language { get; }
+    internal double? UtilityDrawerWidth { get; private set; }
+
+    internal void SaveUtilityDrawerWidth(double? width)
+    {
+        UtilityDrawerWidth = width;
+        _store?.SetSetting("utility_drawer_width", width?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
+    }
+
     public SettingsWindowViewModel Preferences { get; }
     public ObservableCollection<WorkspaceItem> Workspaces { get; } = [];
     public ObservableCollection<RequestTabViewModel> Tabs { get; } = [];
@@ -1525,7 +1543,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void LoadSnippetOptionsForTarget(string targetId)
     {
-        var opt = _snippetOptionsByTarget.TryGetValue(targetId, out var saved) ? saved : new CodeGenOptions();
+        if (!_snippetOptionsByTarget.TryGetValue(targetId, out var opt))
+        {
+            var json = _store?.GetSetting($"preferences.snippet_options.{targetId}");
+            if (!string.IsNullOrEmpty(json))
+            {
+                try { opt = JsonSerializer.Deserialize(json, PostDeskJsonContext.Default.CodeGenOptions); }
+                catch (JsonException) { }
+            }
+            opt ??= new CodeGenOptions();
+            _snippetOptionsByTarget[targetId] = opt;
+        }
         _loadingSnippetOptions = true;
         try
         {
@@ -1553,7 +1581,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SaveAndRefreshSnippetOptions()
     {
         if (_loadingSnippetOptions) return;
-        _snippetOptionsByTarget[SnippetTarget.Id] = BuildCurrentSnippetOptions();
+        var options = BuildCurrentSnippetOptions();
+        _snippetOptionsByTarget[SnippetTarget.Id] = options;
+        _store?.SetSetting($"preferences.snippet_options.{SnippetTarget.Id}", JsonSerializer.Serialize(options, PostDeskJsonContext.Default.CodeGenOptions));
         UpdateSnippet();
     }
 
@@ -1655,11 +1685,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnIsSnippetSettingsOpenChanged(bool value) => ActiveTab?.NotifyOverlayVisibilityChanged();
     partial void OnIsSideBySideChanged(bool value) => Preferences.Layout.Set(value ? "Side by side" : "Stacked");
     partial void OnCopiedSnippetChanged(bool value) => OnPropertyChanged(nameof(CopyLabel));
-    partial void OnSnippetTargetChanged(CodeGenTarget? oldValue, CodeGenTarget newValue)
+    partial void OnSnippetTargetChanged(CodeGenTarget value)
     {
-        if (oldValue is not null)
-            _snippetOptionsByTarget[oldValue.Id] = BuildCurrentSnippetOptions();
-        LoadSnippetOptionsForTarget(newValue.Id);
+        _store?.SetSetting(SnippetTargetSetting, value.Id);
+        LoadSnippetOptionsForTarget(value.Id);
         foreach (var p in new[]
         {
             nameof(SnippetSyntax), nameof(SnippetSettingsTitle),
@@ -1692,6 +1721,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void ResetSnippetOptions()
     {
         _snippetOptionsByTarget.Remove(SnippetTarget.Id);
+        _store?.SetSetting($"preferences.snippet_options.{SnippetTarget.Id}", string.Empty);
         LoadSnippetOptionsForTarget(SnippetTarget.Id);
         UpdateSnippet();
     }

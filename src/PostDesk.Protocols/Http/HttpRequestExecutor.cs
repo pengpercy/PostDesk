@@ -181,12 +181,19 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                 {
                     if (redirectCount == 0)
                         message.Content = content;
-                    else if (bodyBytes.Length > 0)
+                    else if (bodyBytes.Length > 0 || request.Body.Mode == BodyMode.Raw)
+                    {
                         message.Content = new ByteArrayContent(bodyBytes);
+                        if (request.Body.Mode == BodyMode.Raw)
+                            message.Content.Headers.ContentType = content.Headers.ContentType;
+                    }
                 }
 
                 foreach (var h in headers)
                 {
+                    if (request.Body.Mode == BodyMode.Raw && message.Content?.Headers.ContentType is not null
+                        && h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
+                        continue;
                     if (redirectCount > 0 && request.Settings.RemoveRefererHeaderOnRedirect
                         && h.Key.Equals("Referer", StringComparison.OrdinalIgnoreCase))
                         continue;
@@ -347,7 +354,7 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                 var raw = scope.Resolve(body.Raw);
                 var bytes = Encoding.UTF8.GetBytes(raw);
                 var ct = headers.FirstOrDefault(h => h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))?.Value;
-                var mediaType = ct?.Split(';')[0].Trim() ?? body.RawLanguage switch
+                var mediaType = body.RawLanguage switch
                 {
                     RawBodyLanguage.Json => "application/json",
                     RawBodyLanguage.Xml => "application/xml",
@@ -355,7 +362,10 @@ public sealed class HttpRequestExecutor : ISubRequestSender
                     RawBodyLanguage.JavaScript => "application/javascript",
                     _ => "text/plain"
                 };
-                return (new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue(mediaType) { CharSet = "utf-8" } } }, bytes);
+                var contentType = MediaTypeHeaderValue.TryParse(ct, out var specified)
+                    ? specified
+                    : new MediaTypeHeaderValue(mediaType) { CharSet = "utf-8" };
+                return (new ByteArrayContent(bytes) { Headers = { ContentType = contentType } }, bytes);
             }
             case BodyMode.UrlEncoded:
             {

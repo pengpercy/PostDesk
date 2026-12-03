@@ -30,6 +30,9 @@ public partial class MainWindow : Window
     private bool _isResizingSidebar;
     private double _sidebarResizeStartX;
     private double _sidebarResizeStartWidth;
+    private IPointer? _utilityResizePointer;
+    private double _utilityResizeStartX;
+    private double _utilityResizeStartWidth;
 
     public MainWindow()
     {
@@ -50,7 +53,8 @@ public partial class MainWindow : Window
                         _ = ws.Preferences.CheckForUpdatesSilentlyAsync();
                 }));
         };
-        SizeChanged += (_, e) => UtilityDrawer.Width = Math.Clamp(e.NewSize.Width - 700, 290, 384);
+        WorkspacePanes.SizeChanged += (_, _) => UpdateUtilityDrawerWidth();
+        SidebarPane.SizeChanged += (_, _) => UpdateUtilityDrawerWidth();
         TabBarTrack.SizeChanged += (_, _) => RecalculateTabWidth();
         if (OperatingSystem.IsMacOS())
         {
@@ -117,6 +121,7 @@ public partial class MainWindow : Window
         _workspace.Activity.Changed += SyncActivityHighlight;
         _workspace.Language.Changed += UpdateNativeMenuHeaders;
         _workspace.Tabs.CollectionChanged += TabsCollectionChanged;
+        UpdateUtilityDrawerWidth();
         RecalculateTabWidth();
     }
 
@@ -136,6 +141,8 @@ public partial class MainWindow : Window
 
     private void WorkspaceChanged(object? sender, PropertyChangedEventArgs change)
     {
+        if (change.PropertyName == nameof(MainWindowViewModel.IsSideBySide))
+            UpdateUtilityDrawerWidth();
         if (change.PropertyName == nameof(MainWindowViewModel.IsSearchOpen) && _workspace?.IsSearchOpen == true)
             Dispatcher.UIThread.Post(() => SearchBox.Focus(), DispatcherPriority.Input);
         if (change.PropertyName == nameof(MainWindowViewModel.ActiveTab))
@@ -507,6 +514,70 @@ public partial class MainWindow : Window
         _isResizingSidebar = false;
         e.Pointer.Capture(null);
         e.Handled = true;
+    }
+
+    private void UpdateUtilityDrawerWidth()
+    {
+        var available = WorkspacePanes.Bounds.Width;
+        if (available <= 0 || _utilityResizePointer is not null) return;
+        var preferred = _workspace?.UtilityDrawerWidth ?? Math.Clamp(available - 700, 290, 384);
+        UtilityDrawer.Width = ClampUtilityDrawerWidth(preferred);
+    }
+
+    private double ClampUtilityDrawerWidth(double width)
+    {
+        const double minimumDrawerWidth = 230;
+        var workspaceWidth = _workspace?.IsSideBySide == true ? 480 : 360;
+        var available = WorkspacePanes.Bounds.Width - 42 - 40 - SidebarPane.Bounds.Width - workspaceWidth;
+        return Math.Clamp(width, minimumDrawerWidth, Math.Max(minimumDrawerWidth, available));
+    }
+
+    private void OnUtilityResizePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_utilityResizePointer is not null || e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed)
+            return;
+
+        if (e.ClickCount == 2)
+        {
+            _workspace?.SaveUtilityDrawerWidth(null);
+            UpdateUtilityDrawerWidth();
+        }
+        else
+        {
+            _utilityResizePointer = e.Pointer;
+            _utilityResizeStartX = e.GetPosition(this).X;
+            _utilityResizeStartWidth = UtilityDrawer.Width;
+            e.Pointer.Capture(UtilityResizeGrip);
+        }
+        e.Handled = true;
+    }
+
+    private void OnUtilityResizeMoved(object? sender, PointerEventArgs e)
+    {
+        if (!ReferenceEquals(_utilityResizePointer, e.Pointer)) return;
+        UtilityDrawer.Width = ClampUtilityDrawerWidth(_utilityResizeStartWidth + _utilityResizeStartX - e.GetPosition(this).X);
+        e.Handled = true;
+    }
+
+    private void OnUtilityResizeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!ReferenceEquals(_utilityResizePointer, e.Pointer) || e.InitialPressMouseButton != MouseButton.Left) return;
+        FinishUtilityResize();
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void OnUtilityResizeCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (ReferenceEquals(_utilityResizePointer, e.Pointer)) FinishUtilityResize();
+    }
+
+    private void FinishUtilityResize()
+    {
+        _utilityResizePointer = null;
+        if (UtilityDrawer.Width != _utilityResizeStartWidth)
+            _workspace?.SaveUtilityDrawerWidth(UtilityDrawer.Width);
+        UpdateUtilityDrawerWidth();
     }
 
     private void AttachNativeMenu()

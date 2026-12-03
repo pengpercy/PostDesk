@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PostDesk.Core.CodeGen;
 
 namespace PostDesk.Core.Models;
 
@@ -17,6 +18,7 @@ namespace PostDesk.Core.Models;
 [JsonSerializable(typeof(PersistedTabEntry))]
 [JsonSerializable(typeof(WorkspaceSession))]
 [JsonSerializable(typeof(HistoryEntry))]
+[JsonSerializable(typeof(CodeGenOptions))]
 public partial class PostDeskJsonContext : JsonSerializerContext
 {
 }

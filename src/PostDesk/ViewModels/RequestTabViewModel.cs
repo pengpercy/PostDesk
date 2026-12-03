@@ -107,7 +107,8 @@ public sealed partial class RequestTabViewModel : ObservableObject
         Headers = Editor("RequestHeaders", "Request Headers", "AddHeader", "Add header", definition.Headers);
         Headers.KeySuggester = _workspace.SuggestHeaderKeys;
         Headers.ValueSuggester = _workspace.SuggestHeaderValues;
-        Headers.Changed += () => OnPropertyChanged(nameof(HeaderCount));
+        Headers.Changed += OnHeadersChanged;
+        Headers.Modes.Changed += OnHeadersChanged;
         _previousAuth = definition.Auth.Type.ToString();
         _advancedParameters[_previousAuth] = definition.Auth.Parameters;
         AdvancedAuth = Editor("Auth", "Auth", "AddVariable", "Add variable", definition.Auth.Parameters);
@@ -123,6 +124,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
             ("Raw", "Raw"), ("Binary", "Binary"), ("GraphQL", "GraphQL"));
         BodyModes.Set(definition.Body.Mode.ToString());
         SelectDefaultRequestPane();
+        SyncDefaultContentType();
         AuthTypes = new(_language, ("Inherit", "Inherit auth from parent"), ("NoAuth", "No authentication"),
             ("ApiKey", "API Key"), ("Bearer", "Bearer Token"), ("Basic", "Basic Auth"), ("OAuth2", "OAuth 2.0"),
             ("Digest", "Digest Auth"), ("OAuth1", "OAuth 1.0"), ("AwsSigV4", "AWS Signature"), ("Hawk", "Hawk"),
@@ -132,7 +134,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
         ResponseTabs.Changed += NotifyPanes;
         ResponseModes.Changed += NotifyPanes;
         ScriptStages.Changed += NotifyPanes;
-        BodyModes.Changed += () => { NotifyPanes(); Touch(); };
+        BodyModes.Changed += () => { SyncDefaultContentType(); NotifyPanes(); Touch(); };
         AuthTypes.Changed += UpdateAuthentication;
         Protocol = new ProtocolViewModel(_language, definition.Protocol, () => Url, () => VerifySsl);
         SyncPathVariables();
@@ -142,6 +144,44 @@ public sealed partial class RequestTabViewModel : ObservableObject
     public IReadOnlyList<CollectionFolder>? FolderChain { get; }
     public RequestProtocol Kind => _definition.Protocol;
     public bool IsHttp => Kind is RequestProtocol.Http or RequestProtocol.GraphQL or RequestProtocol.Soap;
+
+    private const string GeneratedContentType = "generated-content-type";
+    private const string JsonContentType = "application/json";
+
+    private static bool IsGeneratedJsonHeader(KeyValueItem item) =>
+        item.Type == GeneratedContentType && item.Key == "Content-Type" && item.Value == JsonContentType
+        && item.Enabled && string.IsNullOrEmpty(item.Description);
+
+    private static bool IsExplicitContentType(KeyValueItem item) =>
+        item.Key.Trim().Equals("Content-Type", StringComparison.OrdinalIgnoreCase) && !IsGeneratedJsonHeader(item);
+
+    private void OnHeadersChanged()
+    {
+        if (!Headers.IsBulk && Headers.Rows.Any(row => IsExplicitContentType(row.Item)))
+        {
+            foreach (var row in Headers.Rows.Where(row => IsGeneratedJsonHeader(row.Item)).ToArray())
+                Headers.Rows.Remove(row);
+        }
+        OnPropertyChanged(nameof(HeaderCount));
+    }
+
+    private void SyncDefaultContentType()
+    {
+        if (!IsHttp || _applyingCurl) return;
+
+        var headers = Headers.GetItems();
+        if (ShowRaw && RawLanguage == RawBodyLanguage.Json && !headers.Any(IsExplicitContentType))
+        {
+            if (headers.Any(IsGeneratedJsonHeader)) return;
+            headers.Add(new KeyValueItem { Key = "Content-Type", Value = JsonContentType, Type = GeneratedContentType });
+        }
+        else if (headers.RemoveAll(IsGeneratedJsonHeader) == 0)
+        {
+            return;
+        }
+        Headers.Load(headers);
+        OnPropertyChanged(nameof(HeaderCount));
+    }
 
     internal void SelectDefaultRequestPane()
     {
@@ -481,10 +521,13 @@ public sealed partial class RequestTabViewModel : ObservableObject
             var editedKeys = authParameters.Select(item => item.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             authParameters.AddRange(_definition.Auth.Parameters.Where(item => !editedKeys.Contains(item.Key)));
         }
+        var headers = Headers.GetItems();
+        if (headers.Any(IsExplicitContentType))
+            headers.RemoveAll(IsGeneratedJsonHeader);
         return new RequestDefinition
         {
             Id = _definition.Id, Name = Name, Description = _definition.Description, Protocol = Kind, Method = Method, Url = Url,
-            QueryParams = Params.GetItems(), Headers = Headers.GetItems(), PathVariables = PathVariables.GetItems(),
+            QueryParams = Params.GetItems(), Headers = headers, PathVariables = PathVariables.GetItems(),
             Body = new RequestBodyConfig
             {
                 Mode = Enum.Parse<BodyMode>(BodyModes.Value), RawLanguage = RawLanguage,
@@ -679,6 +722,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
         {
             _applyingCurl = false;
         }
+        SyncDefaultContentType();
         SyncPathVariables();
         Touch();
     }
@@ -705,6 +749,7 @@ public sealed partial class RequestTabViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(RawSyntax));
         OnPropertyChanged(nameof(ShowBeautifyBody));
+        SyncDefaultContentType();
         Touch();
     }
 

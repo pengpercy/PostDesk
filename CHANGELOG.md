@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.8
+
+### 中文
+
+- **右侧边栏**　拖动面板左边缘可调整宽度。切换面板或重启后会恢复上次宽度，双击手柄可恢复自动宽度。
+- **偏好设置**　语言、主题、布局、编辑器和网络等偏好保存在本地，重启后会恢复。代码片段也会记住所选语言和各语言的生成选项。升级后请重新选择一次旧版未保存的偏好。
+- **代码区布局**　代码片段、响应和请求体的代码区左右外边距从 14 DIP 调整为 7 DIP。
+- **默认 JSON 请求头**　Raw JSON 请求的 Headers 会默认显示 `Content-Type: application/json`。手动配置的 `Content-Type` 优先，切换请求体格式时会清理自动生成的 JSON 请求头。
+
+---
+
+### English
+
+- **Right sidebar** Drag the panel's left edge to resize it. PostDesk remembers the width across panel switches and restarts. Double-click the handle to restore automatic sizing.
+- **Preferences** Language, theme, layout, editor, and network preferences are stored locally and restored at launch. Code snippets remember the selected language and its generator options. Select preferences again after upgrading if the previous version only kept them in memory.
+- **Code editor spacing** Reduced the horizontal margins around snippet, response, and request body code areas from 14 DIP to 7 DIP.
+- **Default JSON header** Raw JSON requests show `Content-Type: application/json` in Headers by default. Explicit headers take precedence. Switching body formats removes the generated JSON header.
+
 ## 0.2.7
 
 ### 中文
