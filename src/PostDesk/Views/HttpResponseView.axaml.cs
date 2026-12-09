@@ -40,6 +40,8 @@ public partial class HttpResponseView : UserControl
         DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
+    private void LayoutTabUnderline(object? sender, EventArgs e) => SelectedTabUnderline.MoveUnder(ResponseTabButtons);
+
     private void HookCardSelectionEvents(Control card)
     {
         card.AddHandler(PointerPressedEvent, OnCardPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);

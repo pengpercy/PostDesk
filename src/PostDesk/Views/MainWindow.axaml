@@ -68,6 +68,26 @@
                 </c:CollapsibleSection>
             </StackPanel>
         </DataTemplate>
+        <ControlTheme x:Key="SearchResultItemTheme" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="MinHeight" Value="27" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter x:Name="PART_ContentPresenter" CornerRadius="6" BorderThickness="1"
+                                      Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover:not(:selected)">
+                <Setter Property="Background" Value="{DynamicResource Panel}" />
+            </Style>
+            <Style Selector="^:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="BorderBrush" Value="{DynamicResource FocusOutline}" />
+            </Style>
+        </ControlTheme>
         <DataTemplate x:Key="SearchResultRow" x:DataType="vm:RequestTabViewModel">
             <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
                 <TextBlock Classes="mono method" Classes.get="{Binding IsGet}" Classes.post="{Binding IsPost}"
@@ -539,21 +559,16 @@
                         <TextBox x:Name="SearchBox" Classes="pd" Height="34" VerticalContentAlignment="Center" Text="{Binding SearchText}" PlaceholderText="{DynamicResource Str_SearchRequests}" />
                         <Button Grid.Column="1" Classes="pd quiet icon" VerticalAlignment="Center" Command="{Binding CloseSearchCommand}" ToolTip.Tip="{DynamicResource Str_Close}"><Path Classes="glyph" Data="{StaticResource IconClose}" /></Button>
                     </Grid>
-                    <ListBox x:Name="SearchResultList" Grid.Row="1" ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource SearchResultRow}" SelectionMode="AlwaysSelected"
-                             Background="Transparent" BorderThickness="0" Padding="0" AutoScrollToSelectedItem="True"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" Tapped="OnSearchResultTapped">
-                        <ListBox.Styles>
-                            <Style Selector="ListBoxItem">
-                                <Setter Property="Padding" Value="10,5" />
-                                <Setter Property="MinHeight" Value="27" />
-                                <Setter Property="CornerRadius" Value="6" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            </Style>
-                            <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-                                <Setter Property="Background" Value="{DynamicResource Selected}" />
-                            </Style>
-                        </ListBox.Styles>
-                    </ListBox>
+                    <Panel Grid.Row="1" ClipToBounds="True" LayoutUpdated="LayoutSearchResultHighlight">
+                        <Canvas x:Name="SearchHighlightTrack" IsHitTestVisible="False">
+                            <c:SelectionHighlight x:Name="SelectedSearchResultHighlight" CornerRadius="6" Background="{DynamicResource Selected}" />
+                        </Canvas>
+                        <ListBox x:Name="SearchResultList" ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource SearchResultRow}"
+                                 ItemContainerTheme="{StaticResource SearchResultItemTheme}" SelectionMode="AlwaysSelected"
+                                 Background="Transparent" BorderThickness="0" Padding="0" AutoScrollToSelectedItem="True"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSearchSelectionChanged"
+                                 Tapped="OnSearchResultTapped" />
+                    </Panel>
                 </Grid>
             </Border>
         </Panel>

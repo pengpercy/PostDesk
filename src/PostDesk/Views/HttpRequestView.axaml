@@ -126,21 +126,26 @@
             </Panel>
         </Grid>
         <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="6,0,0,0">
-            <StackPanel Orientation="Horizontal">
-                <Button Classes="pd quiet underline" Classes.active="{Binding ShowParams}" Command="{Binding RequestTabs.Options[0].SelectCommand}" Content="{DynamicResource Str_Params}" />
-                <Button Classes="pd quiet underline" Classes.active="{Binding ShowAuth}" Command="{Binding RequestTabs.Options[1].SelectCommand}" Content="{DynamicResource Str_Auth}" />
-                <Button Classes="pd quiet underline" Classes.active="{Binding ShowHeaders}" Command="{Binding RequestTabs.Options[2].SelectCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_Headers}" /><TextBlock Text="{Binding HeaderCount, StringFormat='({0})'}" /></StackPanel>
-                </Button>
-                <Button Classes="pd quiet underline" Classes.active="{Binding ShowBody}" Command="{Binding RequestTabs.Options[3].SelectCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="{DynamicResource Str_Body}" /><Ellipse Width="5" Height="5" Fill="{DynamicResource Get}" VerticalAlignment="Center" IsVisible="{Binding !ShowNoBody}" /></StackPanel>
-                </Button>
-                <Button Classes="pd quiet underline" Classes.active="{Binding ShowScripts}" Command="{Binding RequestTabs.Options[4].SelectCommand}" Content="{DynamicResource Str_Scripts}" />
-                <Button Classes="pd quiet underline" Classes.active="{Binding ShowSettings}" Command="{Binding RequestTabs.Options[5].SelectCommand}" Content="{DynamicResource Str_Settings}" />
-            </StackPanel>
+            <Panel LayoutUpdated="LayoutTabUnderline">
+                <Canvas IsHitTestVisible="False">
+                    <c:SelectionHighlight x:Name="SelectedTabUnderline" CornerRadius="1" Background="{DynamicResource Link}" />
+                </Canvas>
+                <StackPanel Orientation="Horizontal" x:Name="RequestTabButtons">
+                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowParams}" Command="{Binding RequestTabs.Options[0].SelectCommand}" Content="{DynamicResource Str_Params}" />
+                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowAuth}" Command="{Binding RequestTabs.Options[1].SelectCommand}" Content="{DynamicResource Str_Auth}" />
+                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowHeaders}" Command="{Binding RequestTabs.Options[2].SelectCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_Headers}" /><TextBlock Text="{Binding HeaderCount, StringFormat='({0})'}" /></StackPanel>
+                    </Button>
+                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowBody}" Command="{Binding RequestTabs.Options[3].SelectCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="{DynamicResource Str_Body}" /><Ellipse Width="5" Height="5" Fill="{DynamicResource Get}" VerticalAlignment="Center" IsVisible="{Binding !ShowNoBody}" /></StackPanel>
+                    </Button>
+                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowScripts}" Command="{Binding RequestTabs.Options[4].SelectCommand}" Content="{DynamicResource Str_Scripts}" />
+                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowSettings}" Command="{Binding RequestTabs.Options[5].SelectCommand}" Content="{DynamicResource Str_Settings}" />
+                </StackPanel>
+            </Panel>
         </ScrollViewer>
         <Border Grid.Row="4" Classes="hairline" />
-        <Panel Grid.Row="5" ClipToBounds="True">
+        <c:TabContentPanel Grid.Row="5" SelectedPage="{Binding RequestTabs.Selected}" ClipToBounds="True">
             <!-- Params / Headers / Scripts / Body 直接参与外层网格自适应，使内部代码块随水平分割线拖拽实时伸缩 -->
             <Grid IsVisible="{Binding ShowParams}" RowDefinitions="*,Auto" RowSpacing="10" Margin="14,10,14,5">
                 <c:KeyValueEditor RowHeight="{Binding #RequestRoot.((vm:RequestTabViewModel)DataContext).Preferences.TableRowHeight}" DataContext="{Binding Params}" />
@@ -349,6 +354,6 @@
                     </Grid>
                 </Panel>
             </Grid>
-        </Panel>
+        </c:TabContentPanel>
     </Grid>
 </UserControl>

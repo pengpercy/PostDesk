@@ -10,7 +10,7 @@ public sealed class SelectionHighlight : Border
 {
     private readonly TranslateTransform _slide = new();
     private readonly SlideAnimation _motion;
-    private Point _destination;
+    private Rect _destination;
 
     public SelectionHighlight()
     {
@@ -32,7 +32,14 @@ public sealed class SelectionHighlight : Border
         set => _motion.Easing = value;
     }
 
-    internal void MoveTo(Control? tab)
+    internal void MoveUnder(Panel tabs)
+    {
+        var tab = tabs.Children.OfType<Button>().FirstOrDefault(button => button.Classes.Contains("active"));
+        var underline = tab is null ? (Rect?)null : new Rect(8, tab.Bounds.Height - 2, Math.Max(0, tab.Bounds.Width - 16), 2);
+        MoveTo(tab, underline);
+    }
+
+    internal void MoveTo(Control? tab, Rect? targetBounds = null, bool animate = true)
     {
         if (tab is null || tab.Bounds.Width == 0 || this.GetVisualParent() is not { } track ||
             tab.TranslatePoint(default, track) is not { } origin)
@@ -42,26 +49,31 @@ public sealed class SelectionHighlight : Border
             return;
         }
 
-        Width = tab.Bounds.Width;
-        Height = tab.Bounds.Height;
+        var bounds = targetBounds ?? new Rect(tab.Bounds.Size);
+        var destination = new Rect(origin + (Vector)bounds.Position, bounds.Size);
 
-        if (!IsVisible)
+        if (IsVisible && destination == _destination) return;
+        _destination = destination;
+        if (!IsVisible || !animate)
         {
-            _destination = origin;
-            SetPosition(origin);
+            _motion.Stop();
+            SetBounds(destination);
             IsVisible = true;
             return;
         }
 
-        if (origin == _destination) return;
-        _destination = origin;
-        var start = new Point(_slide.X, _slide.Y);
-        _motion.Start(progress => SetPosition(start + (origin - start) * progress));
+        var start = new Rect(_slide.X, _slide.Y, Width, Height);
+        _motion.Start(progress => SetBounds(new Rect(
+            start.Position + (destination.Position - start.Position) * progress,
+            new Size(start.Width + (destination.Width - start.Width) * progress,
+                     start.Height + (destination.Height - start.Height) * progress))));
     }
 
-    private void SetPosition(Point point)
+    private void SetBounds(Rect bounds)
     {
-        _slide.X = point.X;
-        _slide.Y = point.Y;
+        _slide.X = bounds.X;
+        _slide.Y = bounds.Y;
+        Width = bounds.Width;
+        Height = bounds.Height;
     }
 }

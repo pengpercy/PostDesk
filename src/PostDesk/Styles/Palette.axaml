@@ -13,6 +13,7 @@
             <SolidColorBrush x:Key="Panel" Color="#F6F7F9" />
             <SolidColorBrush x:Key="Input" Color="#FFFFFF" />
             <SolidColorBrush x:Key="Button" Color="#FDFEFF" />
+            <SolidColorBrush x:Key="PickerHover" Color="#F3F6FA" />
             <SolidColorBrush x:Key="Line" Color="#DCE0E6" />
             <SolidColorBrush x:Key="Outline" Color="#BEC5CF" />
             <SolidColorBrush x:Key="Ink" Color="#202630" />
@@ -55,6 +56,7 @@
             <SolidColorBrush x:Key="Panel" Color="#25272B" />
             <SolidColorBrush x:Key="Input" Color="#202227" />
             <SolidColorBrush x:Key="Button" Color="#30343C" />
+            <SolidColorBrush x:Key="PickerHover" Color="#383D46" />
             <SolidColorBrush x:Key="Line" Color="#393D45" />
             <SolidColorBrush x:Key="Outline" Color="#565D68" />
             <SolidColorBrush x:Key="Ink" Color="#F1F3F7" />

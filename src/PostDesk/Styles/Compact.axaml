@@ -340,8 +340,7 @@
                      controls|ChoiceStrip.tabs Button.choice.active:not(:pointerover) /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.pd.underline.active /template/ Border#ActiveUnderline,
-                     controls|ChoiceStrip.tabs Button.choice.active /template/ Border#ActiveUnderline">
+    <Style Selector="controls|ChoiceStrip.tabs Button.choice.active /template/ Border#ActiveUnderline">
         <Setter Property="IsVisible" Value="True" />
     </Style>
     <Style Selector="TextBox.pd, ComboBox.pd, NumericUpDown.pd">
@@ -379,8 +378,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
     </Style>
     <Style Selector="TextBox.pd:not(.embedded):focus[IsReadOnly=False]:not(:error) /template/ Border#PART_BorderElement,
-                     ComboBox.pd:focus-within:not(:error) /template/ Border#Background,
-                     ComboBox.pd:dropdownopen:not(:error) /template/ Border#Background,
                      NumericUpDown.pd /template/ ButtonSpinner#PART_Spinner:focus-within:not(:error) /template/ Border#BorderElement,
                      Border.fieldSurface:focus-within">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
@@ -494,6 +491,20 @@
         <Setter Property="Height" Value="26" />
         <Setter Property="Background" Value="{DynamicResource Button}" />
         <Setter Property="ItemContainerTheme" Value="{StaticResource PickerOptionTheme}" />
+    </Style>
+    <!-- Keep the picker surface opaque throughout Fluent2's background transition. -->
+    <Style Selector="ComboBox.pd:pointerover:not(:pressed):not(:disabled) /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource PickerHover}" />
+    </Style>
+    <Style Selector="ComboBox.pd:pressed:not(:disabled) /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+    </Style>
+    <Style Selector="ComboBox.pd:not(:disabled):not(:error) /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{TemplateBinding BorderBrush}" />
+    </Style>
+    <Style Selector="ComboBox.pd:focus-within:not(:error):not(:disabled) /template/ Border#Background,
+                     ComboBox.pd:dropdownopen:not(:error):not(:disabled) /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusStroke}" />
     </Style>
     <Style Selector="ComboBox.pd /template/ Rectangle#Pill, ComboBox.pd /template/ Border#HighlightBackground">
         <Setter Property="IsVisible" Value="False" />

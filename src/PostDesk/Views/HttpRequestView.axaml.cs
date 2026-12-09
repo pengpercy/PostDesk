@@ -15,6 +15,8 @@ public partial class HttpRequestView : UserControl
         DataContextChanged += (_, _) => CancelNameEdit();
     }
 
+    private void LayoutTabUnderline(object? sender, EventArgs e) => SelectedTabUnderline.MoveUnder(RequestTabButtons);
+
     private void OnNameDisplayPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;

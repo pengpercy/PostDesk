@@ -15,16 +15,21 @@
     <Grid RowDefinitions="31,1,*" Background="{DynamicResource Canvas}">
         <Grid ColumnDefinitions="*,Auto" Margin="6,0,16,0">
             <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto">
-                    <Button Classes="pd quiet underline" Classes.active="{Binding ShowResponseBody}" Command="{Binding ResponseTabs.Options[0].SelectCommand}" Content="{DynamicResource Str_Body}" />
-                    <Button Grid.Column="1" Classes="pd quiet underline" Classes.active="{Binding ShowCookies}" Command="{Binding ResponseTabs.Options[1].SelectCommand}" Content="{DynamicResource Str_Cookies}" />
-                    <Button Grid.Column="2" Classes="pd quiet underline" Classes.active="{Binding ShowResponseHeaders}" Command="{Binding ResponseTabs.Options[2].SelectCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_Headers}" /><TextBlock Text="{Binding Response?.Headers.Count, StringFormat='({0})'}" IsVisible="{Binding HasResponse}" /></StackPanel>
-                    </Button>
-                    <Button Grid.Column="3" Classes="pd quiet underline" Classes.active="{Binding ShowTests}" Command="{Binding ResponseTabs.Options[3].SelectCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_TestResults}" /><TextBlock Text="{Binding TestCount, StringFormat='({0})'}" IsVisible="{Binding HasResponse}" /></StackPanel>
-                    </Button>
-                </Grid>
+                <Panel LayoutUpdated="LayoutTabUnderline">
+                    <Canvas IsHitTestVisible="False">
+                        <c:SelectionHighlight x:Name="SelectedTabUnderline" CornerRadius="1" Background="{DynamicResource Link}" />
+                    </Canvas>
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" x:Name="ResponseTabButtons">
+                        <Button Classes="pd quiet underline" Classes.active="{Binding ShowResponseBody}" Command="{Binding ResponseTabs.Options[0].SelectCommand}" Content="{DynamicResource Str_Body}" />
+                        <Button Grid.Column="1" Classes="pd quiet underline" Classes.active="{Binding ShowCookies}" Command="{Binding ResponseTabs.Options[1].SelectCommand}" Content="{DynamicResource Str_Cookies}" />
+                        <Button Grid.Column="2" Classes="pd quiet underline" Classes.active="{Binding ShowResponseHeaders}" Command="{Binding ResponseTabs.Options[2].SelectCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_Headers}" /><TextBlock Text="{Binding Response?.Headers.Count, StringFormat='({0})'}" IsVisible="{Binding HasResponse}" /></StackPanel>
+                        </Button>
+                        <Button Grid.Column="3" Classes="pd quiet underline" Classes.active="{Binding ShowTests}" Command="{Binding ResponseTabs.Options[3].SelectCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="{DynamicResource Str_TestResults}" /><TextBlock Text="{Binding TestCount, StringFormat='({0})'}" IsVisible="{Binding HasResponse}" /></StackPanel>
+                        </Button>
+                    </Grid>
+                </Panel>
             </ScrollViewer>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding HasResponse}">
                 <Border Classes="badge" Classes.error="{Binding HasResponseError}" VerticalAlignment="Center">
@@ -218,7 +223,7 @@
         <Border Grid.Row="1" Classes="hairline" />
         <Panel Grid.Row="2">
             <TextBlock IsVisible="{Binding !HasResponse}" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted" Text="{DynamicResource Str_NoResponseYet}" />
-            <Panel IsVisible="{Binding HasResponse}">
+            <c:TabContentPanel IsVisible="{Binding HasResponse}" SelectedPage="{Binding ResponseTabs.Selected}">
                 <Grid IsVisible="{Binding ShowResponseBody}" RowDefinitions="40,*,25" Margin="7,0">
                     <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" VerticalAlignment="Center" Margin="7,0">
                         <c:ChoiceStrip DataContext="{Binding ResponseModes}" />
@@ -238,7 +243,7 @@
                         </StackPanel>
                     </Grid>
                     <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,4,0,0">
-                        <Panel>
+                        <c:TabContentPanel SelectedPage="{Binding ResponseModes.Selected}">
                             <c:CodeViewer IsVisible="{Binding ShowPrettyCode}" Source="{Binding ResponseText}" Syntax="{Binding ResponseFormat}" Search="{Binding ResponseSearchText}"
                                           EditorSize="{Binding Preferences.EditorFontSize}" EditorFont="{Binding Preferences.CodeFont}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}" />
                             <TextBox IsVisible="{Binding RawResponse}" Classes="pd editor" IsReadOnly="True" Text="{Binding ResponseRawText, Mode=OneWay}" BorderThickness="0" Background="Transparent" />
@@ -266,7 +271,7 @@
                                     <SelectableTextBlock IsVisible="{Binding ShowHtmlWebPreview}" Text="{Binding ResponseText}" TextWrapping="Wrap" Padding="10" />
                                 </ScrollViewer>
                             </Panel>
-                        </Panel>
+                        </c:TabContentPanel>
                     </Border>
                     <Border Grid.Row="2" Margin="7,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
                         <Grid ColumnDefinitions="*,Auto">
@@ -303,7 +308,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-            </Panel>
+            </c:TabContentPanel>
             <!-- 请求发送中的流畅动画反馈：顶部流动进度条 + 磨砂浮层旋转环 + 实时计时与取消按钮 -->
             <ProgressBar IsVisible="{Binding IsSending}" IsIndeterminate="True" VerticalAlignment="Top" Height="2" MinHeight="2"
                          Foreground="{DynamicResource Accent}" Background="Transparent" BorderThickness="0" CornerRadius="0" ZIndex="10" />

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.10
+
+### 中文
+
+- **下拉框**　修复鼠标移入、移出时的闪烁。浅色和深色模式下，背景平滑过渡，边框保持稳定。
+- **请求和响应页签**　切换页签时，下划线滑到新选中项，内容淡入。响应体在 Pretty、Raw 和 Preview 之间切换时也有淡入过渡。
+- **标题栏搜索**　去掉搜索结果选中行左侧的强调色竖条。用方向键切换结果时，圆角高亮背景平滑移动到新选中行。
+
+---
+
+### English
+
+- **Dropdowns** Fixed flickering when the pointer enters or leaves a dropdown. The background transitions smoothly and the border stays steady in both light and dark themes.
+- **Request and response tabs** The underline slides to the newly selected tab and its contents fade in. Response body views also fade in when switching between Pretty, Raw, and Preview.
+- **Title bar search** Removed the accent bar at the left of the selected result. The rounded highlight slides between results when navigating with the arrow keys.
+
 ## 0.2.9
 
 ### 中文

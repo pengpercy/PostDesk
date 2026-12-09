@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private readonly SlideAnimation _utilityPageMotion;
     private readonly TranslateTransform _utilityPageOffset = new();
     private Control? _visibleUtilityPage;
+    private object? _highlightedSearchResult;
 
     public MainWindow()
     {
@@ -152,7 +153,11 @@ public partial class MainWindow : Window
         if (change.PropertyName == nameof(MainWindowViewModel.IsSideBySide))
             UpdateUtilityDrawerWidth();
         if (change.PropertyName == nameof(MainWindowViewModel.IsSearchOpen))
+        {
+            if (_workspace?.IsSearchOpen == false)
+                SyncSearchResultHighlight(null);
             Dispatcher.UIThread.Post(UpdateSearchFocus, DispatcherPriority.Input);
+        }
         if (change.PropertyName == nameof(MainWindowViewModel.Utility))
             SyncUtilityPage(animate: UtilityDrawer.IsOpen);
         if (change.PropertyName == nameof(MainWindowViewModel.ActiveTab))
@@ -427,6 +432,27 @@ public partial class MainWindow : Window
             SearchBox.Focus();
         else if (FocusManager?.GetFocusedElement() is not Visual focused || SearchBackdrop.IsVisualAncestorOf(focused))
             SearchTrigger.Focus();
+    }
+
+    private void LayoutSearchResultHighlight(object? sender, EventArgs e) => SyncSearchResultHighlight();
+
+    private void OnSearchSelectionChanged(object? sender, SelectionChangedEventArgs e) => SyncSearchResultHighlight();
+
+    private void SyncSearchResultHighlight()
+    {
+        var index = SearchResultList.SelectedIndex;
+        var row = _workspace?.IsSearchOpen == true && index >= 0 ? SearchResultList.ContainerFromIndex(index) : null;
+        if (row?.TranslatePoint(default, SearchHighlightTrack) is not { } position ||
+            position.Y >= SearchHighlightTrack.Bounds.Height || position.Y + row.Bounds.Height <= 0)
+            row = null;
+        SyncSearchResultHighlight(row);
+    }
+
+    private void SyncSearchResultHighlight(Control? row)
+    {
+        var selected = row is null ? null : SearchResultList.SelectedItem;
+        SelectedSearchResultHighlight.MoveTo(row, animate: !ReferenceEquals(_highlightedSearchResult, selected));
+        _highlightedSearchResult = selected;
     }
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
