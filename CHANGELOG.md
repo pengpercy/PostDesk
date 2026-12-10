@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.11
+
+### 中文
+
+- **响应报文原始字符展示**　JSON 响应体在 Pretty 格式化（以及集合导出）时保留中文、Emoji 及 `+`、`&`、`<`、`>`、`'` 等原始字符，不再转义为 `\uXXXX`。
+- **响应报文键盘选区控制**　只读响应代码视图新增可见光标与完整键盘选区导航：支持方向键、按词跳转（`Option/Ctrl + ←/→`）、行首/行尾（`Home`/`End` 或 macOS `⌘ + ←/→`）、文首/文尾与翻页，配合 `Shift` 精准扩缩选区并自动跟随滚动。
+
+---
+
+### English
+
+- **Unescaped Response Characters** JSON Pretty formatting (and collection export) now preserves UTF-8 text and special characters (`+`, `&`, `<`, `>`, `'`) verbatim instead of escaping them to `\uXXXX`.
+- **Keyboard Selection in Response Viewer** Added a visible read-only caret and full keyboard navigation/selection to the response code viewer: arrow keys, word jumps (`Option/Ctrl + Left/Right`), line/document boundaries (`Home`/`End`, macOS `Cmd + Arrows`), and `PageUp`/`PageDown` with `Shift` range selection and automatic scroll-into-view.
+
 ## 0.2.10
 
 ### 中文

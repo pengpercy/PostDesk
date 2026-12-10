@@ -455,7 +455,12 @@ public sealed class HttpRequestExecutor : ISubRequestSender
         {
             using var doc = JsonDocument.Parse(text);
             using var ms = new MemoryStream();
-            using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Indented = true }))
+            // 使用 UnsafeRelaxedJsonEscaping 保留中文、+、&、<、>、' 等原始字符，避免响应体被转成 \uXXXX
+            using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions
+            {
+                Indented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            }))
                 doc.WriteTo(w);
             return Encoding.UTF8.GetString(ms.ToArray());
         }

@@ -47,6 +47,7 @@ public sealed partial class VirtualizedCodeSurface : Control
     private int _selAnchor = -1;
     private int _selActive = -1;
     private bool _isSelecting;
+    private double? _preferredCaretX;
 
     // 缓存当前主题画刷，避免渲染循环重复查找资源
     private IBrush? _inkBrush;
@@ -235,6 +236,37 @@ public sealed partial class VirtualizedCodeSurface : Control
 
             layout.Draw(context, new Point(padX, y));
         }
+
+        // 聚焦时绘制只读光标，便于用户通过键盘精确移动与 Shift 扩选范围
+        if (IsFocused && _selActive >= 0 && Source is not null)
+        {
+            var caretLineIdx = FindDisplayLineIndex(_selActive);
+            if (caretLineIdx >= firstLine && caretLineIdx <= lastLine)
+            {
+                var caretLine = _lines[caretLineIdx];
+                var localCol = Math.Clamp(_selActive - caretLine.SourceStart, 0, caretLine.SourceLength);
+                var layout = GetOrCreateLayout(caretLineIdx);
+                var hitRect = layout.HitTestTextPosition(localCol);
+                var caretX = padX + hitRect.X;
+                var caretY = padY + caretLineIdx * rowH + 1;
+                var caretH = Math.Max(10, rowH - 2);
+                context.FillRectangle(_inkBrush ?? Brushes.Gray, new Rect(caretX, caretY, 1.5, caretH));
+            }
+        }
+    }
+
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        if (_selActive < 0 && Source is { Length: > 0 })
+            _selAnchor = _selActive = 0;
+        InvalidateVisual();
+    }
+
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        InvalidateVisual();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -261,6 +293,7 @@ public sealed partial class VirtualizedCodeSurface : Control
             else
                 _selAnchor = _selActive = pos;
             _isSelecting = true;
+            _preferredCaretX = null;
             e.Pointer.Capture(this);
         }
 
@@ -283,6 +316,7 @@ public sealed partial class VirtualizedCodeSurface : Control
         if (next != _selActive)
         {
             _selActive = next;
+            _preferredCaretX = null;
             InvalidateVisual();
         }
         e.Handled = true;
@@ -300,19 +334,229 @@ public sealed partial class VirtualizedCodeSurface : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        var primary = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        if (e.KeyModifiers == primary && e.Key == Key.A && Source is { Length: > 0 } src)
+        if (Source is not { Length: > 0 } src || _lines.Length == 0) return;
+
+        var isMac = OperatingSystem.IsMacOS();
+        var primary = isMac ? KeyModifiers.Meta : KeyModifiers.Control;
+        var mods = e.KeyModifiers;
+        var shift = mods.HasFlag(KeyModifiers.Shift);
+        var modsNoShift = mods & ~KeyModifiers.Shift;
+
+        if (mods == primary && e.Key == Key.A)
         {
             _selAnchor = 0;
             _selActive = src.Length;
+            _preferredCaretX = null;
             InvalidateVisual();
             e.Handled = true;
+            return;
         }
-        else if (e.KeyModifiers == primary && e.Key == Key.C)
+        if (mods == primary && e.Key == Key.C)
         {
             _ = CopySelectionAsync();
             e.Handled = true;
+            return;
         }
+
+        var wordMod = isMac ? KeyModifiers.Alt : KeyModifiers.Control;
+        var hasSel = _selAnchor >= 0 && _selActive >= 0 && _selAnchor != _selActive;
+        var cur = _selActive >= 0 ? Math.Clamp(_selActive, 0, src.Length) : 0;
+        if (_selAnchor < 0) _selAnchor = cur;
+
+        int next;
+        var verticalMove = false;
+        switch (e.Key)
+        {
+            case Key.Left:
+                if (isMac && modsNoShift == KeyModifiers.Meta)
+                    next = GetDisplayLineStart(cur);
+                else if (modsNoShift == wordMod)
+                    next = MoveWordLeft(src, cur);
+                else if (!shift && hasSel && modsNoShift == KeyModifiers.None)
+                    next = Math.Min(_selAnchor, _selActive);
+                else
+                    next = StepLeft(src, cur);
+                break;
+
+            case Key.Right:
+                if (isMac && modsNoShift == KeyModifiers.Meta)
+                    next = GetDisplayLineEnd(cur);
+                else if (modsNoShift == wordMod)
+                    next = MoveWordRight(src, cur);
+                else if (!shift && hasSel && modsNoShift == KeyModifiers.None)
+                    next = Math.Max(_selAnchor, _selActive);
+                else
+                    next = StepRight(src, cur);
+                break;
+
+            case Key.Up:
+                if (isMac && modsNoShift == KeyModifiers.Meta)
+                    next = 0;
+                else
+                {
+                    verticalMove = true;
+                    next = MoveVertical(cur, -1);
+                }
+                break;
+
+            case Key.Down:
+                if (isMac && modsNoShift == KeyModifiers.Meta)
+                    next = src.Length;
+                else
+                {
+                    verticalMove = true;
+                    next = MoveVertical(cur, 1);
+                }
+                break;
+
+            case Key.PageUp:
+            case Key.PageDown:
+                verticalMove = true;
+                var rowH = Math.Max(12, RowHeight);
+                var viewH = _parentScroll is { Viewport.Height: > 0 } ? _parentScroll.Viewport.Height : Bounds.Height;
+                var pageLines = Math.Max(1, (int)(viewH / rowH) - 1);
+                next = MoveVertical(cur, e.Key == Key.PageUp ? -pageLines : pageLines);
+                break;
+
+            case Key.Home:
+                next = modsNoShift == KeyModifiers.Control ? 0 : GetDisplayLineStart(cur);
+                break;
+
+            case Key.End:
+                next = modsNoShift == KeyModifiers.Control ? src.Length : GetDisplayLineEnd(cur);
+                break;
+
+            default:
+                return;
+        }
+
+        if (!verticalMove)
+            _preferredCaretX = null;
+
+        _selActive = Math.Clamp(next, 0, src.Length);
+        if (!shift)
+            _selAnchor = _selActive;
+
+        ScrollCaretIntoView(_selActive);
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    private static int StepLeft(string src, int pos)
+    {
+        if (pos <= 0) return 0;
+        var next = pos - 1;
+        if (next > 0 && src[next] == '\n' && src[next - 1] == '\r')
+            next--;
+        return next;
+    }
+
+    private static int StepRight(string src, int pos)
+    {
+        if (pos >= src.Length) return src.Length;
+        var next = pos + 1;
+        if (pos < src.Length && src[pos] == '\r' && next < src.Length && src[next] == '\n')
+            next++;
+        return next;
+    }
+
+    private static int MoveWordLeft(string src, int pos)
+    {
+        var i = Math.Clamp(pos, 0, src.Length);
+        while (i > 0 && !IsWordChar(src[i - 1])) i--;
+        while (i > 0 && IsWordChar(src[i - 1])) i--;
+        return i;
+    }
+
+    private static int MoveWordRight(string src, int pos)
+    {
+        var i = Math.Clamp(pos, 0, src.Length);
+        while (i < src.Length && IsWordChar(src[i])) i++;
+        while (i < src.Length && !IsWordChar(src[i])) i++;
+        return i;
+    }
+
+    private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c is '_' or '-';
+
+    private int FindDisplayLineIndex(int sourceOffset)
+    {
+        if (_lines.Length == 0) return 0;
+        // 二分查找 sourceOffset 所属展示行，保证大响应体键盘移动始终 O(log N)
+        var lo = 0;
+        var hi = _lines.Length - 1;
+        while (lo <= hi)
+        {
+            var mid = (lo + hi) >> 1;
+            var line = _lines[mid];
+            if (sourceOffset < line.SourceStart)
+                hi = mid - 1;
+            else if (sourceOffset > line.SourceStart + line.SourceLength)
+                lo = mid + 1;
+            else
+                return mid;
+        }
+        return Math.Clamp(hi, 0, _lines.Length - 1);
+    }
+
+    private int GetDisplayLineStart(int sourceOffset) => _lines[FindDisplayLineIndex(sourceOffset)].SourceStart;
+
+    private int GetDisplayLineEnd(int sourceOffset)
+    {
+        var line = _lines[FindDisplayLineIndex(sourceOffset)];
+        return line.SourceStart + line.SourceLength;
+    }
+
+    private int MoveVertical(int sourceOffset, int deltaLines)
+    {
+        var curIdx = FindDisplayLineIndex(sourceOffset);
+        var curLine = _lines[curIdx];
+        if (_preferredCaretX is null)
+        {
+            var localCol = Math.Clamp(sourceOffset - curLine.SourceStart, 0, curLine.SourceLength);
+            var curLayout = GetOrCreateLayout(curIdx);
+            _preferredCaretX = curLayout.HitTestTextPosition(localCol).X;
+        }
+
+        var targetIdx = Math.Clamp(curIdx + deltaLines, 0, _lines.Length - 1);
+        var targetLine = _lines[targetIdx];
+        if (targetLine.SourceLength == 0) return targetLine.SourceStart;
+
+        var targetLayout = GetOrCreateLayout(targetIdx);
+        var hit = targetLayout.HitTestPoint(new Point(Math.Max(0, _preferredCaretX.Value), Math.Max(12, RowHeight) * 0.5));
+        var col = hit.TextPosition + (hit.IsTrailing ? 1 : 0);
+        return targetLine.SourceStart + Math.Clamp(col, 0, targetLine.SourceLength);
+    }
+
+    private void ScrollCaretIntoView(int sourceOffset)
+    {
+        if (_parentScroll is null || _lines.Length == 0) return;
+        var rowH = Math.Max(12, RowHeight);
+        var lineIdx = FindDisplayLineIndex(sourceOffset);
+        var line = _lines[lineIdx];
+        var localCol = Math.Clamp(sourceOffset - line.SourceStart, 0, line.SourceLength);
+        var layout = GetOrCreateLayout(lineIdx);
+        var caretX = 9.0 + layout.HitTestTextPosition(localCol).X;
+        var caretTop = 4.0 + lineIdx * rowH;
+        var caretBottom = caretTop + rowH;
+
+        var offsetX = _parentScroll.Offset.X;
+        var offsetY = _parentScroll.Offset.Y;
+        var viewW = _parentScroll.Viewport.Width;
+        var viewH = _parentScroll.Viewport.Height;
+
+        if (viewH > 0)
+        {
+            if (caretTop < offsetY) offsetY = Math.Max(0, caretTop - 4);
+            else if (caretBottom > offsetY + viewH) offsetY = caretBottom - viewH + 4;
+        }
+        if (viewW > 0)
+        {
+            if (caretX < offsetX + 12) offsetX = Math.Max(0, caretX - 24);
+            else if (caretX > offsetX + viewW - 12) offsetX = caretX - viewW + 24;
+        }
+
+        if (Math.Abs(offsetX - _parentScroll.Offset.X) > 0.5 || Math.Abs(offsetY - _parentScroll.Offset.Y) > 0.5)
+            _parentScroll.Offset = new Vector(offsetX, offsetY);
     }
 
     private async Task CopySelectionAsync()
