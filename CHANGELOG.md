@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.12
+
+### 中文
+
+- **点击空白区域自动释放焦点**　在请求头、参数或任意输入框编辑时，鼠标点击窗口内的空白区域（面板、表格空白处、表头等）即可立即释放焦点并收起悬浮多行输入框与联想下拉，不再需要专门点击其他控件。
+
+---
+
+### English
+
+- **Click-Outside Focus Dismissal** Clicking empty non-focusable space anywhere in the main window while editing Headers, Params, or any text input now clears focus immediately and closes expanded multiline value popups and autocomplete dropdowns.
+
 ## 0.2.11
 
 ### 中文

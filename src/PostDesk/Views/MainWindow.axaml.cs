@@ -42,6 +42,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // 点击窗口内任意非可聚焦空白区域时主动清除 TextBox 焦点（对齐浏览器/原生应用体验）
+        AddHandler(PointerPressedEvent, OnWindowPointerPressedClearFocus, RoutingStrategies.Tunnel, handledEventsToo: true);
         _utilityPageMotion = new SlideAnimation(UtilityPages, 200);
         UtilityPages.RenderTransform = _utilityPageOffset;
         SearchBackdrop.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
@@ -78,6 +80,26 @@ public partial class MainWindow : Window
     {
         bool blur = ActualTransparencyLevel == WindowTransparencyLevel.Blur || ActualTransparencyLevel == WindowTransparencyLevel.AcrylicBlur;
         Classes.Set("nativeSidebar", blur && Glass.TryApplySidebarMaterial(this));
+    }
+
+    private void OnWindowPointerPressedClearFocus(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (FocusManager?.GetFocusedElement() is not Visual focused) return;
+        var focusedTextBox = focused as TextBox ?? focused.FindAncestorOfType<TextBox>();
+        if (focusedTextBox is null) return;
+
+        if (e.Source is Visual source)
+        {
+            // 点击仍在当前输入框内，或点到了其他可聚焦控件（按钮/输入框/复选框等）时交给默认焦点流转
+            for (Visual? cur = source; cur is not null && !ReferenceEquals(cur, this); cur = cur.GetVisualParent())
+            {
+                if (ReferenceEquals(cur, focusedTextBox)) return;
+                if (cur is InputElement { Focusable: true, IsEffectivelyEnabled: true }) return;
+            }
+        }
+
+        Focus();
     }
 
     private void AttachWorkspace()

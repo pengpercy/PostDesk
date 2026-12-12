@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PostDesk.ViewModels;
 
 namespace PostDesk.Controls;
@@ -17,6 +18,7 @@ public partial class KeyValueEditor : UserControl
     private TextBox? _activeBox;
     private KeyValueRow? _activeRow;
     private bool _activeIsKey;
+    private TopLevel? _hookedTopLevel;
     private IReadOnlyList<string> _suggestions = [];
     private int _highlightIndex = -1;
     private bool _suppressUpdate;
@@ -28,11 +30,58 @@ public partial class KeyValueEditor : UserControl
         // 使用 Tunnel 阶段监听键盘事件，确保 Tab / Enter / 方向键在 TextBox 默认焦点导航之前被拦截
         AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
         ExpandedValueBox.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
-        DetachedFromVisualTree += (_, _) =>
+        AttachedToVisualTree += OnAttachedToVisualTree;
+        DetachedFromVisualTree += OnDetachedFromVisualTree;
+    }
+
+    private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        UnhookTopLevel();
+        _hookedTopLevel = TopLevel.GetTopLevel(this);
+        _hookedTopLevel?.AddHandler(PointerPressedEvent, OnTopLevelPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        CloseExpandedValue();
+        CloseSuggestions();
+        UnhookTopLevel();
+    }
+
+    private void UnhookTopLevel()
+    {
+        if (_hookedTopLevel is null) return;
+        _hookedTopLevel.RemoveHandler(PointerPressedEvent, OnTopLevelPointerPressed);
+        _hookedTopLevel = null;
+    }
+
+    private void OnTopLevelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!ExpandedValuePopup.IsOpen && !SuggestionPopup.IsOpen) return;
+        if (e.Source is Visual v)
         {
-            CloseExpandedValue();
-            CloseSuggestions();
-        };
+            if (_activeBox is not null && (ReferenceEquals(v, _activeBox) || _activeBox.IsVisualAncestorOf(v))) return;
+            if (ReferenceEquals(v, ExpandedValueFrame) || ExpandedValueFrame.IsVisualAncestorOf(v)) return;
+            if (ReferenceEquals(v, SuggestionFrame) || SuggestionFrame.IsVisualAncestorOf(v)) return;
+        }
+
+        // 点击主窗口内任意空白区域时立即收起悬浮多行框与联想弹层，并释放输入焦点
+        CloseExpandedValue();
+        CloseSuggestions();
+        if (e.Source is Visual target && _hookedTopLevel is not null)
+        {
+            var clickedFocusable = false;
+            for (Visual? cur = target; cur is not null && !ReferenceEquals(cur, _hookedTopLevel); cur = cur.GetVisualParent())
+            {
+                if (cur is InputElement { Focusable: true, IsEffectivelyEnabled: true })
+                {
+                    clickedFocusable = true;
+                    break;
+                }
+            }
+            if (!clickedFocusable)
+                _hookedTopLevel.Focus();
+        }
     }
 
     private void OnCellGotFocus(object? sender, FocusChangedEventArgs e)
