@@ -3,22 +3,24 @@
     <FontFamily x:Key="MonoFont">SF Mono, Menlo, Consolas, DejaVu Sans Mono, monospace</FontFamily>
     <Thickness x:Key="MenuFlyoutPresenterThemeBorderThickness">0.5</Thickness>
     <ResourceDictionary.ThemeDictionaries>
+        <!-- 浅色模式：macOS 原生中性浅灰色阶，收敛冷蓝偏色 -->
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="MenuGlass" Color="#D9FDFEFF" />
+            <SolidColorBrush x:Key="MenuGlass" Color="#D9FFFFFF" />
             <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#30000000" />
             <SolidColorBrush x:Key="Canvas" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="Chrome" Color="#F4F5F7" />
-            <SolidColorBrush x:Key="Rail" Color="#E9EDF2" />
-            <SolidColorBrush x:Key="SidebarBase" Color="#F0F2F5" />
-            <SolidColorBrush x:Key="Panel" Color="#F6F7F9" />
+            <SolidColorBrush x:Key="Chrome" Color="#F5F5F5" />
+            <SolidColorBrush x:Key="Rail" Color="#ECECEC" />
+            <SolidColorBrush x:Key="SidebarBase" Color="#F0F0F2" />
+            <SolidColorBrush x:Key="Panel" Color="#F6F6F6" />
             <SolidColorBrush x:Key="Input" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="Button" Color="#FDFEFF" />
-            <SolidColorBrush x:Key="PickerHover" Color="#F3F6FA" />
-            <SolidColorBrush x:Key="Line" Color="#DCE0E6" />
-            <SolidColorBrush x:Key="Outline" Color="#BEC5CF" />
-            <SolidColorBrush x:Key="Ink" Color="#202630" />
-            <SolidColorBrush x:Key="Muted" Color="#505B6C" />
-            <SolidColorBrush x:Key="Subtle" Color="#596578" />
+            <SolidColorBrush x:Key="Button" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SearchSurface" Color="#0A000000" />
+            <SolidColorBrush x:Key="PickerHover" Color="#EFEFEF" />
+            <SolidColorBrush x:Key="Line" Color="#E0E0E0" />
+            <SolidColorBrush x:Key="Outline" Color="#C7C7C7" />
+            <SolidColorBrush x:Key="Ink" Color="#1D1D1F" />
+            <SolidColorBrush x:Key="Muted" Color="#6E6E73" />
+            <SolidColorBrush x:Key="Subtle" Color="#86868B" />
             <SolidColorBrush x:Key="Accent" Color="#1C63CD" />
             <SolidColorBrush x:Key="FocusStroke" Color="#1C63CD" />
             <SolidColorBrush x:Key="FocusOutline" Color="#779ED5" />
@@ -36,32 +38,34 @@
             <SolidColorBrush x:Key="JsonNumber" Color="#195CBD" />
             <SolidColorBrush x:Key="ErrorTile" Color="#FDEBE8" />
             <SolidColorBrush x:Key="Error" Color="#A42B31" />
-            <SolidColorBrush x:Key="ImportSurface" Color="#F9FAFC" />
+            <SolidColorBrush x:Key="ImportSurface" Color="#F8F8F8" />
             <LinearGradientBrush x:Key="Sidebar" StartPoint="0%,0%" EndPoint="75%,100%">
-                <GradientStop Color="#F0F2F5" Offset="0" />
-                <GradientStop Color="#E9EDF2" Offset="1" />
+                <GradientStop Color="#F0F0F2" Offset="0" />
+                <GradientStop Color="#ECECEC" Offset="1" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="VibrantSidebar" StartPoint="0%,0%" EndPoint="75%,100%">
-                <GradientStop Color="#D9F0F2F5" Offset="0" /><GradientStop Color="#F0E9EDF2" Offset="1" />
+                <GradientStop Color="#D9F0F0F2" Offset="0" /><GradientStop Color="#F0ECECEC" Offset="1" />
             </LinearGradientBrush>
             <Color x:Key="SystemAccentColor">#1C63CD</Color>
         </ResourceDictionary>
+        <!-- 暗黑模式：macOS 原生纯中性炭灰（R == G == B，零冷蓝偏色） -->
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="MenuGlass" Color="#D930343C" />
+            <SolidColorBrush x:Key="MenuGlass" Color="#D92E2E2E" />
             <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#26FFFFFF" />
             <SolidColorBrush x:Key="Canvas" Color="#1E1E1E" />
-            <SolidColorBrush x:Key="Chrome" Color="#27292E" />
-            <SolidColorBrush x:Key="Rail" Color="#20242B" />
-            <SolidColorBrush x:Key="SidebarBase" Color="#252931" />
-            <SolidColorBrush x:Key="Panel" Color="#25272B" />
-            <SolidColorBrush x:Key="Input" Color="#202227" />
-            <SolidColorBrush x:Key="Button" Color="#30343C" />
-            <SolidColorBrush x:Key="PickerHover" Color="#383D46" />
-            <SolidColorBrush x:Key="Line" Color="#393D45" />
-            <SolidColorBrush x:Key="Outline" Color="#565D68" />
-            <SolidColorBrush x:Key="Ink" Color="#F1F3F7" />
-            <SolidColorBrush x:Key="Muted" Color="#C0C8D4" />
-            <SolidColorBrush x:Key="Subtle" Color="#A6B0C0" />
+            <SolidColorBrush x:Key="Chrome" Color="#2E2E2E" />
+            <SolidColorBrush x:Key="Rail" Color="#262626" />
+            <SolidColorBrush x:Key="SidebarBase" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="Panel" Color="#242424" />
+            <SolidColorBrush x:Key="Input" Color="#363636" />
+            <SolidColorBrush x:Key="Button" Color="#2E2E2E" />
+            <SolidColorBrush x:Key="SearchSurface" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="PickerHover" Color="#3A3A3A" />
+            <SolidColorBrush x:Key="Line" Color="#383838" />
+            <SolidColorBrush x:Key="Outline" Color="#4E4E4E" />
+            <SolidColorBrush x:Key="Ink" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="Muted" Color="#9A9A9A" />
+            <SolidColorBrush x:Key="Subtle" Color="#828282" />
             <SolidColorBrush x:Key="Accent" Color="#2868C7" />
             <SolidColorBrush x:Key="FocusStroke" Color="#8DBAFF" />
             <SolidColorBrush x:Key="FocusOutline" Color="#6387BF" />
@@ -79,13 +83,13 @@
             <SolidColorBrush x:Key="JsonNumber" Color="#8DBAFF" />
             <SolidColorBrush x:Key="ErrorTile" Color="#4B2829" />
             <SolidColorBrush x:Key="Error" Color="#FFA5AA" />
-            <SolidColorBrush x:Key="ImportSurface" Color="#27292E" />
+            <SolidColorBrush x:Key="ImportSurface" Color="#262626" />
             <LinearGradientBrush x:Key="Sidebar" StartPoint="0%,0%" EndPoint="75%,100%">
-                <GradientStop Color="#252931" Offset="0" />
-                <GradientStop Color="#20242B" Offset="1" />
+                <GradientStop Color="#2C2C2C" Offset="0" />
+                <GradientStop Color="#262626" Offset="1" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="VibrantSidebar" StartPoint="0%,0%" EndPoint="75%,100%">
-                <GradientStop Color="#D9252931" Offset="0" /><GradientStop Color="#F020242B" Offset="1" />
+                <GradientStop Color="#D92C2C2C" Offset="0" /><GradientStop Color="#F0262626" Offset="1" />
             </LinearGradientBrush>
             <Color x:Key="SystemAccentColor">#2868C7</Color>
         </ResourceDictionary>

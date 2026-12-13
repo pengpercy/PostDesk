@@ -551,7 +551,7 @@
                 </StackPanel>
             </StackPanel>
         </Border>
-        <Panel x:Name="SearchBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSearchOpen}" Background="#380C1728" ZIndex="20" PointerPressed="SearchBackdropPressed">
+        <Panel x:Name="SearchBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSearchOpen}" Background="#38000000" ZIndex="20" PointerPressed="SearchBackdropPressed">
             <Border x:Name="SearchPanel" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
                     KeyboardNavigation.TabNavigation="Cycle" Width="540" MaxHeight="490" Margin="0,67,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Padding="12" BoxShadow="0 12 30 0 #33000000">
                 <Grid RowDefinitions="34,*" RowSpacing="8">
@@ -573,7 +573,7 @@
             </Border>
         </Panel>
         <!-- Code Snippet 当前语言专属设置弹框：居中于主窗口，右侧代码面板保持可见并实时生效 -->
-        <Panel x:Name="SnippetSettingsBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSnippetSettingsOpen}" Background="#240C1728" ZIndex="22" PointerPressed="SnippetSettingsBackdropPressed">
+        <Panel x:Name="SnippetSettingsBackdrop" Grid.RowSpan="3" IsVisible="{Binding IsSnippetSettingsOpen}" Background="#24000000" ZIndex="22" PointerPressed="SnippetSettingsBackdropPressed">
             <Border x:Name="SnippetSettingsPanel" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
                     Width="460" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 14 34 0 #48000000">
                 <Grid RowDefinitions="44,1,*">
@@ -695,7 +695,7 @@
             </Border>
         </Panel>
         <!-- 对齐 Postman：主动关闭未保存标签页时弹出确认框（保存 / 不保存 / 取消） -->
-        <Panel Grid.RowSpan="3" IsVisible="{Binding HasPendingCloseTab}" Background="#440C1728" ZIndex="25">
+        <Panel Grid.RowSpan="3" IsVisible="{Binding HasPendingCloseTab}" Background="#44000000" ZIndex="25">
             <Border Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="10"
                     Width="410" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,18" BoxShadow="0 14 34 0 #38000000">
                 <StackPanel Spacing="14">

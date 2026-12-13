@@ -275,7 +275,7 @@
         <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="Button.pd.search">
-        <Setter Property="Background" Value="{DynamicResource Panel}" />
+        <Setter Property="Background" Value="{DynamicResource SearchSurface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
         <Setter Property="Height" Value="24" />
     </Style>

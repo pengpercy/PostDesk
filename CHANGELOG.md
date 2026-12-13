@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.13
+
+### 中文
+
+- **暗黑与浅色原生中性色板**　将暗黑模式的画布、面板、侧栏、顶栏、输入框、边框、次文字及弹窗遮罩全面调整为 macOS 原生纯中性炭灰（零冷蓝偏色），并同步收敛浅色模式的侧栏与面板灰阶；标题栏搜索框改用通透的中性底色。
+
+---
+
+### English
+
+- **Native Neutral Dark & Light Palettes** Refined dark mode surfaces (canvas, panels, sidebar, title bar, inputs, borders, secondary text, and modal backdrops) to pure neutral charcoal matching native macOS dark appearance with zero cool-blue tint, and aligned light mode surfaces to neutral grays with a translucent neutral search pill.
+
 ## 0.2.12
 
 ### 中文
