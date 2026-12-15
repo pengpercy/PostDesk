@@ -8,6 +8,7 @@ using PostDesk.Core.Exporters;
 using PostDesk.Core.Importers;
 using PostDesk.Core.Models;
 using PostDesk.Core.Storage;
+using PostDesk.Core.Tools;
 using PostDesk.Core.Variables;
 using PostDesk.Helpers;
 using PostDesk.Protocols;
@@ -97,7 +98,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var activeWorkspaceId = Preferences.ReopenWorkspace ? _store?.GetSetting("active_workspace") : null;
         _activeWorkspace = Workspaces.FirstOrDefault(ws => ws.Id == activeWorkspaceId) ?? Workspaces[0];
         _activeWorkspace.IsActive = true;
-        Activity = ChoiceGroup.From(Language, "Collections", "Environments", "History", "Protocols");
+        Activity = ChoiceGroup.From(Language, "Collections", "Environments", "History", "Protocols", "Toolbox");
         Activity.Changed += () =>
         {
             RefreshCollection();
@@ -106,8 +107,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowEnvironments));
             OnPropertyChanged(nameof(ShowHistory));
             OnPropertyChanged(nameof(ShowProtocols));
+            OnPropertyChanged(nameof(ShowToolbox));
             OnPropertyChanged(nameof(SidebarWatermark));
         };
+        Toolbox = new ToolboxViewModel(Language, CopyTextAsync);
         ConsoleLevels = new(Language, ("All", "All Levels"), ("SCRIPT", "Script"), ("HTTP", "HTTP"), ("TEST", "Test"), ("ERROR", "Error"));
         ConsoleLevels.Changed += RefreshConsole;
         EnvironmentEditor = new KeyValueEditorViewModel(Language, "Variables", "Variables", "AddVariable", "Add variable", []);
@@ -226,6 +229,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool ShowEnvironments => Activity.Value == "Environments";
     public bool ShowHistory => Activity.Value == "History";
     public bool ShowProtocols => Activity.Value == "Protocols";
+    public bool ShowToolbox => Activity.Value == "Toolbox";
+    public ToolboxViewModel Toolbox { get; }
+    [ObservableProperty] private bool _toolboxEncodingExpanded = true;
+    [ObservableProperty] private bool _toolboxCryptoExpanded = true;
+    [ObservableProperty] private bool _toolboxFormatExpanded = true;
+    [ObservableProperty] private bool _toolboxUtilitiesExpanded = true;
     public bool ShowSnippet => Utility == "Code";
     public bool ShowDocs => Utility == "Docs";
     public bool ShowInfo => Utility == "Info";
@@ -282,6 +291,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public event Action<ImportViewModel>? ImportRequested;
     public event Action<SaveRequestViewModel>? SaveRequested;
     public event Action<WorkspaceManagerViewModel>? WorkspaceManagerRequested;
+    public event Action<ToolboxViewModel>? ToolboxRequested;
     public Func<string, Task>? ClipboardWriter { get; set; }
     public Func<Task<string?>>? BinaryFilePicker { get; set; }
     public Func<string, Task>? ExportWriter { get; set; }
@@ -1622,6 +1632,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ConsoleLevels.Translate();
         Preferences.Translate();
         EnvironmentEditor.Translate();
+        Toolbox.Translate();
         foreach (var tab in _requests) tab.Translate();
         foreach (var property in new[] { nameof(WorkspaceLabel), nameof(ActivityTitle), nameof(SidebarWatermark), nameof(LocalLabel),
                      nameof(ConsoleLabel), nameof(ProxyLabel), nameof(CopyLabel), nameof(EnvironmentName) }) OnPropertyChanged(property);
@@ -1737,6 +1748,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void ToggleEnvironment() => IsEnvironmentOpen = !IsEnvironmentOpen;
     [RelayCommand] private void ToggleUtility(string? drawer) => Utility = drawer == Utility ? string.Empty : drawer ?? string.Empty;
     [RelayCommand] private void OpenWorkspaceManager() => WorkspaceManagerRequested?.Invoke(new WorkspaceManagerViewModel(this));
+    [RelayCommand] private void ToggleToolboxEncoding() => ToolboxEncodingExpanded = !ToolboxEncodingExpanded;
+    [RelayCommand] private void ToggleToolboxCrypto() => ToolboxCryptoExpanded = !ToolboxCryptoExpanded;
+    [RelayCommand] private void ToggleToolboxFormat() => ToolboxFormatExpanded = !ToolboxFormatExpanded;
+    [RelayCommand] private void ToggleToolboxUtilities() => ToolboxUtilitiesExpanded = !ToolboxUtilitiesExpanded;
+    [RelayCommand]
+    private void OpenToolboxTool(string? toolName)
+    {
+        if (Enum.TryParse<ToolboxKind>(toolName, ignoreCase: true, out var kind))
+            Toolbox.SelectTool(kind);
+        ToolboxRequested?.Invoke(Toolbox);
+    }
     [RelayCommand] private void SelectActivity(string id) { Activity.Set(id); SidebarFilter = string.Empty; IsSidebarOpen = true; OnPropertyChanged(nameof(SidebarWatermark)); }
     [RelayCommand] private void SetEnvironment(VariableEnvironment environment) { if (Environments.Contains(environment)) SelectedEnvironment = environment; }
     [RelayCommand]

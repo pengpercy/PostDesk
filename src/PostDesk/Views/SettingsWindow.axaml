@@ -6,28 +6,38 @@
         Icon="avares://PostDesk/Assets/Branding/app_icon.png">
     <Window.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" /></Window.KeyBindings>
     <Grid RowDefinitions="40,*,52" ColumnDefinitions="166,*">
-        <Border Grid.ColumnSpan="2" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
-                chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar">
-            <StackPanel x:Name="HeaderContent" Orientation="Horizontal" Spacing="7" Margin="98,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                <Image x:Name="HeaderBrand" Width="20" Height="20" Source="avares://PostDesk/Assets/Branding/brand_mark_20.png" />
-                <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{DynamicResource Str_Settings}" />
-            </StackPanel>
-        </Border>
-        <Border Grid.Row="1" Grid.RowSpan="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
-            <Grid RowDefinitions="*,52" Margin="10,12,9,0">
-                <ItemsControl ItemsSource="{Binding Sections.Options}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:Choice">
-                            <Button Classes="pd quiet" Classes.active="{Binding IsActive}" Height="29" Margin="0,2,0,3"
-                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding Label}" Command="{Binding SelectCommand}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="8,0,0,0">
+        <!-- 左侧边栏（垂直分隔线通顶到窗口最上沿） -->
+        <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="40,*,52">
+                <Border Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar">
+                    <StackPanel x:Name="HeaderContent" Orientation="Horizontal" Spacing="7" Margin="14,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <Image x:Name="HeaderBrand" Width="18" Height="18" Source="avares://PostDesk/Assets/Branding/brand_mark_20.png" />
+                        <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{DynamicResource Str_Settings}" />
+                    </StackPanel>
+                </Border>
+                <Grid Grid.Row="1" Margin="10,6,9,0" LayoutUpdated="LayoutSectionHighlight">
+                    <Canvas IsHitTestVisible="False">
+                        <c:SelectionHighlight x:Name="SectionNavHighlight" CornerRadius="6" Background="{DynamicResource Selected}" />
+                    </Canvas>
+                    <ItemsControl x:Name="SectionNavList" ItemsSource="{Binding Sections.Options}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:Choice">
+                                <Button Classes="pd quiet activityItem" Classes.active="{Binding IsActive}" Height="29" Margin="0,2,0,3"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding Label}" Command="{Binding SelectCommand}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="18,0,0,0">
                     <Image Width="20" Height="20" Source="avares://PostDesk/Assets/Branding/brand_mark_20.png" />
                     <TextBlock Classes="caption" Text="PostDesk" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
+        </Border>
+        <!-- 右侧标题栏 -->
+        <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+                chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar">
+            <TextBlock FontSize="13" FontWeight="SemiBold" Margin="22,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Text="{DynamicResource Str_Settings}" />
         </Border>
         <ScrollViewer Grid.Row="1" Grid.Column="1" Padding="22,14,21,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <Panel>

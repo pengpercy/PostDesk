@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private ImportWindow? _import;
     private SaveRequestWindow? _saveDialog;
     private WorkspaceManagerWindow? _workspaceManager;
+    private ToolboxWindow? _toolboxWindow;
     private bool _nativeMenuAttached;
     private readonly List<(NativeMenuItem Item, string Zh, string En)> _localizedMenuItems = [];
     private RequestTabViewModel? _draggedTab;
@@ -110,6 +111,7 @@ public partial class MainWindow : Window
             _workspace.ImportRequested -= ShowImport;
             _workspace.SaveRequested -= ShowSaveRequest;
             _workspace.WorkspaceManagerRequested -= ShowWorkspaceManager;
+            _workspace.ToolboxRequested -= ShowToolbox;
             _workspace.PropertyChanged -= WorkspaceChanged;
             _workspace.Activity.Changed -= SyncActivityHighlight;
             _workspace.Language.Changed -= UpdateNativeMenuHeaders;
@@ -147,6 +149,7 @@ public partial class MainWindow : Window
         _workspace.ImportRequested += ShowImport;
         _workspace.SaveRequested += ShowSaveRequest;
         _workspace.WorkspaceManagerRequested += ShowWorkspaceManager;
+        _workspace.ToolboxRequested += ShowToolbox;
         _workspace.PropertyChanged += WorkspaceChanged;
         _workspace.Activity.Changed += SyncActivityHighlight;
         _workspace.Language.Changed += UpdateNativeMenuHeaders;
@@ -283,6 +286,20 @@ public partial class MainWindow : Window
         dialog.Closed += (_, _) => _workspaceManager = null;
         _workspaceManager = dialog;
         _ = dialog.ShowDialog(this);
+    }
+
+    private void ShowToolbox(ToolboxViewModel model)
+    {
+        if (_toolboxWindow is { } window)
+        {
+            window.DataContext = model;
+            window.Activate();
+            return;
+        }
+        var dialog = new ToolboxWindow { DataContext = model };
+        dialog.Closed += (_, _) => _toolboxWindow = null;
+        _toolboxWindow = dialog;
+        dialog.Show(this);
     }
 
     private void ScrollRequestTabs(object? sender, PointerWheelEventArgs e)

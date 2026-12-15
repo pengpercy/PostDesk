@@ -1,6 +1,6 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using PostDesk.Helpers;
 using PostDesk.ViewModels;
 
@@ -14,12 +14,8 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         MacTitleBarInsets.AttachTrafficLightsCentering(this, titleBarHeight: 40);
-        HeaderBrand.IsVisible = !DesktopWindowChrome.ButtonsOnLeft;
-        // 左侧按钮在禁用最大化时仅 2 枚（67px），留 80px 保持与标题的呼吸间距；启用最大化时为 98px + 12px = 110px
-        var leftInset = !DesktopWindowChrome.ButtonsOnLeft
-            ? 12
-            : OperatingSystem.IsMacOS() ? 80 : (CanMaximize ? 110 : 80);
-        HeaderContent.Margin = new Thickness(leftInset, 0, 0, 0);
+        // 左侧按钮平台（macOS/Linux）红绿灯停靠在左侧边栏顶部 40px 内，隐藏左侧品牌头避免重叠
+        HeaderContent.IsVisible = !DesktopWindowChrome.ButtonsOnLeft;
         DataContextChanged += (_, _) => Subscribe();
         Closed += (_, _) =>
         {
@@ -32,6 +28,14 @@ public partial class SettingsWindow : Window
         if (_settings is not null) _settings.CloseRequested -= Close;
         _settings = DataContext as SettingsWindowViewModel;
         if (_settings is not null) _settings.CloseRequested += Close;
+    }
+
+    private void LayoutSectionHighlight(object? sender, EventArgs e)
+    {
+        var active = SectionNavList.GetVisualDescendants()
+            .OfType<Button>()
+            .FirstOrDefault(b => b.Classes.Contains("active"));
+        SectionNavHighlight.MoveTo(active);
     }
 
     private void DragTitleBar(object? sender, PointerPressedEventArgs e)

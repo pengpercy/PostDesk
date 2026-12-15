@@ -24,5 +24,21 @@
     <StreamGeometry x:Key="IconCheck">M0.8,5.2 L3.8,8.2 L9.8,1.5</StreamGeometry>
     <StreamGeometry x:Key="IconClose">M0,0 L7,7 M7,0 L0,7</StreamGeometry>
     <StreamGeometry x:Key="IconProtocol">M0,6 L4,1 L7,6 L11,1 M0,10 L4,5 L7,10 L11,5</StreamGeometry>
+    <StreamGeometry x:Key="IconToolbox">M2.2,0.5 L4.2,2.5 L2.5,4.2 L0.5,2.2 C0.1,3.5 0.5,5.0 1.6,5.8 C2.5,6.5 3.7,6.6 4.7,6.1 L9.2,10.6 C9.6,11.0 10.2,11.0 10.6,10.6 C11.0,10.2 11.0,9.6 10.6,9.2 L6.1,4.7 C6.6,3.7 6.5,2.5 5.8,1.6 C5.0,0.5 3.5,0.1 2.2,0.5</StreamGeometry>
+    <StreamGeometry x:Key="IconSwap">M1,3.5 L10,3.5 M7.5,1 L10,3.5 L7.5,6 M10,8.5 L1,8.5 M3.5,6 L1,8.5 L3.5,11</StreamGeometry>
+    <StreamGeometry x:Key="IconToolBase64">M1.5,0.5 L7.5,0.5 L10.5,3.5 L10.5,11.5 L1.5,11.5 Z M7.5,0.5 L7.5,3.5 L10.5,3.5 M4,5.8 L6.4,5.8 C7.2,5.8 7.5,6.2 7.5,6.8 C7.5,7.3 7.1,7.7 6.5,7.8 C7.2,7.9 7.6,8.3 7.6,8.9 C7.6,9.5 7.2,9.9 6.4,9.9 L4,9.9 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconToolUrl">M4.5,7.5 L7.5,4.5 M3.5,4.5 L2,6 C0.9,7.1 0.9,8.9 2,10 C3.1,11.1 4.9,11.1 6,10 L7.5,8.5 M8.5,7.5 L10,6 C11.1,4.9 11.1,3.1 10,2 C8.9,0.9 7.1,0.9 6,2 L4.5,3.5</StreamGeometry>
+    <StreamGeometry x:Key="IconToolJwt">M6,0.5 L6,11.5 M0.5,6 L11.5,6 M2.1,2.1 L9.9,9.9 M9.9,2.1 L2.1,9.9</StreamGeometry>
+    <StreamGeometry x:Key="IconToolJsonEscape">M3.5,1.5 C2.2,1.5 2,2.2 2,3.2 L2,4.8 C2,5.6 1.5,6 1,6 C1.5,6 2,6.4 2,7.2 L2,8.8 C2,9.8 2.2,10.5 3.5,10.5 M8.5,1.5 C9.8,1.5 10,2.2 10,3.2 L10,4.8 C10,5.6 10.5,6 11,6 C10.5,6 10,6.4 10,7.2 L10,8.8 C10,9.8 9.8,10.5 8.5,10.5 M4.6,3 L7.4,9</StreamGeometry>
+    <StreamGeometry x:Key="IconToolUnicode">M2,1.5 L2,6.8 C2,9.2 3.8,10.8 6,10.8 C8.2,10.8 10,9.2 10,6.8 L10,1.5 M4.2,5.5 L7.8,5.5 M6,3.7 L6,7.3</StreamGeometry>
+    <StreamGeometry x:Key="IconToolHash">M4,1 L2.8,11 M9.2,1 L8,11 M1,4.2 L11,4.2 M0.6,7.8 L10.6,7.8</StreamGeometry>
+    <StreamGeometry x:Key="IconToolHmac">M3.5,1 L2.5,11 M7.5,1 L6.5,11 M0.8,4 L9,4 M0.5,7.5 L8.5,7.5 M8.5,7.2 C8.5,6.2 9.2,5.6 10,5.6 C10.8,5.6 11.5,6.2 11.5,7.2 L11.5,8 L8.5,8 Z M8,8 L12,8 L12,11.2 L8,11.2 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconToolAes">M3,5.2 L3,3.5 C3,1.8 4.3,0.5 6,0.5 C7.7,0.5 9,1.8 9,3.5 L9,5.2 M1.8,5.2 L10.2,5.2 C10.8,5.2 11.2,5.6 11.2,6.2 L11.2,10.5 C11.2,11.1 10.8,11.5 10.2,11.5 L1.8,11.5 C1.2,11.5 0.8,11.1 0.8,10.5 L0.8,6.2 C0.8,5.6 1.2,5.2 1.8,5.2 M6,7.2 L6,9.6 M4.8,8.4 L7.2,8.4</StreamGeometry>
+    <StreamGeometry x:Key="IconToolJson">M4,1.5 C2.5,1.5 2.2,2.2 2.2,3.4 L2.2,4.8 C2.2,5.6 1.6,6 1,6 C1.6,6 2.2,6.4 2.2,7.2 L2.2,8.6 C2.2,9.8 2.5,10.5 4,10.5 M8,1.5 C9.5,1.5 9.8,2.2 9.8,3.4 L9.8,4.8 C9.8,5.6 10.4,6 11,6 C10.4,6 9.8,6.4 9.8,7.2 L9.8,8.6 C9.8,9.8 9.5,10.5 8,10.5</StreamGeometry>
+    <StreamGeometry x:Key="IconToolXml">M3.5,2.5 L0.5,6 L3.5,9.5 M8.5,2.5 L11.5,6 L8.5,9.5 M7,1.5 L5,10.5</StreamGeometry>
+    <StreamGeometry x:Key="IconToolHex">M1.5,0.5 L7.5,0.5 L10.5,3.5 L10.5,11.5 L1.5,11.5 Z M7.5,0.5 L7.5,3.5 L10.5,3.5 M4,5.5 L4,9.8 M8,5.5 L8,9.8 M4,7.6 L8,7.6</StreamGeometry>
+    <StreamGeometry x:Key="IconToolTimestamp">M6,1 C8.8,1 11,3.2 11,6 C11,8.8 8.8,11 6,11 C3.2,11 1,8.8 1,6 C1,3.2 3.2,1 6,1 M6,3.2 L6,6.2 L8.3,7.5</StreamGeometry>
+    <StreamGeometry x:Key="IconToolUuid">M2,2 L2,7.5 C2,9.5 3.6,11 5.5,11 C7.4,11 9,9.5 9,7.5 L9,4.5 M9,2 C9.8,2 10.5,2.7 10.5,3.5 C10.5,4.3 9.8,5 9,5 C8.2,5 7.5,4.3 7.5,3.5 C7.5,2.7 8.2,2 9,2</StreamGeometry>
+    <StreamGeometry x:Key="IconToolRegex">M1.8,9.5 A0.8,0.8 0 1 0 1.81,9.5 Z M7.5,2 L7.5,9 M4.5,3.8 L10.5,7.2 M10.5,3.8 L4.5,7.2</StreamGeometry>
     <StreamGeometry x:Key="IconUpdate">M5,9.5 L5,1.2 M1.8,4.2 L5,1 L8.2,4.2 M1,11 L9,11</StreamGeometry>
 </ResourceDictionary>

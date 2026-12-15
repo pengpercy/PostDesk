@@ -1,0 +1,432 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls"
+        xmlns:tools="using:PostDesk.Core.Tools" xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="PostDesk.Views.ToolboxWindow" x:DataType="vm:ToolboxViewModel"
+        Title="{DynamicResource Str_Toolbox}" Width="980" Height="640" MinWidth="760" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="Full" ExtendClientAreaTitleBarHeightHint="40"
+        Icon="avares://PostDesk/Assets/Branding/app_icon.png">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+    </Window.KeyBindings>
+    <Grid RowDefinitions="40,*" ColumnDefinitions="168,*">
+        <!-- 左侧工具切换栏（垂直分隔线通顶到窗口最上沿） -->
+        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Background="{DynamicResource Panel}"
+                BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="40,*">
+                <!-- 左侧顶部拖拽区（macOS 红绿灯停靠于此，Windows/Linux 显示图标与标题） -->
+                <Border Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar">
+                    <StackPanel x:Name="SidebarHeaderBrand" Orientation="Horizontal" Spacing="7" Margin="14,0,0,0"
+                                VerticalAlignment="Center" IsHitTestVisible="False">
+                        <Image Width="18" Height="18" Source="avares://PostDesk/Assets/Branding/brand_mark_20.png" />
+                        <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{DynamicResource Str_Toolbox}" />
+                    </StackPanel>
+                </Border>
+                <!-- 带滑动高亮条的工具导航列表 -->
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="8,6,8,10">
+                    <Grid x:Name="ToolNavHost" LayoutUpdated="LayoutToolHighlight">
+                        <Canvas IsHitTestVisible="False">
+                            <c:SelectionHighlight x:Name="ToolNavHighlight" CornerRadius="6" Background="{DynamicResource Selected}" />
+                        </Canvas>
+                        <ItemsControl x:Name="ToolNavList" ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ToolboxNavItem">
+                                    <Button Classes="pd quiet activityItem" Classes.active="{Binding IsActive}" Height="29" Margin="0,1"
+                                            Padding="10,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Content="{Binding Label}" Command="{Binding SelectCommand}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- 右侧标题栏 -->
+        <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,0,0,1" chrome:WindowDecorationProperties.ElementRole="TitleBar" PointerPressed="DragTitleBar">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding ActiveTitle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 右侧主工作区 -->
+        <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Margin="16,12,16,12" Background="{DynamicResource Canvas}">
+            <!-- 1) 模式切换 + 快捷操作 -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <!-- 双模式切换（Encode/Decode、Encrypt/Decrypt 等） -->
+                <Border IsVisible="{Binding ShowDualModeToggle}" Background="{DynamicResource Panel}"
+                        BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="2" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="pd quiet" Classes.active="{Binding !IsSecondaryMode}" Height="23" Padding="11,0" FontSize="11.5"
+                                Content="{Binding PrimaryModeLabel}" Command="{Binding SetPrimaryModeCommand}" />
+                        <Button Classes="pd quiet" Classes.active="{Binding IsSecondaryMode}" Height="23" Padding="11,0" FontSize="11.5"
+                                Content="{Binding SecondaryModeLabel}" Command="{Binding SetSecondaryModeCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- JSON / XML 五操作切换条（格式化 / 树状 / 压缩 / 转义 / 反转义） -->
+                <Border IsVisible="{Binding IsFormatTool}" Background="{DynamicResource Panel}"
+                        BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="2" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="pd quiet" Classes.active="{Binding IsActionBeautify}" Height="23" Padding="10,0" FontSize="11.5"
+                                Content="{DynamicResource Str_Beautify}" Command="{Binding SetFormatActionCommand}" CommandParameter="Beautify" />
+                        <Button Classes="pd quiet" Classes.active="{Binding IsActionTree}" Height="23" Padding="10,0" FontSize="11.5"
+                                Content="{DynamicResource Str_Tree}" Command="{Binding SetFormatActionCommand}" CommandParameter="Tree" />
+                        <Button Classes="pd quiet" Classes.active="{Binding IsActionMinify}" Height="23" Padding="10,0" FontSize="11.5"
+                                Content="{DynamicResource Str_Minify}" Command="{Binding SetFormatActionCommand}" CommandParameter="Minify" />
+                        <Button Classes="pd quiet" Classes.active="{Binding IsActionEscape}" Height="23" Padding="10,0" FontSize="11.5"
+                                Content="{DynamicResource Str_Escape}" Command="{Binding SetFormatActionCommand}" CommandParameter="Escape" />
+                        <Button Classes="pd quiet" Classes.active="{Binding IsActionUnescape}" Height="23" Padding="10,0" FontSize="11.5"
+                                Content="{DynamicResource Str_Unescape}" Command="{Binding SetFormatActionCommand}" CommandParameter="Unescape" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Regex 匹配模式 / 替换模式切换 -->
+                <Border IsVisible="{Binding IsRegex}" Background="{DynamicResource Panel}"
+                        BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="2" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="pd quiet" Classes.active="{Binding !RegexReplaceMode}" Height="23" Padding="11,0" FontSize="11.5"
+                                Content="{DynamicResource Str_MatchMode}" Command="{Binding SetRegexMatchModeCommand}" />
+                        <Button Classes="pd quiet" Classes.active="{Binding RegexReplaceMode}" Height="23" Padding="11,0" FontSize="11.5"
+                                Content="{DynamicResource Str_ReplaceMode}" Command="{Binding SetRegexReplaceModeCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 右侧快捷操作按钮 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <CheckBox Classes="pd" IsChecked="{Binding WordWrap}" Content="{DynamicResource Str_WordWrap}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <Button Classes="pd quiet" Height="26" Padding="8,0" IsVisible="{Binding ShowSwapButton}"
+                            Command="{Binding SwapInputOutputCommand}" ToolTip.Tip="{DynamicResource Str_Swap}">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <Path Classes="glyph" Data="{StaticResource IconSwap}" Width="11" Height="11" Stretch="Uniform" />
+                            <TextBlock Text="{DynamicResource Str_Swap}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="pd quiet" Height="26" Padding="8,0" IsVisible="{Binding ShowSaveButton}"
+                            Command="{Binding SaveOutputCommand}" Content="{DynamicResource Str_SaveToFile}" />
+                    <Button Classes="pd quiet" Height="26" Padding="8,0" Content="{DynamicResource Str_Clear}" Command="{Binding ClearAllCommand}" />
+                    <Button Classes="pd primary" Classes.copied="{Binding IsOutputCopied}" Height="26" Padding="10,0" Command="{Binding CopyOutputCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <Panel Width="11" Height="11">
+                                <Path Classes="glyph copyIcon" Data="{StaticResource IconCopy}" Stroke="White" />
+                                <Path Classes="glyph copiedCheck" Data="{StaticResource IconCheck}" Stroke="White" />
+                            </Panel>
+                            <TextBlock Text="{DynamicResource Str_Copy}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 2) 按工具动态展示的参数配置面板 -->
+            <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                <StackPanel Spacing="8">
+                    <!-- Base64 参数 -->
+                    <WrapPanel IsVisible="{Binding IsBase64}" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                        <StackPanel IsVisible="{Binding !IsSecondaryMode}" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_InputType}" VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="2">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Classes="pd quiet" Classes.active="{Binding !UseFileInput}" Height="20" Padding="8,0" FontSize="11"
+                                            Content="{DynamicResource Str_Text}" Command="{Binding SetInputAsTextCommand}" />
+                                    <Button Classes="pd quiet" Classes.active="{Binding UseFileInput}" Height="20" Padding="8,0" FontSize="11"
+                                            Content="{DynamicResource Str_File}" Command="{Binding SetInputAsFileCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Charset}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="126" ItemsSource="{Binding CharsetOptions}" SelectedItem="{Binding Charset}" />
+                        </StackPanel>
+                        <CheckBox Classes="pd" IsChecked="{Binding Base64UrlSafe}" Content="{DynamicResource Str_UrlSafe}" VerticalAlignment="Center" />
+                        <CheckBox Classes="pd" IsChecked="{Binding Base64NoPadding}" Content="{DynamicResource Str_NoPadding}" VerticalAlignment="Center" />
+                    </WrapPanel>
+
+                    <!-- URL 参数 -->
+                    <WrapPanel IsVisible="{Binding IsUrl}" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_InputType}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="184" ItemsSource="{Binding UrlInputTypes}" SelectedItem="{Binding UrlInputType}" />
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <!-- JWT 参数 -->
+                    <Grid IsVisible="{Binding IsJwt}" ColumnDefinitions="Auto,100,Auto,*" ColumnSpacing="8">
+                        <TextBlock Classes="caption" Text="{DynamicResource Str_Algorithm}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding JwtAlgorithms}" SelectedItem="{Binding JwtAlgorithm}" />
+                        <TextBlock Grid.Column="2" Classes="caption" Text="{DynamicResource Str_SecretKey}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        <TextBox Grid.Column="3" Classes="pd mono" Height="26" Text="{Binding SecretKey}" PlaceholderText="HS256 / HS384 / HS512 Secret" />
+                    </Grid>
+
+                    <!-- Unicode 参数 -->
+                    <WrapPanel IsVisible="{Binding IsUnicode}" Orientation="Horizontal" ItemSpacing="14">
+                        <CheckBox Classes="pd" IsChecked="{Binding UnicodeEscapeAscii}" Content="{DynamicResource Str_EscapeAscii}" VerticalAlignment="Center" />
+                    </WrapPanel>
+
+                    <!-- Hash 参数 -->
+                    <WrapPanel IsVisible="{Binding IsHash}" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_InputType}" VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="2">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Classes="pd quiet" Classes.active="{Binding !UseFileInput}" Height="20" Padding="8,0" FontSize="11"
+                                            Content="{DynamicResource Str_Text}" Command="{Binding SetInputAsTextCommand}" />
+                                    <Button Classes="pd quiet" Classes.active="{Binding UseFileInput}" Height="20" Padding="8,0" FontSize="11"
+                                            Content="{DynamicResource Str_File}" Command="{Binding SetInputAsFileCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Algorithm}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="124" ItemsSource="{Binding HashAlgorithms}" SelectedItem="{Binding HashAlgorithm}" />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding ShowHashTextEncoding}" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_InputEncoding}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="96" ItemsSource="{Binding ByteEncodingOptions}" SelectedItem="{Binding InputEncoding}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_OutputFormat}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="106" ItemsSource="{Binding OutputFormatOptions}" SelectedItem="{Binding OutputFormat}" />
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <!-- HMAC 参数 -->
+                    <StackPanel IsVisible="{Binding IsHmac}" Spacing="8">
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_InputType}" VerticalAlignment="Center" />
+                                <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <Button Classes="pd quiet" Classes.active="{Binding !UseFileInput}" Height="20" Padding="8,0" FontSize="11"
+                                                Content="{DynamicResource Str_Text}" Command="{Binding SetInputAsTextCommand}" />
+                                        <Button Classes="pd quiet" Classes.active="{Binding UseFileInput}" Height="20" Padding="8,0" FontSize="11"
+                                                Content="{DynamicResource Str_File}" Command="{Binding SetInputAsFileCommand}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_Algorithm}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="154" ItemsSource="{Binding HmacAlgorithms}" SelectedItem="{Binding HmacAlgorithm}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_KeyType}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="92" ItemsSource="{Binding HmacKeyTypeOptions}" SelectedItem="{Binding HmacKeyType}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_OutputFormat}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="106" ItemsSource="{Binding OutputFormatOptions}" SelectedItem="{Binding OutputFormat}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Grid IsVisible="{Binding !IsHmacKeyFile}" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_SecretKey}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Height="26" Text="{Binding SecretKey}" PlaceholderText="HMAC Secret Key" />
+                        </Grid>
+                        <Border IsVisible="{Binding IsHmacKeyFile}" Background="Transparent" CornerRadius="6" Padding="2"
+                                DragDrop.AllowDrop="True" DragDrop.DragOver="OnFileDragOver" DragDrop.Drop="OnKeyFileDrop">
+                            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_SecretKey}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="pd" Height="26" Padding="10,0" Content="{DynamicResource Str_ChooseFile}" Command="{Binding PickKeyFileCommand}" />
+                                <TextBlock Grid.Column="2" Classes="caption mono" Text="{Binding KeyFileDisplay}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- AES 参数 -->
+                    <StackPanel IsVisible="{Binding IsAes}" Spacing="8">
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_AesMode}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="76" ItemsSource="{Binding AesModes}" SelectedItem="{Binding AesMode}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_AesPadding}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="88" ItemsSource="{Binding AesPaddings}" SelectedItem="{Binding AesPadding}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_KeySize}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="78" ItemsSource="{Binding AesKeyBitOptions}" SelectedItem="{Binding AesKeyBits}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_OutputFormat}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="88" ItemsSource="{Binding AesCipherFormats}" SelectedItem="{Binding AesCipherFormat}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Grid ColumnDefinitions="56,*,88" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_SecretKey}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Height="26" Text="{Binding SecretKey}" PlaceholderText="AES Key (16 / 24 / 32 bytes)" />
+                            <ComboBox Grid.Column="2" Classes="pd" ItemsSource="{Binding ByteEncodingOptions}" SelectedItem="{Binding KeyEncoding}" />
+                        </Grid>
+                        <Grid IsVisible="{Binding IsAesNeedsIv}" ColumnDefinitions="56,*,88" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Iv}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Height="26" Text="{Binding AesIv}" PlaceholderText="16-byte IV (zero-padded if shorter)" />
+                            <ComboBox Grid.Column="2" Classes="pd" ItemsSource="{Binding ByteEncodingOptions}" SelectedItem="{Binding AesIvEncoding}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- JSON 格式化参数 -->
+                    <WrapPanel IsVisible="{Binding IsJsonFormat}" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Indentation}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="106" ItemsSource="{Binding JsonIndentOptions}" SelectedItem="{Binding JsonIndent}" />
+                        </StackPanel>
+                        <CheckBox Classes="pd" IsChecked="{Binding JsonSortKeys}" Content="{DynamicResource Str_SortKeys}" VerticalAlignment="Center" />
+                    </WrapPanel>
+
+                    <!-- Hex 参数 -->
+                    <WrapPanel IsVisible="{Binding IsHex}" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Charset}" VerticalAlignment="Center" />
+                            <ComboBox Classes="pd" Width="126" ItemsSource="{Binding CharsetOptions}" SelectedItem="{Binding Charset}" />
+                        </StackPanel>
+                        <CheckBox Classes="pd" IsChecked="{Binding HexUpperCase}" Content="{DynamicResource Str_UpperCase}" VerticalAlignment="Center" />
+                        <CheckBox Classes="pd" IsChecked="{Binding HexSpaceSeparated}" Content="{DynamicResource Str_SpaceSeparated}" VerticalAlignment="Center" />
+                    </WrapPanel>
+
+                    <!-- Timestamp 参数 -->
+                    <WrapPanel IsVisible="{Binding IsTimestamp}" Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                        <CheckBox Classes="pd" IsChecked="{Binding TimestampMilliseconds}" Content="{DynamicResource Str_Milliseconds}" VerticalAlignment="Center" />
+                        <Button Classes="pd" Height="24" Padding="10,0" Content="{DynamicResource Str_Now}" Command="{Binding FillNowTimestampCommand}" />
+                    </WrapPanel>
+
+                    <!-- UUID 参数（v1 / v4 / v5 / v6 / v7 / v8） -->
+                    <StackPanel IsVisible="{Binding IsUuid}" Spacing="8">
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_Version}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="74" ItemsSource="{Binding UuidVersions}" SelectedItem="{Binding UuidVersion}" />
+                            </StackPanel>
+                            <StackPanel IsVisible="{Binding IsUuidShowCount}" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_Count}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="74" ItemsSource="{Binding UuidCountOptions}" SelectedItem="{Binding UuidCount}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_Format}" VerticalAlignment="Center" />
+                                <ComboBox Classes="pd" Width="116" ItemsSource="{Binding UuidFormatOptions}" SelectedItem="{Binding UuidFormat}" />
+                            </StackPanel>
+                            <CheckBox Classes="pd" IsChecked="{Binding UuidUpperCase}" Content="{DynamicResource Str_UpperCase}" VerticalAlignment="Center" />
+                            <Button Classes="pd" Height="24" Padding="10,0" Content="{DynamicResource Str_Generate}" Command="{Binding RegenerateUuidCommand}" />
+                        </WrapPanel>
+                        <Grid IsVisible="{Binding IsUuidV5}" ColumnDefinitions="Auto,96,Auto,*" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Namespace}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" Classes="pd" ItemsSource="{Binding UuidNamespaces}" SelectedItem="{Binding UuidNamespace}" />
+                            <TextBlock Grid.Column="2" Classes="caption" Text="{DynamicResource Str_Name}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                            <TextBox Grid.Column="3" Classes="pd mono" Height="26" Text="{Binding UuidName}" PlaceholderText="e.g. postdesk.app" />
+                        </Grid>
+                        <Grid IsVisible="{Binding IsUuidV5CustomNs}" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="UUID" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Height="26" Text="{Binding UuidCustomNamespace}" PlaceholderText="6ba7b810-9dad-11d1-80b4-00c04fd430c8" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Regex 参数（表达式 + 替换内容 + 大小写敏感等标志） -->
+                    <StackPanel IsVisible="{Binding IsRegex}" Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Pattern}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Height="26" Text="{Binding RegexPattern}" PlaceholderText="e.g. ([a-z]+)=([0-9]+)" />
+                        </Grid>
+                        <Grid IsVisible="{Binding RegexReplaceMode}" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <TextBlock Classes="caption" Text="{DynamicResource Str_Replacement}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Classes="pd mono" Height="26" Text="{Binding RegexReplacement}" PlaceholderText="e.g. $1:$2" />
+                        </Grid>
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="14">
+                            <CheckBox Classes="pd" IsChecked="{Binding RegexCaseSensitive}" Content="{DynamicResource Str_CaseSensitive}" />
+                            <CheckBox Classes="pd" IsChecked="{Binding RegexMultiline}" Content="{DynamicResource Str_Multiline}" />
+                            <CheckBox Classes="pd" IsChecked="{Binding RegexSingleline}" Content="{DynamicResource Str_Singleline}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 3) 左右分栏输入 / 输出区（带语法高亮、行号、树状视图、文件选择） -->
+            <Grid Grid.Row="2" ColumnDefinitions="*,10,*">
+                <!-- 左侧输入区 -->
+                <Grid IsVisible="{Binding ShowInputPane}" RowDefinitions="Auto,*" RowSpacing="5">
+                    <TextBlock Classes="sectionHeading" Text="{Binding InputPaneTitle}" />
+                    <Panel Grid.Row="1">
+                        <!-- 代码编辑器（语法高亮 + 行号） -->
+                        <c:CodeInput IsVisible="{Binding ShowCodeInputEditor}"
+                                     ShowLineNumbers="True"
+                                     Syntax="{Binding InputSyntax}"
+                                     Text="{Binding InputText, Mode=TwoWay}" />
+                        <!-- 自动换行文本输入 -->
+                        <Border IsVisible="{Binding ShowWrappedInputBox}" Background="{DynamicResource Input}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <TextBox Classes="pd editor mono" AcceptsReturn="True" TextWrapping="Wrap"
+                                     BorderThickness="0" Background="Transparent" Padding="10,8"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     Text="{Binding InputText}" />
+                        </Border>
+                        <!-- 文件选择与拖拽面板（Base64 / Hash / HMAC 文件模式） -->
+                        <Border IsVisible="{Binding IsFileInputActive}" Background="{DynamicResource Panel}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="20"
+                                DragDrop.AllowDrop="True" DragDrop.DragOver="OnFileDragOver" DragDrop.Drop="OnInputFileDrop">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                                <Path Classes="glyph" Data="{StaticResource IconToolBase64}" Width="28" Height="28" Stretch="Uniform" HorizontalAlignment="Center" Opacity="0.7" />
+                                <TextBlock Classes="caption" Text="{DynamicResource Str_DropFileOrChoose}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                                <TextBlock Classes="caption mono" Text="{Binding InputFileDisplay}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                                <Button Classes="pd primary" Height="28" Padding="16,0" HorizontalAlignment="Center"
+                                        Content="{DynamicResource Str_ChooseFile}" Command="{Binding PickInputFileCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+                </Grid>
+
+                <!-- 右侧输出区（双栏模式） -->
+                <Grid Grid.Column="2" IsVisible="{Binding ShowInputPane}" RowDefinitions="Auto,*" RowSpacing="5">
+                    <TextBlock Classes="sectionHeading" Text="{Binding OutputPaneTitle}" />
+                    <Panel Grid.Row="1">
+                        <!-- 代码查看器（语法高亮 + 行号） -->
+                        <Border IsVisible="{Binding ShowCodeOutputViewer}" Background="{DynamicResource Panel}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <c:CodeViewer ShowLineNumbers="True"
+                                          Syntax="{Binding OutputSyntax}"
+                                          Source="{Binding OutputText}" />
+                        </Border>
+                        <!-- 自动换行只读输出 -->
+                        <Border IsVisible="{Binding ShowWrappedOutputBox}" Background="{DynamicResource Panel}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <TextBox Classes="pd editor mono" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                     BorderThickness="0" Background="Transparent" Padding="10,8"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     Text="{Binding OutputText, Mode=OneWay}" />
+                        </Border>
+                        <!-- JSON / XML 树状视图 -->
+                        <Border IsVisible="{Binding ShowTreeView}" Background="{DynamicResource Panel}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True" Padding="6,4">
+                            <TreeView ItemsSource="{Binding TreeNodes}">
+                                <TreeView.ItemTemplate>
+                                    <TreeDataTemplate x:DataType="tools:ToolboxTreeNode" ItemsSource="{Binding Children}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Classes="mono" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Link}"
+                                                       Text="{Binding Key}" IsVisible="{Binding Key, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="mono" FontSize="12" Text="{Binding Value}"
+                                                       IsVisible="{Binding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="caption mono" FontSize="11" Text="{Binding TypeBadge}"
+                                                       IsVisible="{Binding TypeBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </TreeDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                        </Border>
+                    </Panel>
+                </Grid>
+
+                <!-- 全宽输出区（UUID 模式） -->
+                <Grid Grid.ColumnSpan="3" IsVisible="{Binding !ShowInputPane}" RowDefinitions="Auto,*" RowSpacing="5">
+                    <TextBlock Classes="sectionHeading" Text="{Binding OutputPaneTitle}" />
+                    <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                        <c:CodeViewer ShowLineNumbers="True" Syntax="Text" Source="{Binding OutputText}" />
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- 4) 底部状态 / 错误提示条 -->
+            <Panel Grid.Row="3" MinHeight="22">
+                <TextBlock IsVisible="{Binding HasStatusInfo}" Classes="caption mono" Text="{Binding StatusInfo}" VerticalAlignment="Center" />
+                <Border IsVisible="{Binding HasError}" Background="{DynamicResource ErrorTile}" BorderBrush="{DynamicResource Error}" BorderThickness="1" CornerRadius="6" Padding="10,4">
+                    <TextBlock Foreground="{DynamicResource Error}" FontSize="11.5" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+                </Border>
+            </Panel>
+        </Grid>
+    </Grid>
+</Window>

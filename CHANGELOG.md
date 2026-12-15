@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.14
+
+### 中文
+
+- **工具箱**　左侧边栏新增 14 项工具，涵盖 Base64、URL、JWT、Hash、HMAC、AES、JSON、XML、Hex、Unicode、JSON 转义、时间戳、UUID 和正则表达式。独立窗口支持实时调整参数，代码区复用语法高亮和行号。
+- **文件输入与格式处理**　Base64、Hash 和 HMAC 的文件输入支持选择或拖入文件，HMAC 文件密钥也支持拖放。JSON 和 XML 支持格式化、树状查看、压缩、转义、反转义和保存。正则表达式支持匹配和替换。
+- **UUID 和窗口布局**　支持 UUID v1、v4、v5、v6、v7 和 v8，v5 可配置命名空间和名称。工具箱和设置窗口的分隔线延伸至顶部，左侧导航高亮平滑移动。
+
+---
+
+### English
+
+- **Toolbox** Added 14 developer tools for encoding, cryptography, formatting, timestamps, UUIDs, and regular expressions, with live settings, syntax highlighting, and line numbers.
+- **File input and formatting** Choose or drop files into Base64, Hash, and HMAC, including HMAC key files. JSON and XML support formatting, tree view, minification, escaping, unescaping, and saving. Regular expressions support matching and replacement.
+- **UUIDs and window layout** Generate UUID v1, v4, v5, v6, v7, and v8, with namespace and name options for v5. The Toolbox and Settings dividers extend to the top and their navigation highlights animate between selections.
+
 ## 0.2.13
 
 ### 中文

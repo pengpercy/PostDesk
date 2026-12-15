@@ -343,6 +343,7 @@
                         <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowEnvironments}" Command="{Binding SelectActivityCommand}" CommandParameter="Environments" ToolTip.Tip="{DynamicResource Str_Environments}"><Path Classes="glyph" Data="{StaticResource IconGlobe}" /></Button>
                         <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowHistory}" Command="{Binding SelectActivityCommand}" CommandParameter="History" ToolTip.Tip="{DynamicResource Str_History}"><Path Classes="glyph" Data="{StaticResource IconHistory}" /></Button>
                         <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowProtocols}" Command="{Binding SelectActivityCommand}" CommandParameter="Protocols" ToolTip.Tip="{DynamicResource Str_Protocols}"><Path Classes="glyph" Data="{StaticResource IconProtocol}" /></Button>
+                        <Button Classes="pd quiet icon activityItem" Classes.active="{Binding ShowToolbox}" Command="{Binding SelectActivityCommand}" CommandParameter="Toolbox" ToolTip.Tip="{DynamicResource Str_Toolbox}"><Path Classes="glyph" Data="{StaticResource IconToolbox}" /></Button>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -409,6 +410,145 @@
                                     <Button Classes="pd quiet navRow" IsVisible="{Binding ShowSoapProtocol}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="SOAP" Command="{Binding NewProtocolCommand}" CommandParameter="Soap" />
                                     <Button Classes="pd quiet navRow" IsVisible="{Binding ShowKafkaProtocol}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Kafka" Command="{Binding NewProtocolCommand}" CommandParameter="Kafka" />
                                     <Button Classes="pd quiet navRow" IsVisible="{Binding ShowMcpProtocol}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="MCP" Command="{Binding NewProtocolCommand}" CommandParameter="Mcp" />
+                                </StackPanel>
+                                <!-- 左侧工具箱分组网格：点击任意功能磁贴打开独立参数化工具窗口 -->
+                                <StackPanel IsVisible="{Binding ShowToolbox}" Spacing="10" Margin="4,0,4,12">
+                                    <!-- 编解码 -->
+                                    <StackPanel Spacing="6">
+                                        <Button Classes="pd quiet" Height="24" Padding="6,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleToolboxEncodingCommand}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_ToolCatEncoding}" VerticalAlignment="Center" />
+                                                <Path Grid.Column="1" Classes="glyph folderChevron" Classes.expanded="{Binding ToolboxEncodingExpanded}" Data="{StaticResource IconDown}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <c:CollapsibleSection IsOpen="{Binding ToolboxEncodingExpanded}">
+                                            <UniformGrid Columns="3">
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Base64">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolBase64}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolBase64}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Url">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolUrl}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolUrl}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Jwt">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolJwt}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolJwt}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="JsonEscape">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolJsonEscape}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolJsonEscape}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Unicode">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolUnicode}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolUnicode}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </c:CollapsibleSection>
+                                    </StackPanel>
+                                    <!-- 加解密 -->
+                                    <StackPanel Spacing="6">
+                                        <Button Classes="pd quiet" Height="24" Padding="6,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleToolboxCryptoCommand}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_ToolCatCrypto}" VerticalAlignment="Center" />
+                                                <Path Grid.Column="1" Classes="glyph folderChevron" Classes.expanded="{Binding ToolboxCryptoExpanded}" Data="{StaticResource IconDown}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <c:CollapsibleSection IsOpen="{Binding ToolboxCryptoExpanded}">
+                                            <UniformGrid Columns="3">
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Hash">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolHash}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolHash}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Hmac">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolHmac}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolHmac}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Aes">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolAes}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolAes}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </c:CollapsibleSection>
+                                    </StackPanel>
+                                    <!-- 视图与格式化 -->
+                                    <StackPanel Spacing="6">
+                                        <Button Classes="pd quiet" Height="24" Padding="6,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleToolboxFormatCommand}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_ToolCatFormat}" VerticalAlignment="Center" />
+                                                <Path Grid.Column="1" Classes="glyph folderChevron" Classes.expanded="{Binding ToolboxFormatExpanded}" Data="{StaticResource IconDown}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <c:CollapsibleSection IsOpen="{Binding ToolboxFormatExpanded}">
+                                            <UniformGrid Columns="3">
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="JsonFormat">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolJson}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolJson}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="XmlFormat">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolXml}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolXml}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Hex">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolHex}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolHex}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </c:CollapsibleSection>
+                                    </StackPanel>
+                                    <!-- 其他实用工具 -->
+                                    <StackPanel Spacing="6">
+                                        <Button Classes="pd quiet" Height="24" Padding="6,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleToolboxUtilitiesCommand}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="sectionHeading" Text="{DynamicResource Str_ToolCatUtilities}" VerticalAlignment="Center" />
+                                                <Path Grid.Column="1" Classes="glyph folderChevron" Classes.expanded="{Binding ToolboxUtilitiesExpanded}" Data="{StaticResource IconDown}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <c:CollapsibleSection IsOpen="{Binding ToolboxUtilitiesExpanded}">
+                                            <UniformGrid Columns="3">
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Timestamp">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolTimestamp}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolTimestamp}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Uuid">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolUuid}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolUuid}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="pd quiet" Height="56" CornerRadius="8" Padding="2" Margin="2" HorizontalAlignment="Stretch" Command="{Binding OpenToolboxToolCommand}" CommandParameter="Regex">
+                                                    <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Classes="glyph" Data="{StaticResource IconToolRegex}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+                                                        <TextBlock FontSize="11" Text="{DynamicResource Str_ToolRegex}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </c:CollapsibleSection>
+                                    </StackPanel>
                                 </StackPanel>
                             </Panel>
                         </ScrollViewer>
