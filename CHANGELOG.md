@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.16
+
+### 中文
+
+- 修复 .NET 11 下 CI 同时传入 `PublishSingleFile=true` 与 `PublishAot=true` 导致产物被替换为 `singlefilehost`、启动报 `PostDesk.dll` 不存在的问题。
+
+---
+
+### English
+
+- Fixed a .NET 11 packaging bug where passing `PublishSingleFile=true` alongside `PublishAot=true` replaced the NativeAOT binary with `singlefilehost`, causing startup to fail looking for `PostDesk.dll`.
+
 ## 0.2.15
 
 ### 中文
