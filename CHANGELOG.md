@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.15
+
+### 中文
+
+- 升级运行时与目标框架至 .NET 11（与 CI 工具链对齐）。
+
+---
+
+### English
+
+- Upgraded target frameworks and runtime configuration to .NET 11 (matching the CI toolchain).
+
 ## 0.2.14
 
 ### 中文
