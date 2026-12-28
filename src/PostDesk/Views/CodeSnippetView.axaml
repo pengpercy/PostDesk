@@ -32,7 +32,7 @@
             </Grid>
 
             <!-- 代码预览区常驻可见，与主窗口居中设置弹框联动实时生效 -->
-            <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True" MinHeight="120">
+            <Border Grid.Row="1" Classes="roundedCode" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True" MinHeight="120">
                 <c:CodeViewer Source="{Binding Snippet}" Syntax="{Binding SnippetSyntax}" ShowLineNumbers="{Binding Preferences.ShowLineNumbers}"
                               EditorFont="{Binding Preferences.CodeFont}" EditorSize="{Binding Preferences.EditorFontSize}" />
             </Border>

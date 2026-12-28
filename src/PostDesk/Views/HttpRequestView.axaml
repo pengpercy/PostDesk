@@ -38,7 +38,7 @@
                         <Button Classes="pd quiet" Width="24" Height="24" Padding="0" CornerRadius="0" ToolTip.Tip="{DynamicResource Str_SaveAs}">
                             <Path Classes="glyph" Data="{StaticResource IconDown}" />
                             <Button.Flyout>
-                                <h:GlassMenuFlyout Placement="BottomEdgeAlignedRight">
+                                <h:GlassMenuFlyout Placement="BottomEdgeAlignedRight" HorizontalOffset="1" VerticalOffset="4">
                                     <MenuItem Command="{Binding SaveAsCommand}">
                                         <MenuItem.Header>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="22">
@@ -55,7 +55,7 @@
                 <Button Classes="pd icon" Width="29" Height="26" ToolTip.Tip="{DynamicResource Str_Options}">
                     <Path Classes="glyph" Data="{StaticResource IconMore}" />
                     <Button.Flyout>
-                        <h:GlassMenuFlyout>
+                        <h:GlassMenuFlyout Placement="BottomEdgeAlignedRight" VerticalOffset="4">
                             <MenuItem Header="{DynamicResource Str_CodeSnippet}" Command="{Binding OpenSnippetCommand}" />
                             <MenuItem Header="gRPC" Command="{Binding OpenProtocolCommand}" CommandParameter="Grpc" />
                             <MenuItem Header="WebSocket" Command="{Binding OpenProtocolCommand}" CommandParameter="WebSocket" />
@@ -75,7 +75,7 @@
                             <Path Grid.Column="1" Classes="glyph" Data="{StaticResource IconDown}" />
                         </Grid>
                         <Button.Flyout>
-                            <h:GlassMenuFlyout>
+                            <h:GlassMenuFlyout Placement="BottomEdgeAlignedLeft" HorizontalOffset="-1" VerticalOffset="4">
                                 <MenuItem Header="GET" Command="{Binding SelectMethodCommand}" CommandParameter="GET" />
                                 <MenuItem Header="POST" Command="{Binding SelectMethodCommand}" CommandParameter="POST" />
                                 <MenuItem Header="PUT" Command="{Binding SelectMethodCommand}" CommandParameter="PUT" />
@@ -110,7 +110,7 @@
                         <Button Grid.Column="2" Classes="pd primary icon" Height="34" CornerRadius="0,6,6,0" ToolTip.Tip="{DynamicResource Str_Options}">
                             <Path Classes="glyph" Data="{StaticResource IconDown}" />
                             <Button.Flyout>
-                                <h:GlassMenuFlyout>
+                                <h:GlassMenuFlyout Placement="BottomEdgeAlignedRight" VerticalOffset="4">
                                     <MenuItem Header="{DynamicResource Str_SendAndDownload}" Command="{Binding SendAndDownloadCommand}" />
                                 </h:GlassMenuFlyout>
                             </Button.Flyout>

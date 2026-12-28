@@ -3,7 +3,7 @@
     <Border Classes="fieldSurface focusSurface" BorderThickness="1" CornerRadius="6" Background="{DynamicResource Input}" ClipToBounds="True">
         <Grid ColumnDefinitions="Auto,*">
             <Border IsVisible="{Binding #Editor.ShowLineNumbers}" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
-                    BorderThickness="0,0,1,0" MinWidth="31" Padding="4,4,5,4">
+                    BorderThickness="0,0,1,0" CornerRadius="5,0,0,5" MinWidth="31" Padding="4,4,5,4">
                 <ScrollViewer x:Name="GutterScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" IsHitTestVisible="False">
                     <TextBlock Classes="caption" TextAlignment="Right" Text="{Binding #Editor.LineNumbers}" FontFamily="{Binding #Editor.EditorFont}"
                                FontSize="{Binding #Editor.EditorSize}" LineHeight="{Binding #Editor.RowHeight}" />

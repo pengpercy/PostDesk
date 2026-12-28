@@ -376,7 +376,7 @@
                     <TextBlock Classes="sectionHeading" Text="{Binding OutputPaneTitle}" />
                     <Panel Grid.Row="1">
                         <!-- 代码查看器（语法高亮 + 行号） -->
-                        <Border IsVisible="{Binding ShowCodeOutputViewer}" Background="{DynamicResource Panel}"
+                        <Border IsVisible="{Binding ShowCodeOutputViewer}" Classes="roundedCode" Background="{DynamicResource Panel}"
                                 BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
                             <c:CodeViewer ShowLineNumbers="True"
                                           Syntax="{Binding OutputSyntax}"
@@ -414,7 +414,7 @@
                 <!-- 全宽输出区（UUID 模式） -->
                 <Grid Grid.ColumnSpan="3" IsVisible="{Binding !ShowInputPane}" RowDefinitions="Auto,*" RowSpacing="5">
                     <TextBlock Classes="sectionHeading" Text="{Binding OutputPaneTitle}" />
-                    <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                    <Border Grid.Row="1" Classes="roundedCode" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
                         <c:CodeViewer ShowLineNumbers="True" Syntax="Text" Source="{Binding OutputText}" />
                     </Border>
                 </Grid>

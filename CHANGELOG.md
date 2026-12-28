@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.17
+
+### 中文
+
+- 对齐保存、发送、更多、HTTP 方法与环境选择器下拉菜单到对应按钮边缘，并增加垂直间距。
+- 修复所有带行号代码块（`CodeInput` 及圆角容器内的 `CodeViewer`）左上与左下圆角被行号栏直角遮挡的问题。
+
+---
+
+### English
+
+- Aligned Save, Send, More, HTTP method, and Environment dropdown menus with their trigger button edges and added vertical spacing.
+- Fixed clipped top-left and bottom-left corners on code blocks with line numbers (`CodeInput` and `CodeViewer` inside rounded containers).
+
 ## 0.2.16
 
 ### 中文

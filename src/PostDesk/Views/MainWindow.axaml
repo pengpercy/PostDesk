@@ -278,7 +278,7 @@
                             <Path Grid.Column="1" Classes="glyph" Data="{StaticResource IconUpDown}" />
                         </Grid>
                         <Button.Flyout>
-                            <h:GlassMenuFlyout FlyoutPresenterClasses="workspaceMenu" ItemsSource="{Binding Environments}">
+                            <h:GlassMenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="4" FlyoutPresenterClasses="workspaceMenu" ItemsSource="{Binding Environments}">
                                 <h:GlassMenuFlyout.ItemContainerTheme>
                                     <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="m:VariableEnvironment">
                                         <Setter Property="Header" Value="{Binding Name}" />
