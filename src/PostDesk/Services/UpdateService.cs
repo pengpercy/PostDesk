@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -12,6 +13,9 @@ namespace PostDesk.Services;
 public sealed class UpdateService
 {
     private const string GitHubReleasesApiUrl = "https://api.github.com/repos/pengpercy/PostDesk/releases";
+    private const string ReleaseDownloadPrefix = "https://github.com/pengpercy/PostDesk/releases/download/";
+    private const string CountryLookupUrl = "https://ipinfo.io/country";
+    private static readonly string[] ChinaMirrorPrefixes = ["https://githubproxy.cc/", "https://ghfast.top/"];
     private readonly HttpClient _httpClient;
 
     public UpdateService()
@@ -62,35 +66,148 @@ public sealed class UpdateService
             .FirstOrDefault();
     }
 
-    public async Task DownloadUpdateAsync(string downloadUrl, string destinationPath, IProgress<double> progress, CancellationToken ct = default)
+    public async Task DownloadUpdateAsync(ReleaseAsset asset, string destinationPath, IProgress<double> progress, CancellationToken ct = default)
     {
         using var downloadClient = new HttpClient(new HttpClientHandler
         {
             UseProxy = true,
-            AutomaticDecompression = System.Net.DecompressionMethods.All
+            AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
         })
         {
             Timeout = TimeSpan.FromMinutes(10)
         };
         downloadClient.DefaultRequestHeaders.Add("User-Agent", "PostDesk");
 
-        using var response = await downloadClient.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-
-        var totalBytes = response.Content.Headers.ContentLength ?? -1L;
-        await using var stream = await response.Content.ReadAsStreamAsync(ct);
-        await using var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
-
-        var buffer = new byte[16384];
-        long totalRead = 0;
-        int bytesRead;
-
-        while ((bytesRead = await stream.ReadAsync(buffer, ct)) > 0)
+        var byteProgress = new Progress<(long Received, long Total)>(p =>
         {
-            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
-            totalRead += bytesRead;
-            if (totalBytes > 0)
-                progress.Report((double)totalRead / totalBytes);
+            if (p.Total > 0)
+                progress.Report((double)p.Received / p.Total);
+            else if (p.Received == 0)
+                progress.Report(0);
+        });
+        await DownloadAsync(downloadClient, asset, destinationPath, byteProgress, ct);
+    }
+
+    private static bool HasValidSha256Digest(string? digest)
+    {
+        if (digest is not { Length: 71 } || !digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            return false;
+        foreach (var ch in digest.AsSpan(7))
+        {
+            if (!Uri.IsHexDigit(ch))
+                return false;
+        }
+        return true;
+    }
+
+    private static async Task<bool> IsMainlandChinaAsync(HttpClient client, CancellationToken token)
+    {
+        using var probe = CancellationTokenSource.CreateLinkedTokenSource(token);
+        probe.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            var country = await client.GetStringAsync(CountryLookupUrl, probe.Token);
+            return country.Trim().Equals("CN", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
+        {
+            token.ThrowIfCancellationRequested();
+            return false;
+        }
+    }
+
+    internal static async Task DownloadAsync(
+        HttpClient client,
+        ReleaseAsset asset,
+        string destinationPath,
+        IProgress<(long Received, long Total)> progress,
+        CancellationToken token)
+    {
+        var url = asset.BrowserDownloadUrl;
+        // Only proxy this repository's public release assets that carry a valid SHA-256 digest from GitHub.
+        if (url.StartsWith(ReleaseDownloadPrefix, StringComparison.OrdinalIgnoreCase)
+            && HasValidSha256Digest(asset.Digest)
+            && await IsMainlandChinaAsync(client, token))
+        {
+            foreach (var prefix in ChinaMirrorPrefixes)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    await DownloadFromAsync(client, prefix + url, asset, destinationPath, progress, mirror: true, token);
+                    return;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException)
+                {
+                    token.ThrowIfCancellationRequested();
+                    progress.Report((0, asset.Size));
+                }
+            }
+        }
+
+        await DownloadFromAsync(client, url, asset, destinationPath, progress, mirror: false, token);
+    }
+
+    private static async Task DownloadFromAsync(
+        HttpClient client,
+        string url,
+        ReleaseAsset asset,
+        string destinationPath,
+        IProgress<(long Received, long Total)> progress,
+        bool mirror,
+        CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromMinutes(mirror ? 2 : 10));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+        timeout.CancelAfter(mirror ? TimeSpan.FromSeconds(6) : TimeSpan.FromMinutes(10));
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        response.EnsureSuccessStatusCode();
+        var length = response.Content.Headers.ContentLength;
+        if (asset.Size > 0 && length.HasValue && length != asset.Size)
+            throw new InvalidDataException($"Unexpected size for {asset.Name}.");
+
+        var total = asset.Size > 0 ? asset.Size : length ?? -1L;
+        var partial = destinationPath + "." + Guid.NewGuid().ToString("N") + ".part";
+        try
+        {
+            using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+            long received = 0;
+            await using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var buffer = new byte[81920];
+                while (true)
+                {
+                    // ResponseHeadersRead needs a separate timeout for stalled bodies.
+                    timeout.CancelAfter(TimeSpan.FromSeconds(mirror ? 10 : 60));
+                    var count = await stream.ReadAsync(buffer, timeout.Token);
+                    if (count == 0) break;
+                    received += count;
+                    if (total > 0 && received > total)
+                        throw new InvalidDataException($"Unexpected size for {asset.Name}.");
+                    await file.WriteAsync(buffer.AsMemory(0, count), token);
+                    sha256.AppendData(buffer, 0, count);
+                    progress.Report((received, total));
+                }
+            }
+
+            if (total > 0 && received != total)
+                throw new InvalidDataException($"Incomplete download for {asset.Name}.");
+            if (asset.Digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true &&
+                !Convert.ToHexString(sha256.GetHashAndReset()).Equals(asset.Digest[7..], StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Checksum mismatch for {asset.Name}.");
+
+            token.ThrowIfCancellationRequested();
+            File.Move(partial, destinationPath, overwrite: true);
+        }
+        catch (OperationCanceledException ex) when (!token.IsCancellationRequested)
+        {
+            throw new HttpRequestException($"Download timed out for {asset.Name}.", ex);
+        }
+        finally
+        {
+            File.Delete(partial);
         }
     }
 }
@@ -123,6 +240,12 @@ public sealed class ReleaseAsset
 
     [JsonPropertyName("browser_download_url")]
     public string BrowserDownloadUrl { get; set; } = string.Empty;
+
+    [JsonPropertyName("size")]
+    public long Size { get; set; }
+
+    [JsonPropertyName("digest")]
+    public string? Digest { get; set; }
 }
 
 [JsonSourceGenerationOptions(WriteIndented = false, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

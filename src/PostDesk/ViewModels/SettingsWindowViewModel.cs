@@ -296,7 +296,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
                     : $"Downloading {asset.Name} ({p * 100:0}%)...";
             });
 
-            await _updateService.DownloadUpdateAsync(asset.BrowserDownloadUrl, targetFile, progress);
+            await _updateService.DownloadUpdateAsync(asset, targetFile, progress);
             UpdateStatus = isZh ? "下载完成，正在应用更新并重启..." : "Applying update and restarting...";
 
             if (await UpdateApplier.TryApplyUpdateAsync(targetFile))
