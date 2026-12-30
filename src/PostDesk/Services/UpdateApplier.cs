@@ -21,6 +21,14 @@ public static class UpdateApplier
     public static async Task<string> PrepareAsync(string downloadedFilePath, IProgress<double> progress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (OperatingSystem.IsLinux() && UpdateAssetSelector.LinuxPackageKind() is { } kind &&
+            downloadedFilePath.EndsWith("." + kind, StringComparison.OrdinalIgnoreCase))
+        {
+            var package = Path.Combine(Directory.CreateTempSubdirectory("PostDesk-package-").FullName, Path.GetFileName(downloadedFilePath));
+            await Task.Run(() => File.Copy(downloadedFilePath, package, true), cancellationToken);
+            progress.Report(1);
+            return package;
+        }
         var stagingDir = Path.Combine(UpdaterDirectory, "staged");
         if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
         Directory.CreateDirectory(stagingDir);
@@ -221,6 +229,8 @@ public static class UpdateApplier
 
     private static bool InstallLinux(string stagedAppImage)
     {
+        if (UpdateAssetSelector.LinuxPackageKind() is { } kind)
+            return InstallLinuxPackage(stagedAppImage, kind);
         var appImagePath = Environment.GetEnvironmentVariable("APPIMAGE");
         if (string.IsNullOrWhiteSpace(appImagePath)) return false;
 
@@ -245,6 +255,65 @@ public static class UpdateApplier
             WorkingDirectory = UpdaterDirectory
         });
         return true;
+    }
+
+    private static bool InstallLinuxPackage(string package, string kind)
+    {
+        var executable = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(executable) || !File.Exists(package) ||
+            !package.EndsWith("." + kind, StringComparison.OrdinalIgnoreCase)) return false;
+
+        var manager = kind == "deb" ? "/usr/bin/dpkg" : "/usr/bin/rpm";
+        var operation = kind == "deb" ? "-i" : "-U";
+        if (!File.Exists(manager)) return false;
+        // The installer runs as the desktop user; only the package manager gets elevated.
+        // Always relaunch the app if authorization is cancelled or installation fails.
+        var pkexec = File.Exists("/usr/bin/pkexec");
+        var terminal = File.Exists("/usr/bin/x-terminal-emulator") ? "/usr/bin/x-terminal-emulator"
+            : File.Exists("/usr/bin/xfce4-terminal") ? "/usr/bin/xfce4-terminal" : null;
+        if (!pkexec && (terminal is null || !File.Exists("/usr/bin/sudo"))) return false;
+        var script = Path.Combine(Path.GetDirectoryName(package)!, "install_package.sh");
+        var text = """
+            #!/bin/bash
+            pid="$1"
+            manager="$2"
+            operation="$3"
+            package="$4"
+            executable="$5"
+            mode="$6"
+            while kill -0 "$pid" 2>/dev/null; do sleep 0.5; done
+            if [ "$mode" = pkexec ]; then
+                /usr/bin/pkexec "$manager" "$operation" "$package"
+            else
+                /usr/bin/sudo "$manager" "$operation" "$package"
+            fi
+            result=$?
+            if [ "$result" -ne 0 ] && [ "$mode" = sudo ]; then
+                printf 'Update failed (exit %s). Press Enter to reopen the application.\n' "$result"
+                read -r _
+            fi
+            if [ "$result" -eq 0 ]; then
+                rm -f -- "$package" "$0"
+                rmdir -- "$(dirname "$package")" 2>/dev/null || true
+            fi
+            nohup "$executable" >/dev/null 2>&1 </dev/null &
+            exit "$result"
+            """;
+        File.WriteAllText(script, text, new UTF8Encoding(false));
+        var start = new ProcessStartInfo(pkexec ? "/bin/bash" : terminal!) { UseShellExecute = false };
+        if (!pkexec)
+        {
+            if (terminal == "/usr/bin/xfce4-terminal")
+            {
+                start.ArgumentList.Add("--disable-server");
+                start.ArgumentList.Add("-x");
+            }
+            else start.ArgumentList.Add("-e");
+            start.ArgumentList.Add("/bin/bash");
+        }
+        foreach (var arg in new[] { script, Environment.ProcessId.ToString(), manager, operation, package, executable, pkexec ? "pkexec" : "sudo" })
+            start.ArgumentList.Add(arg);
+        return Process.Start(start) is not null;
     }
 
     private static string? FindAppBundlePath(string? processPath)

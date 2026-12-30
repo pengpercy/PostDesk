@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.23
+
+### 中文
+
+- 恢复 Linux DEB/RPM 安装包的应用内更新、校验、安装和重启流程。
+
+### English
+
+- Restore verified in-app updates, installation and restart for Linux DEB/RPM packages.
+
 ## 0.2.22
 
 ### 中文

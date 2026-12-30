@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -250,6 +251,59 @@ public partial class GitHubUpdateJsonContext : JsonSerializerContext;
 /// </summary>
 public static class UpdateAssetSelector
 {
+    public static bool CanInstallCurrentPlatform => !OperatingSystem.IsLinux() ||
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE")) ||
+        LinuxPackageKind() != null;
+
+    private static readonly Lazy<string?> InstalledLinuxPackageKind = new(DetectLinuxPackageKind);
+
+    internal static string? LinuxPackageKind() => InstalledLinuxPackageKind.Value;
+
+    private static string? DetectLinuxPackageKind()
+    {
+        if (!OperatingSystem.IsLinux() || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE"))) return null;
+        var executable = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(executable)) return null;
+        foreach (var (manager, query, kind) in new[] { ("/usr/bin/dpkg-query", "-S", "deb"), ("/usr/bin/rpm", "-qf", "rpm") })
+        {
+            if (!File.Exists(manager)) continue;
+            try
+            {
+                var start = new ProcessStartInfo(manager) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+                start.ArgumentList.Add(query);
+                if (kind == "rpm")
+                {
+                    start.ArgumentList.Add("--qf");
+                    start.ArgumentList.Add("%{NAME}");
+                }
+                start.ArgumentList.Add(executable);
+                using var process = Process.Start(start);
+                if (process is null) continue;
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                if (!process.WaitForExit(1000)) { process.Kill(); continue; }
+                if (process.ExitCode != 0) continue;
+                var owner = stdout.GetAwaiter().GetResult().Trim();
+                if (kind == "deb")
+                    owner = owner.Split(':', 2)[0];
+                if (owner.Equals("postdesk", StringComparison.OrdinalIgnoreCase))
+                    return kind;
+            }
+            catch (Exception) { }
+        }
+        return null;
+    }
+
+    internal static ReleaseAsset? SelectLinuxPackage(ReleaseInfo release, string kind, Architecture arch)
+    {
+        if (kind is not ("deb" or "rpm") || arch is not (Architecture.X64 or Architecture.Arm64)) return null;
+        var suffix = kind == "deb" ? (arch == Architecture.Arm64 ? "_arm64.deb" : "_amd64.deb")
+            : (arch == Architecture.Arm64 ? ".aarch64.rpm" : ".x86_64.rpm");
+        return release.Assets.FirstOrDefault(a => a.Name.StartsWith("PostDesk", StringComparison.OrdinalIgnoreCase)
+            && a.Name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            && a.Digest is { Length: 71 } digest && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+            && digest.AsSpan(7).ToString().All(Uri.IsHexDigit));
+    }
+
     public static ReleaseAsset? SelectPreferredAsset(ReleaseInfo release)
     {
         var version = release.TagName.TrimStart('v', 'V');
@@ -279,6 +333,7 @@ public static class UpdateAssetSelector
                    ?? release.Assets.FirstOrDefault(a => a.Name.EndsWith($".{runtime}.dmg", StringComparison.OrdinalIgnoreCase));
         }
 
+        if (LinuxPackageKind() is { } kind) return SelectLinuxPackage(release, kind, arch);
         var linuxRuntime = arch == Architecture.Arm64 ? "aarch64" : "x86_64";
         var appImageExact = $"PostDesk-{version}.linux.{linuxRuntime}.AppImage";
         return release.Assets.FirstOrDefault(a => a.Name.Equals(appImageExact, StringComparison.OrdinalIgnoreCase))

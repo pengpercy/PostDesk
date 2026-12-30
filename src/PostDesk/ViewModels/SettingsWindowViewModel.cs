@@ -257,7 +257,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public bool CanCancelUpdate => UpdateStage != UpdateDialogStage.Extracting;
     public bool ShowUpdateReady => UpdateStage == UpdateDialogStage.Ready;
     public bool ShowUpdateDismiss => UpdateStage is UpdateDialogStage.UpToDate or UpdateDialogStage.Failed;
-    public bool CanInstallUpdate => !OperatingSystem.IsLinux() || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE"));
+    public bool CanInstallUpdate => UpdateAssetSelector.CanInstallCurrentPlatform;
     public string UpdateWindowTitle => IsUpdatePrompt ? L("软件更新", "Software Update") : L("正在更新 PostDesk", "Updating PostDesk");
     public string UpdateNotesLabel => L("更新信息：", "Release notes:");
     public string AutoInstallLabel => L("以后自动下载并安装更新", "Automatically download and install updates");
@@ -427,10 +427,10 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         DownloadProgress = 0;
         UpdateStatus = string.Empty;
         UpdateStage = UpdateDialogStage.Downloading;
+        string? downloadDir = null;
         try
         {
-            var downloadDir = Path.Combine(Path.GetTempPath(), "PostDesk", "downloads");
-            Directory.CreateDirectory(downloadDir);
+            downloadDir = Directory.CreateTempSubdirectory("PostDesk-update-").FullName;
             var targetFile = Path.Combine(downloadDir, asset.Name);
             var progress = new Progress<(long Received, long Total)>(p =>
             {
@@ -461,6 +461,13 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         }
         finally
         {
+            if (downloadDir is not null)
+            {
+                try { Directory.Delete(downloadDir, true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+
             if (ReferenceEquals(_updateCancellation, cts)) _updateCancellation = null;
             IsDownloadingUpdate = false;
         }
