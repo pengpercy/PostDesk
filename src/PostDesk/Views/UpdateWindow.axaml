@@ -5,7 +5,7 @@
         x:Class="PostDesk.Views.UpdateWindow" x:DataType="vm:SettingsWindowViewModel"
         Title="{Binding UpdateWindowTitle}"
         Icon="avares://PostDesk/Assets/Branding/app_icon.png"
-        SizeToContent="WidthAndHeight" CanResize="False" CanMaximize="False" CanMinimize="False"
+        Width="448" Height="176" CanResize="False" CanMaximize="False" CanMinimize="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}"
         FontSize="13">
     <Window.Styles>
@@ -23,39 +23,40 @@
         </Style>
     </Window.Styles>
     <Panel Margin="24,16,24,22">
-        <Grid Width="576" ColumnDefinitions="56,*" ColumnSpacing="18" IsVisible="{Binding IsUpdatePrompt}">
+        <Grid ColumnDefinitions="56,*" ColumnSpacing="18" IsVisible="{Binding IsUpdatePrompt}">
             <Image Source="avares://PostDesk/Assets/Branding/app_icon.png" Width="56" Height="56" VerticalAlignment="Top" />
-            <StackPanel Grid.Column="1" Spacing="10">
-                <TextBlock Text="{Binding UpdatePromptTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding UpdateDescription}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
-                <TextBlock Text="{Binding UpdateNotesLabel}" FontWeight="SemiBold" />
-                <Border Height="216" Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}"
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="10">
+                <TextBlock Grid.Row="0" Text="{Binding UpdatePromptTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Text="{Binding UpdateDescription}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
+                <TextBlock Grid.Row="2" Text="{Binding UpdateNotesLabel}" FontWeight="SemiBold" />
+                <Border Grid.Row="3" Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Line}"
                         BorderThickness="1" CornerRadius="6" Padding="12,10">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                         <views:ReleaseNotesView Notes="{Binding AvailableReleaseNotes}" />
                     </ScrollViewer>
                 </Border>
-                <views:DownloadSourceRow />
-                <CheckBox Classes="pd" IsChecked="{Binding AutoInstallUpdates}" Content="{Binding AutoInstallLabel}" IsVisible="{Binding CanInstallUpdate}" />
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                <views:DownloadSourceRow Grid.Row="4" x:Name="PromptDownloadSource" />
+                <CheckBox Grid.Row="5" Classes="pd" IsChecked="{Binding AutoInstallUpdates}" Content="{Binding AutoInstallLabel}" IsVisible="{Binding CanInstallUpdate}" />
+                <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
                     <Button Classes="pd updateAction" Content="{Binding SkipUpdateLabel}" Command="{Binding SkipUpdateVersionCommand}" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                         <Button Classes="pd updateAction" Content="{Binding RemindLaterLabel}" Command="{Binding DismissUpdateCommand}" />
                         <Button Classes="pd primary updateAction" Content="{Binding DownloadUpdateLabel}" Command="{Binding DownloadAndPrepareUpdateCommand}" IsDefault="True" />
                     </StackPanel>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </Grid>
-        <Grid Width="400" ColumnDefinitions="56,*" ColumnSpacing="18" IsVisible="{Binding IsUpdateProgress}">
+        <Grid ColumnDefinitions="56,*" ColumnSpacing="18" IsVisible="{Binding IsUpdateProgress}">
             <Image Source="avares://PostDesk/Assets/Branding/app_icon.png" Width="56" Height="56" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Spacing="12">
-                <TextBlock Text="{Binding UpdateStageText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <ProgressBar Classes="updateProgress" Classes.extracting="{Binding IsUpdateExtracting}" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="100"
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto">
+                <TextBlock Grid.Row="0" Text="{Binding UpdateStageText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <ProgressBar Grid.Row="1" Classes="updateProgress" Classes.extracting="{Binding IsUpdateExtracting}" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="100"
+                             Margin="0,12,0,0"
                              Value="{Binding DownloadProgress}"
                              IsIndeterminate="{Binding IsUpdateIndeterminate}" IsVisible="{Binding !ShowUpdateDismiss}" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="32">
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="32" Margin="0,12,0,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                    <Panel Grid.Column="1" VerticalAlignment="Bottom">
+                    <Panel Grid.Column="1" VerticalAlignment="Center">
                         <Button Classes="pd updateAction" Content="{Binding CancelUpdateLabel}" Command="{Binding DismissUpdateCommand}"
                                 IsVisible="{Binding ShowUpdateCancel}" IsEnabled="{Binding CanCancelUpdate}" />
                         <Button Classes="pd primary updateAction" Content="{Binding InstallRestartLabel}" Command="{Binding InstallAndRestartCommand}"
@@ -64,8 +65,8 @@
                                 IsVisible="{Binding ShowUpdateDismiss}" IsDefault="{Binding ShowUpdateDismiss}" />
                     </Panel>
                 </Grid>
-                <views:DownloadSourceRow IsVisible="{Binding ShowUpdateDismiss}" />
-            </StackPanel>
+                <views:DownloadSourceRow Grid.Row="3" x:Name="ProgressDownloadSource" Margin="0,10,0,0" IsVisible="{Binding ShowUpdateDismiss}" />
+            </Grid>
         </Grid>
     </Panel>
 </Window>
