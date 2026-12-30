@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:source="using:PostDesk.Views"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PostDesk.ViewModels" xmlns:v="using:PostDesk.Views" xmlns:c="using:PostDesk.Controls" xmlns:h="using:PostDesk.Helpers"
         xmlns:m="using:PostDesk.Core.Models" xmlns:chrome="using:Avalonia.Controls.Chrome"
@@ -293,39 +293,11 @@
                     <Button Classes="pd quiet icon" Width="25" Height="26" Command="{Binding ToggleEnvironmentCommand}" ToolTip.Tip="{DynamicResource Str_EnvironmentPreview}">
                         <Path Classes="glyph" Data="{StaticResource IconEye}" />
                     </Button>
-                    <Button Classes="pd updatePill" IsVisible="{Binding HasUpdateAvailable}" ToolTip.Tip="{Binding UpdateBannerTitle}">
+                    <Button Classes="pd updatePill" Command="{Binding Preferences.InstallUpdateCommand}" IsVisible="{Binding HasUpdateAvailable}" ToolTip.Tip="{Binding UpdateBannerTitle}">
                         <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                             <Path Classes="glyph accent" Data="{StaticResource IconUpdate}" Width="9" Height="10" Stretch="Uniform" />
                             <TextBlock Text="{Binding UpdateBadgeText}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="pdFlyout">
-                                <StackPanel Width="296" Margin="8,6" Spacing="10">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Classes="sectionHeading" Text="{Binding UpdateBannerTitle}" />
-                                            <TextBlock Classes="caption mono" Text="{Binding Preferences.BuildText}" />
-                                        </StackPanel>
-                                        <Border Grid.Column="1" Classes="badge" VerticalAlignment="Top">
-                                            <TextBlock Text="{Binding Preferences.AvailableVersion}" />
-                                        </Border>
-                                    </Grid>
-                                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="9,7" MaxHeight="120">
-                                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                            <TextBlock Classes="caption" Text="{Binding Preferences.AvailableReleaseNotes}" TextWrapping="Wrap" />
-                                        </ScrollViewer>
-                                    </Border>
-                                    <source:DownloadSourceRow />
-                                    <ProgressBar IsVisible="{Binding Preferences.IsDownloadingUpdate}" Value="{Binding Preferences.DownloadProgress}" Minimum="0" Maximum="100" Height="5" />
-                                    <TextBlock Classes="caption" Text="{Binding Preferences.UpdateStatus}" TextWrapping="Wrap"
-                                               IsVisible="{Binding Preferences.UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                                        <Button Classes="pd quiet" Content="{DynamicResource Str_ReleaseNotes}" Command="{Binding Preferences.OpenReleasePageCommand}" />
-                                        <Button Classes="pd primary" Content="{DynamicResource Str_UpdateAndRestart}" Command="{Binding Preferences.InstallUpdateCommand}" IsEnabled="{Binding Preferences.CanCheckUpdate}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
                     </Button>
                     <Button Classes="pd quiet icon" Width="26" Height="26" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="{DynamicResource Str_Settings}">
                         <Path Classes="glyph" Data="{StaticResource IconGear}" />
@@ -653,7 +625,7 @@
                 <Button Grid.Column="2" Classes="pd quiet status" Command="{Binding OpenSettingsCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="glyph" Data="{StaticResource IconGlobe}" /><TextBlock Text="{Binding ProxyLabel}" /></StackPanel>
                 </Button>
-                <Button Grid.Column="4" Classes="pd quiet status" IsVisible="{Binding HasUpdateAvailable}" Command="{Binding OpenAboutCommand}">
+                <Button Grid.Column="4" Classes="pd quiet status" IsVisible="{Binding HasUpdateAvailable}" Command="{Binding Preferences.InstallUpdateCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                         <Path Classes="glyph accent" Data="{StaticResource IconUpdate}" Width="9" Height="10" Stretch="Uniform" />
                         <TextBlock Text="{Binding UpdateBadgeText}" Foreground="{DynamicResource Accent}" FontWeight="Medium" VerticalAlignment="Center" />
@@ -688,8 +660,7 @@
                 <ProgressBar IsVisible="{Binding Preferences.IsDownloadingUpdate}" Value="{Binding Preferences.DownloadProgress}" Minimum="0" Maximum="100" Height="5" />
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                     <Button Classes="pd quiet" Content="{DynamicResource Str_Later}" Command="{Binding DismissUpdateBannerCommand}" />
-                    <Button Classes="pd" Content="{DynamicResource Str_UpdateDetails}" Command="{Binding OpenAboutCommand}" />
-                    <Button Classes="pd primary" Content="{DynamicResource Str_UpdateAndRestart}" Command="{Binding Preferences.InstallUpdateCommand}" IsEnabled="{Binding Preferences.CanCheckUpdate}" />
+                    <Button Classes="pd primary" Content="{DynamicResource Str_UpdateDetails}" Command="{Binding Preferences.InstallUpdateCommand}" />
                 </StackPanel>
             </StackPanel>
         </Border>

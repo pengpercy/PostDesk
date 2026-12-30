@@ -5,10 +5,12 @@
 ### 中文
 
 - 统一设置和检查更新界面中镜像地址输入框的样式，去除底部强调色横线，使用与应用主题一致的圆角边框及完整的聚焦反馈。
+- 将更新流程统一为检查、版本说明、下载、解压和安装确认，新增可取消的独立更新窗口及自动下载、跳过版本选项。
 
 ### English
 
 - Match the mirror address input in Settings and the update interface to the application theme, with rounded borders and a full focus outline instead of the Fluent bottom accent line.
+- Align the updater with the check, release notes, download, extraction and explicit install/restart stages. Add a dedicated update window with cancellation, automatic downloads and version skipping.
 
 ## 0.2.19
 

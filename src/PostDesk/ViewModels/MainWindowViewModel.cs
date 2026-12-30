@@ -731,6 +731,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(UpdateBadgeText));
         OnPropertyChanged(nameof(UpdateBannerTitle));
         OnPropertyChanged(nameof(UpdateBannerSubtitle));
+        if (!HasUpdateAvailable) IsUpdateBannerVisible = false;
         if (triggerBanner && HasUpdateAvailable && !_updateBannerDismissed)
             IsUpdateBannerVisible = true;
     }
@@ -1773,7 +1774,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void CloseEnvironmentEditor() => EditingEnvironment = null;
     [RelayCommand] private void OpenSettings() => SettingsRequested?.Invoke();
     [RelayCommand] private void OpenAbout() { Preferences.Sections.Set("About PostDesk"); SettingsRequested?.Invoke(); }
-    [RelayCommand] private Task CheckForUpdatesAsync() { OpenAbout(); return Preferences.CheckForUpdatesAsync(); }
+    [RelayCommand] private Task CheckForUpdatesAsync() => Preferences.CheckForUpdatesAsync();
     [RelayCommand] private Task CopyActiveResponseAsync() => ActiveTab?.CopyResponseCommand.ExecuteAsync(null) ?? Task.CompletedTask;
     [RelayCommand] private void ToggleActiveResponseSearch() => ActiveTab?.ToggleResponseSearchCommand.Execute(null);
     [RelayCommand] private void OpenImport() => ImportRequested?.Invoke(new ImportViewModel(this));

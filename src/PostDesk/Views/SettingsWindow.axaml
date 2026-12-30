@@ -259,11 +259,18 @@
                             <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding AutoCheckUpdates}" />
                         </Grid>
                     </Border>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="41" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{Binding AutoInstallLabel}" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          IsChecked="{Binding AutoInstallUpdates}" IsEnabled="{Binding CanInstallUpdate}" />
+                        </Grid>
+                    </Border>
                     <source:DownloadSourceRow Margin="0,10,0,0" />
                     <StackPanel Spacing="10" Margin="0,14,0,0">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="pd" Content="{Binding UpdateButtonLabel}" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding CanCheckUpdate}" />
-                            <Button Classes="pd primary" Content="{Binding InstallUpdateLabel}" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding HasUpdateAvailable}" IsEnabled="{Binding CanCheckUpdate}" />
+                            <Button Classes="pd primary" Content="{DynamicResource Str_UpdateDetails}" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding HasUpdateAvailable}" />
                             <Button Classes="pd quiet" Content="{Binding OpenReleasePageLabel}" Command="{Binding OpenReleasePageCommand}" />
                         </StackPanel>
                         <ProgressBar IsVisible="{Binding IsDownloadingUpdate}" Value="{Binding DownloadProgress}" Minimum="0" Maximum="100" Height="6" />

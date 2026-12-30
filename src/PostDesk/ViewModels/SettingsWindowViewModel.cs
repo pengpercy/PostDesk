@@ -1,6 +1,8 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls;
+using PostDesk.Views;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,12 +12,24 @@ using PostDesk.Services;
 
 namespace PostDesk.ViewModels;
 
+public enum UpdateDialogStage { Checking, ReleaseDiscovered, Downloading, Extracting, Ready, UpToDate, Failed }
+
 public sealed partial class SettingsWindowViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _workspace;
     private readonly PostDeskStore? _store;
     private readonly UpdateService _updateService = new();
     private ReleaseInfo? _availableRelease;
+    private UpdateWindow? _updateWindow;
+    private CancellationTokenSource? _updateCancellation;
+    private string? _stagedUpdate;
+    private string? _skippedVersion;
+    [ObservableProperty] private bool _autoInstallUpdates;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUpdatePrompt), nameof(IsUpdateProgress), nameof(UpdateWindowTitle),
+        nameof(UpdateStageText), nameof(IsUpdateIndeterminate), nameof(IsUpdateExtracting), nameof(ShowUpdateCancel), nameof(CanCancelUpdate),
+        nameof(ShowUpdateReady), nameof(ShowUpdateDismiss))]
+    private UpdateDialogStage _updateStage = UpdateDialogStage.Checking;
 
     [ObservableProperty] private bool _reopenWorkspace = true;
     [ObservableProperty] private bool _restoreTabs = true;
@@ -63,6 +77,8 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         BindSetting(nameof(VerifySsl), () => VerifySsl, value => VerifySsl = value);
         BindSetting(nameof(ShowLineNumbers), () => ShowLineNumbers, value => ShowLineNumbers = value);
         BindSetting(nameof(AutoCheckUpdates), () => AutoCheckUpdates, value => AutoCheckUpdates = value);
+        BindSetting(nameof(AutoInstallUpdates), () => AutoInstallUpdates, value => AutoInstallUpdates = value);
+        _skippedVersion = _store?.GetSetting("preferences.SkippedUpdateVersion");
         BindTextSetting(nameof(EditorFont), () => EditorFont, value => { if (EditorFonts.Contains(value)) EditorFont = value; });
         BindSetting(nameof(EditorFontSize), () => EditorFontSize, value => { if (EditorSizes.Contains(value)) EditorFontSize = value; });
         BindSetting(nameof(TimeoutSeconds), () => TimeoutSeconds, value => TimeoutSeconds = Math.Clamp(value, 0, 3600));
@@ -187,6 +203,18 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(InstallUpdateLabel));
         OnPropertyChanged(nameof(AutoCheckUpdatesLabel));
         OnPropertyChanged(nameof(OpenReleasePageLabel));
+        OnPropertyChanged(nameof(UpdateWindowTitle));
+        OnPropertyChanged(nameof(UpdateStageText));
+        OnPropertyChanged(nameof(UpdatePromptTitle));
+        OnPropertyChanged(nameof(UpdateDescription));
+        OnPropertyChanged(nameof(UpdateNotesLabel));
+        OnPropertyChanged(nameof(AutoInstallLabel));
+        OnPropertyChanged(nameof(SkipUpdateLabel));
+        OnPropertyChanged(nameof(RemindLaterLabel));
+        OnPropertyChanged(nameof(DownloadUpdateLabel));
+        OnPropertyChanged(nameof(CancelUpdateLabel));
+        OnPropertyChanged(nameof(InstallRestartLabel));
+        OnPropertyChanged(nameof(DismissUpdateLabel));
     }
 
     partial void OnIsCheckingUpdateChanged(bool value) => OnPropertyChanged(nameof(CanCheckUpdate));
@@ -218,109 +246,251 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [RelayCommand] private void ShowWorkspace() => _workspace.OpenFolder(WorkspaceLocation);
     [RelayCommand] private void ToggleCertificates() => ShowCertificates = !ShowCertificates;
 
+    private string L(string zh, string en) => _workspace.Language.IsChinese ? zh : en;
+    public bool IsUpdatePrompt => UpdateStage == UpdateDialogStage.ReleaseDiscovered;
+    public bool IsUpdateProgress => !IsUpdatePrompt;
+    public bool IsUpdateExtracting => UpdateStage == UpdateDialogStage.Extracting;
+    public bool IsUpdateIndeterminate => UpdateStage == UpdateDialogStage.Checking;
+    public bool ShowUpdateCancel => UpdateStage is UpdateDialogStage.Checking or UpdateDialogStage.Downloading or UpdateDialogStage.Extracting;
+    public bool CanCancelUpdate => UpdateStage != UpdateDialogStage.Extracting;
+    public bool ShowUpdateReady => UpdateStage == UpdateDialogStage.Ready;
+    public bool ShowUpdateDismiss => UpdateStage is UpdateDialogStage.UpToDate or UpdateDialogStage.Failed;
+    public bool CanInstallUpdate => !OperatingSystem.IsLinux() || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE"));
+    public string UpdateWindowTitle => IsUpdatePrompt ? L("软件更新", "Software Update") : L("正在更新 PostDesk", "Updating PostDesk");
+    public string UpdateNotesLabel => L("更新信息：", "Release notes:");
+    public string AutoInstallLabel => L("以后自动下载并安装更新", "Automatically download and install updates");
+    public string SkipUpdateLabel => L("跳过这个版本", "Skip This Version");
+    public string RemindLaterLabel => L("稍后提醒我", "Remind Me Later");
+    public string DownloadUpdateLabel => CanInstallUpdate ? L("安装更新", "Install Update") : L("前往下载页", "Download Page");
+    public string CancelUpdateLabel => L("取消", "Cancel");
+    public string InstallRestartLabel => L("安装并重启应用", "Install and Restart");
+    public string DismissUpdateLabel => L("好", "OK");
+    public string UpdatePromptTitle => L("新版本的 PostDesk 已经发布", "A new version of PostDesk is available");
+    public string UpdateDescription => L($"PostDesk {AvailableVersion} 可供下载，您现在的版本是 {CurrentVersion}。要现在下载吗？",
+        $"PostDesk {AvailableVersion} is available. You have {CurrentVersion}. Would you like to download it now?");
+    public string UpdateStageText => UpdateStage switch
+    {
+        UpdateDialogStage.Checking => L("正在检查更新…", "Checking for updates…"),
+        UpdateDialogStage.Downloading => L("正在下载更新…", "Downloading update…"),
+        UpdateDialogStage.Extracting => L("正在解压更新…", "Extracting update…"),
+        UpdateDialogStage.Ready => L("可以开始安装了", "Ready to install"),
+        UpdateDialogStage.UpToDate => L("当前已是最新版本", "You're up to date"),
+        UpdateDialogStage.Failed => L("更新失败", "Update failed"),
+        _ => string.Empty
+    };
+
+    private void ShowUpdateWindow()
+    {
+        if (_updateWindow is { IsVisible: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+        var window = new UpdateWindow { DataContext = this };
+        _updateWindow = window;
+        window.Closing += (_, e) => e.Cancel = !CanCancelUpdate;
+        window.Closed += (_, _) =>
+        {
+            if (!ReferenceEquals(_updateWindow, window)) return;
+            _updateWindow = null;
+            _updateCancellation?.Cancel();
+        };
+        var desktop = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        var owner = desktop?.Windows.FirstOrDefault(w => w != window && w.IsVisible && w.IsActive)
+                    ?? desktop?.MainWindow;
+        if (owner is { IsVisible: true }) window.Show(owner);
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            window.Show();
+        }
+    }
+
     [RelayCommand]
-    public async Task CheckForUpdatesAsync() => await CheckForUpdatesCoreAsync(silent: false);
+    public Task CheckForUpdatesAsync()
+    {
+        if (_updateWindow is { IsVisible: true } || IsDownloadingUpdate || IsCheckingUpdate)
+        {
+            ShowUpdateWindow();
+            return Task.CompletedTask;
+        }
+        UpdateStage = UpdateDialogStage.Checking;
+        UpdateStatus = string.Empty;
+        DownloadProgress = 0;
+        ShowUpdateWindow();
+        return CheckForUpdatesCoreAsync(silent: false);
+    }
 
     public async Task CheckForUpdatesSilentlyAsync()
     {
-        if (!AutoCheckUpdates) return;
+        if (!AutoCheckUpdates || IsCheckingUpdate || IsDownloadingUpdate) return;
         await CheckForUpdatesCoreAsync(silent: true);
+    }
+
+    private CancellationTokenSource BeginUpdateOperation()
+    {
+        _updateCancellation?.Cancel();
+        _updateCancellation = new CancellationTokenSource();
+        return _updateCancellation;
     }
 
     private async Task CheckForUpdatesCoreAsync(bool silent)
     {
-        if (IsCheckingUpdate || IsDownloadingUpdate) return;
+        using var cts = BeginUpdateOperation();
         IsCheckingUpdate = true;
-        var isZh = _workspace.Language.IsChinese;
-        if (!silent)
-            UpdateStatus = isZh ? "正在检查更新..." : "Checking for updates...";
-
+        UpdateStage = UpdateDialogStage.Checking;
         try
         {
-            var release = await _updateService.CheckForUpdatesAsync(CurrentVersion);
+            var release = await _updateService.CheckForUpdatesAsync(CurrentVersion, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
             if (release is not null)
             {
+                if (silent && _updateWindow is null && string.Equals(release.TagName, _skippedVersion, StringComparison.OrdinalIgnoreCase))
+                    return;
+                _stagedUpdate = null;
                 _availableRelease = release;
                 AvailableVersion = release.TagName;
-                UpdateStatus = isZh
-                    ? $"发现新版本 {release.TagName}，可一键下载并自动替换更新。"
-                    : $"New version {release.TagName} is available.";
+                OnPropertyChanged(nameof(UpdateDescription));
+                UpdateStatus = L($"发现新版本 {release.TagName}。", $"New version {release.TagName} is available.");
+                UpdateStage = UpdateDialogStage.ReleaseDiscovered;
+                if (silent && _updateWindow is null && AutoInstallUpdates && CanInstallUpdate)
+                {
+                    IsCheckingUpdate = false;
+                    await DownloadAndPrepareUpdateAsync();
+                    if (ShowUpdateReady) ShowUpdateWindow();
+                }
             }
-            else if (!silent)
+            else if (!silent || _updateWindow is not null)
             {
                 _availableRelease = null;
                 AvailableVersion = string.Empty;
-                UpdateStatus = isZh
-                    ? $"当前已是最新版本（v{CurrentVersion}）。"
-                    : $"You are up to date (v{CurrentVersion}).";
+                UpdateStatus = L($"PostDesk {CurrentVersion} 是目前最新的版本。", $"PostDesk {CurrentVersion} is the latest version.");
+                UpdateStage = UpdateDialogStage.UpToDate;
+            }
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            if (_updateWindow is not null)
+            {
+                UpdateStatus = L("已取消，请重新检查更新。", "Cancelled. Check for updates again.");
+                UpdateStage = UpdateDialogStage.Failed;
             }
         }
         catch (Exception ex)
         {
-            if (!silent)
-                UpdateStatus = isZh ? $"检查更新失败：{ex.Message}" : $"Update check failed: {ex.Message}";
+            if (!silent || _updateWindow is not null)
+            {
+                UpdateStatus = L($"检查更新失败：{ex.Message}", $"Update check failed: {ex.Message}");
+                UpdateStage = UpdateDialogStage.Failed;
+            }
         }
         finally
         {
+            if (ReferenceEquals(_updateCancellation, cts)) _updateCancellation = null;
             IsCheckingUpdate = false;
             OnPropertyChanged(nameof(HasUpdateAvailable));
         }
     }
 
     [RelayCommand]
-    private async Task InstallUpdateAsync()
+    private void InstallUpdate()
     {
-        if (_availableRelease is null || IsDownloadingUpdate) return;
-        var isZh = _workspace.Language.IsChinese;
+        if (_availableRelease is null) return;
+        if (!IsDownloadingUpdate && !IsCheckingUpdate && !ShowUpdateReady) UpdateStage = UpdateDialogStage.ReleaseDiscovered;
+        ShowUpdateWindow();
+    }
+
+    [RelayCommand]
+    private async Task DownloadAndPrepareUpdateAsync()
+    {
+        if (_availableRelease is null || IsDownloadingUpdate || IsCheckingUpdate) return;
+        if (!CanInstallUpdate)
+        {
+            OpenReleasePage();
+            _updateWindow?.Close();
+            return;
+        }
         var asset = UpdateAssetSelector.SelectPreferredAsset(_availableRelease);
         if (asset is null)
         {
-            OpenReleasePage();
+            UpdateStatus = L("未找到适合当前系统的安装包。", "No compatible update package found.");
+            UpdateStage = UpdateDialogStage.Failed;
             return;
         }
 
+        using var cts = BeginUpdateOperation();
         IsDownloadingUpdate = true;
+        _stagedUpdate = null;
         DownloadProgress = 0;
-        UpdateStatus = isZh ? $"正在下载 {asset.Name}..." : $"Downloading {asset.Name}...";
-
+        UpdateStatus = string.Empty;
+        UpdateStage = UpdateDialogStage.Downloading;
         try
         {
             var downloadDir = Path.Combine(Path.GetTempPath(), "PostDesk", "downloads");
             Directory.CreateDirectory(downloadDir);
             var targetFile = Path.Combine(downloadDir, asset.Name);
-            var progress = new Progress<double>(p =>
+            var progress = new Progress<(long Received, long Total)>(p =>
             {
-                DownloadProgress = p * 100;
-                UpdateStatus = isZh
-                    ? $"正在下载 {asset.Name} ({p * 100:0}%)..."
-                    : $"Downloading {asset.Name} ({p * 100:0}%)...";
+                if (UpdateStage != UpdateDialogStage.Downloading || cts.IsCancellationRequested) return;
+                DownloadProgress = p.Total > 0 ? 100.0 * p.Received / p.Total : 0;
+                UpdateStatus = p.Total > 0 ? $"{FormatBytes(p.Received)} / {FormatBytes(p.Total)}" : FormatBytes(p.Received);
             });
-
-            await _updateService.DownloadUpdateAsync(asset, targetFile, progress);
-            UpdateStatus = isZh ? "下载完成，正在应用更新并重启..." : "Applying update and restarting...";
-
-            if (await UpdateApplier.TryApplyUpdateAsync(targetFile))
+            await _updateService.DownloadUpdateAsync(asset, targetFile, progress, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            UpdateStage = UpdateDialogStage.Extracting;
+            DownloadProgress = 0;
+            UpdateStatus = string.Empty;
+            _stagedUpdate = await UpdateApplier.PrepareAsync(targetFile, new Progress<double>(p =>
             {
-                if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                    desktop.Shutdown();
-            }
-            else
-            {
-                UpdateStatus = isZh
-                    ? "当前运行环境不支持原地热替换，已为你打开发布页面手动安装。"
-                    : "In-place update is unavailable in dev mode; opening release page.";
-                OpenReleasePage();
-            }
+                if (UpdateStage == UpdateDialogStage.Extracting) DownloadProgress = p * 100;
+            }), cts.Token);
+            DownloadProgress = 100;
+            UpdateStage = UpdateDialogStage.Ready;
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            if (_updateWindow is not null) UpdateStage = UpdateDialogStage.ReleaseDiscovered;
         }
         catch (Exception ex)
         {
-            UpdateStatus = isZh ? $"下载更新失败：{ex.Message}" : $"Download failed: {ex.Message}";
+            UpdateStatus = L($"下载或解压更新失败：{ex.Message}", $"Could not download or extract the update: {ex.Message}");
+            UpdateStage = UpdateDialogStage.Failed;
         }
         finally
         {
+            if (ReferenceEquals(_updateCancellation, cts)) _updateCancellation = null;
             IsDownloadingUpdate = false;
         }
     }
+
+    [RelayCommand]
+    private void SkipUpdateVersion()
+    {
+        _skippedVersion = _availableRelease?.TagName;
+        if (_skippedVersion is not null) _store?.SetSetting("preferences.SkippedUpdateVersion", _skippedVersion);
+        _availableRelease = null;
+        AvailableVersion = string.Empty;
+        _updateWindow?.Close();
+    }
+
+    [RelayCommand]
+    private void DismissUpdate() => _updateWindow?.Close();
+
+    [RelayCommand]
+    private void InstallAndRestart()
+    {
+        if (_stagedUpdate is null || !UpdateApplier.TryInstallAndRelaunch(_stagedUpdate))
+        {
+            UpdateStatus = L("无法安装更新，请到发布页面手动安装。", "Could not install the update. Please install from the release page.");
+            UpdateStage = UpdateDialogStage.Failed;
+            return;
+        }
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
+
+    private static string FormatBytes(long bytes) => bytes < 1024 * 1024
+        ? $"{bytes / 1024.0:F0} KB" : $"{bytes / 1024.0 / 1024.0:F1} MB";
 
     [RelayCommand]
     private void OpenReleasePage()

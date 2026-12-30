@@ -1,7 +1,5 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -66,7 +64,7 @@ public sealed class UpdateService
             .FirstOrDefault();
     }
 
-    public async Task DownloadUpdateAsync(ReleaseAsset asset, string destinationPath, IProgress<double> progress, CancellationToken ct = default)
+    public async Task DownloadUpdateAsync(ReleaseAsset asset, string destinationPath, IProgress<(long Received, long Total)> progress, CancellationToken ct = default)
     {
         using var downloadClient = new HttpClient(new HttpClientHandler
         {
@@ -78,14 +76,7 @@ public sealed class UpdateService
         };
         downloadClient.DefaultRequestHeaders.Add("User-Agent", "PostDesk");
 
-        var byteProgress = new Progress<(long Received, long Total)>(p =>
-        {
-            if (p.Total > 0)
-                progress.Report((double)p.Received / p.Total);
-            else if (p.Received == 0)
-                progress.Report(0);
-        });
-        await DownloadAsync(downloadClient, asset, destinationPath, byteProgress, ct, UpdateMirror.Current);
+        await DownloadAsync(downloadClient, asset, destinationPath, progress, ct, UpdateMirror.Current);
     }
 
     private static bool HasValidSha256Digest(string? digest)
@@ -294,152 +285,4 @@ public static class UpdateAssetSelector
                ?? release.Assets.FirstOrDefault(a => a.Name.EndsWith($".linux.{linuxRuntime}.AppImage", StringComparison.OrdinalIgnoreCase))
                ?? release.Assets.FirstOrDefault(a => a.Name.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase));
     }
-}
-
-/// <summary>
-/// 跨平台静默热替换升级器（macOS .app 替换、Windows ZIP 覆盖、Linux AppImage 替换并自动重启）。
-/// </summary>
-public static class UpdateApplier
-{
-    public static Task<bool> TryApplyUpdateAsync(string downloadedFilePath)
-    {
-        if (OperatingSystem.IsWindows()) return TryApplyWindowsZipAsync(downloadedFilePath);
-        if (OperatingSystem.IsMacOS()) return TryApplyMacBundleAsync(downloadedFilePath);
-        return TryApplyLinuxAppImageAsync(downloadedFilePath);
-    }
-
-    private static Task<bool> TryApplyWindowsZipAsync(string zipPath)
-    {
-        if (!zipPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return Task.FromResult(false);
-        var processPath = Environment.ProcessPath;
-        var targetDir = string.IsNullOrWhiteSpace(processPath) ? null : Path.GetDirectoryName(processPath);
-        if (string.IsNullOrWhiteSpace(processPath) || string.IsNullOrWhiteSpace(targetDir)) return Task.FromResult(false);
-
-        var updaterDir = Path.Combine(Path.GetTempPath(), "PostDesk", "updater");
-        Directory.CreateDirectory(updaterDir);
-        var extractedDir = Path.Combine(updaterDir, "extracted");
-        var scriptPath = Path.Combine(updaterDir, "apply_update.bat");
-        var executableName = $"{BuildInfo.AppName}.exe";
-        var updatedProcessPath = Path.Combine(targetDir, executableName);
-
-        var bat = $"""
-            @echo off
-            set PID={Environment.ProcessId}
-            :wait
-            tasklist /fi "PID eq %PID%" | find "%PID%" >nul
-            if "%ERRORLEVEL%"=="0" (timeout /t 1 /nobreak >nul & goto wait)
-            rmdir /s /q "{extractedDir}" 2>nul
-            mkdir "{extractedDir}"
-            powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '{zipPath}' -DestinationPath '{extractedDir}' -Force -ErrorAction Stop"
-            if errorlevel 1 exit /b 1
-            set "PACKAGE_DIR={extractedDir}"
-            if exist "{extractedDir}\{BuildInfo.AppName}\{executableName}" set "PACKAGE_DIR={extractedDir}\{BuildInfo.AppName}"
-            if not exist "%PACKAGE_DIR%\{executableName}" exit /b 1
-            robocopy "%PACKAGE_DIR%" "{targetDir}" /E /NFL /NDL /NJH /NJS /NP
-            if errorlevel 8 exit /b 1
-            start "" "{updatedProcessPath}"
-            """;
-        File.WriteAllText(scriptPath, bat, Encoding.UTF8);
-
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{scriptPath}\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = updaterDir
-        });
-        return Task.FromResult(true);
-    }
-
-    private static Task<bool> TryApplyMacBundleAsync(string archivePath)
-    {
-        var processPath = Environment.ProcessPath;
-        var appBundlePath = FindAppBundlePath(processPath);
-        if (string.IsNullOrWhiteSpace(appBundlePath)) return Task.FromResult(false);
-
-        var updaterDir = Path.Combine(Path.GetTempPath(), "PostDesk", "updater");
-        Directory.CreateDirectory(updaterDir);
-        var scriptPath = Path.Combine(updaterDir, "apply_update.sh");
-
-        var sh = $$"""
-            #!/usr/bin/env bash
-            set -e
-            PID={{Environment.ProcessId}}
-            ARCHIVE='{{QuoteSh(archivePath)}}'
-            TARGET_APP='{{QuoteSh(appBundlePath)}}'
-            while kill -0 "$PID" 2>/dev/null; do sleep 1; done
-            TMPDIR=$(mktemp -d)
-            trap 'rm -rf "$TMPDIR"' EXIT
-            if [[ "$ARCHIVE" == *.zip ]]; then
-              ditto -x -k "$ARCHIVE" "$TMPDIR"
-            elif [[ "$ARCHIVE" == *.dmg ]]; then
-              MOUNT_POINT=$(hdiutil attach -nobrowse -readonly "$ARCHIVE" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')
-              cp -R "$MOUNT_POINT"/*.app "$TMPDIR"/ || true
-              hdiutil detach "$MOUNT_POINT" || true
-            else
-              exit 1
-            fi
-            NEW_APP=$(find "$TMPDIR" -maxdepth 2 -name '*.app' -print -quit)
-            if [[ -z "$NEW_APP" ]]; then exit 1; fi
-            BACKUP_APP="$TARGET_APP.bak"
-            rm -rf "$BACKUP_APP" || true
-            mv "$TARGET_APP" "$BACKUP_APP"
-            ditto "$NEW_APP" "$TARGET_APP"
-            xattr -dr com.apple.quarantine "$TARGET_APP" >/dev/null 2>&1 || true
-            open "$TARGET_APP"
-            rm -rf "$BACKUP_APP"
-            """;
-        File.WriteAllText(scriptPath, sh, new UTF8Encoding(false));
-
-        Process.Start(new ProcessStartInfo("/bin/bash", $"\"{scriptPath}\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = updaterDir
-        });
-        return Task.FromResult(true);
-    }
-
-    private static Task<bool> TryApplyLinuxAppImageAsync(string downloadedPath)
-    {
-        var appImagePath = Environment.GetEnvironmentVariable("APPIMAGE");
-        if (string.IsNullOrWhiteSpace(appImagePath) || !downloadedPath.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase))
-            return Task.FromResult(false);
-
-        var updaterDir = Path.Combine(Path.GetTempPath(), "PostDesk", "updater");
-        Directory.CreateDirectory(updaterDir);
-        var scriptPath = Path.Combine(updaterDir, "apply_update.sh");
-
-        var sh = $"""
-            #!/usr/bin/env bash
-            set -e
-            PID={Environment.ProcessId}
-            while kill -0 "$PID" 2>/dev/null; do sleep 1; done
-            chmod +x '{QuoteSh(downloadedPath)}'
-            mv -f '{QuoteSh(downloadedPath)}' '{QuoteSh(appImagePath)}'
-            '{QuoteSh(appImagePath)}' >/dev/null 2>&1 &
-            """;
-        File.WriteAllText(scriptPath, sh, new UTF8Encoding(false));
-
-        Process.Start(new ProcessStartInfo("/bin/bash", $"\"{scriptPath}\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = updaterDir
-        });
-        return Task.FromResult(true);
-    }
-
-    private static string? FindAppBundlePath(string? processPath)
-    {
-        var dir = string.IsNullOrWhiteSpace(processPath) ? null : Path.GetDirectoryName(processPath);
-        while (!string.IsNullOrWhiteSpace(dir))
-        {
-            if (dir.EndsWith(".app", StringComparison.OrdinalIgnoreCase) && Directory.Exists(dir))
-                return dir;
-            dir = Path.GetDirectoryName(dir);
-        }
-        return null;
-    }
-
-    private static string QuoteSh(string s) => s.Replace("'", "'\"'\"'");
 }
