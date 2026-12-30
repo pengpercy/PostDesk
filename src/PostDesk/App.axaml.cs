@@ -18,6 +18,11 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        if (OperatingSystem.IsLinux())
+        {
+            Resources["UiFont"] = new Avalonia.Media.FontFamily("fonts:Inter#Inter");
+            Resources["MonoFont"] = new Avalonia.Media.FontFamily("DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace");
+        }
         if (DesktopWindowChrome.LinuxButtonSide is { } side)
         {
             var key = side == CaptionButtonSide.Left ? "LinuxCaptionOnLeft" : "LinuxCaptionOnRight";

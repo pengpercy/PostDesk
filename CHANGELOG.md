@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.21
+
+### 中文
+
+- 优化 Linux 字体显示：界面默认使用内置 `Inter` 并按 `Noto Sans CJK SC` 等顺序回退中文字体，等宽字体默认使用 `DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace`，并切换样式为动态资源引用确保 Linux 生效。
+
+---
+
+### English
+
+- Improved Linux font rendering: default UI font now uses bundled `Inter` with `Noto Sans CJK SC` CJK fallback chain, default monospace font uses `DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace`, and styles use `DynamicResource` so Linux overrides take effect consistently.
+
 ## 0.2.20
 
 ### 中文

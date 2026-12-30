@@ -42,7 +42,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [ObservableProperty] private double _downloadProgress;
     [ObservableProperty] private string _updateStatus = string.Empty;
     [ObservableProperty] private string _availableVersion = string.Empty;
-    [ObservableProperty] private string _editorFont = "SF Mono";
+    [ObservableProperty] private string _editorFont = OperatingSystem.IsLinux() ? "DejaVu Sans Mono" : "SF Mono";
     [ObservableProperty] private double _editorFontSize = 12;
     [ObservableProperty] private int _timeoutSeconds = 30;
     [ObservableProperty] private int _maxResponseSizeMb = 50;
@@ -178,7 +178,9 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public string OpenReleasePageLabel => _workspace.Language.IsChinese ? "查看发布页" : "View Release Page";
     public string OpenFolderLabel => OperatingSystem.IsMacOS() ? _workspace.Language.Text("ShowInFinder", "Show in Finder") : _workspace.Language.Text("OpenFolder", "Open folder");
     public string WorkspaceLocation => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    public Avalonia.Media.FontFamily CodeFont => new($"{EditorFont}, SF Mono, Menlo, Consolas, DejaVu Sans Mono, monospace");
+    public Avalonia.Media.FontFamily CodeFont => OperatingSystem.IsLinux()
+        ? new($"{EditorFont}, DejaVu Sans Mono, Noto Sans Mono CJK SC, monospace")
+        : new($"{EditorFont}, SF Mono, Menlo, Consolas, DejaVu Sans Mono, monospace");
     partial void OnEditorFontChanged(string value) => OnPropertyChanged(nameof(CodeFont));
     public string[] EditorFonts { get; } = ["SF Mono", "Menlo", "Consolas", "DejaVu Sans Mono"];
     public double[] EditorSizes { get; } = [11, 12, 13, 14, 15, 16];

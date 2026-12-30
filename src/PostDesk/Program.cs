@@ -46,7 +46,16 @@ sealed class Program
         {
             builder.With(new FontManagerOptions
             {
-                DefaultFamilyName = "fonts:Inter#Inter"
+                DefaultFamilyName = "fonts:Inter#Inter",
+                FontFallbacks =
+                [
+                    new FontFallback { FontFamily = new FontFamily("Noto Sans CJK SC") },
+                    new FontFallback { FontFamily = new FontFamily("Source Han Sans SC") },
+                    new FontFallback { FontFamily = new FontFamily("HarmonyOS Sans SC") },
+                    new FontFallback { FontFamily = new FontFamily("MiSans") },
+                    new FontFallback { FontFamily = new FontFamily("WenQuanYi Micro Hei") },
+                    new FontFallback { FontFamily = new FontFamily("Noto Sans CJK TC") },
+                ]
             });
         }
 

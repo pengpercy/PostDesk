@@ -56,7 +56,7 @@
                 <!-- 1) 响应时间瀑布图悬浮面板 -->
                 <Popup x:Name="TimePopup" PlacementTarget="{Binding #TimeTrigger}" Placement="BottomEdgeAlignedRight" VerticalOffset="6" IsLightDismissEnabled="False">
                     <Border x:Name="TimePopupCard" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="14,12"
-                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
+                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{DynamicResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
                             PointerEntered="OnPopupEntered" PointerExited="OnMetricAreaExited">
                         <StackPanel Width="328" Spacing="6">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7" Margin="0,0,0,4">
@@ -126,7 +126,7 @@
                 <!-- 2) 响应/请求大小悬浮面板 -->
                 <Popup x:Name="SizePopup" PlacementTarget="{Binding #SizeTrigger}" Placement="BottomEdgeAlignedRight" VerticalOffset="6" IsLightDismissEnabled="False">
                     <Border x:Name="SizePopupCard" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="14,12"
-                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
+                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{DynamicResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
                             PointerEntered="OnPopupEntered" PointerExited="OnMetricAreaExited">
                         <StackPanel Width="256" Spacing="7">
                             <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="8">
@@ -170,7 +170,7 @@
                 <!-- 3) 网络连接与 TLS 证书悬浮面板 -->
                 <Popup x:Name="NetworkPopup" PlacementTarget="{Binding #NetworkTrigger}" Placement="BottomEdgeAlignedRight" VerticalOffset="6" IsLightDismissEnabled="False">
                     <Border x:Name="NetworkPopupCard" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="14,12"
-                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
+                            BoxShadow="0 10 26 0 #38000000" TextElement.FontFamily="{DynamicResource UiFont}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource Ink}"
                             PointerEntered="OnPopupEntered" PointerExited="OnMetricAreaExited">
                         <StackPanel Width="312" Spacing="7">
                             <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,0,0,2">
