@@ -1,4 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns="https://github.com/avaloniaui" xmlns:source="using:PostDesk.Views"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PostDesk.ViewModels" xmlns:c="using:PostDesk.Controls" xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="PostDesk.Views.SettingsWindow" x:DataType="vm:SettingsWindowViewModel" x:Name="SettingsRoot"
         Title="{DynamicResource Str_Settings}" Width="800" Height="480" CanResize="False" CanMaximize="False" WindowStartupLocation="CenterOwner"
@@ -258,6 +259,7 @@
                             <ToggleSwitch Grid.Column="1" Classes="pd settingsToggle" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding AutoCheckUpdates}" />
                         </Grid>
                     </Border>
+                    <source:DownloadSourceRow Margin="0,10,0,0" />
                     <StackPanel Spacing="10" Margin="0,14,0,0">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="pd" Content="{Binding UpdateButtonLabel}" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding CanCheckUpdate}" />

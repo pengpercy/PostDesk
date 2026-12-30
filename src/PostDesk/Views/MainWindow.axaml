@@ -1,4 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns="https://github.com/avaloniaui" xmlns:source="using:PostDesk.Views"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PostDesk.ViewModels" xmlns:v="using:PostDesk.Views" xmlns:c="using:PostDesk.Controls" xmlns:h="using:PostDesk.Helpers"
         xmlns:m="using:PostDesk.Core.Models" xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="PostDesk.Views.MainWindow" x:Name="WorkspaceRoot" x:DataType="vm:MainWindowViewModel"
@@ -314,6 +315,7 @@
                                             <TextBlock Classes="caption" Text="{Binding Preferences.AvailableReleaseNotes}" TextWrapping="Wrap" />
                                         </ScrollViewer>
                                     </Border>
+                                    <source:DownloadSourceRow />
                                     <ProgressBar IsVisible="{Binding Preferences.IsDownloadingUpdate}" Value="{Binding Preferences.DownloadProgress}" Minimum="0" Maximum="100" Height="5" />
                                     <TextBlock Classes="caption" Text="{Binding Preferences.UpdateStatus}" TextWrapping="Wrap"
                                                IsVisible="{Binding Preferences.UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

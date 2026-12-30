@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\src\PostDesk\Services\UpdateService.cs" Link="UpdateService.cs" />
+    <Compile Include="..\..\src\PostDesk\Services\UpdateMirror.cs" Link="UpdateMirror.cs" />
     <ProjectReference Include="..\..\src\PostDesk.Core\PostDesk.Core.csproj" />
     <ProjectReference Include="..\..\src\PostDesk.Protocols\PostDesk.Protocols.csproj" />
     <ProjectReference Include="..\..\src\PostDesk.Scripting\PostDesk.Scripting.csproj" />
